@@ -221,6 +221,7 @@ STRUCTURE(LA){
     laListHandle Controllers;
 
     laListHandle Windows;
+    laListHandle WastedPanels;
 
     real IdleStart, DelayStart;
     int DelayTriggered;
