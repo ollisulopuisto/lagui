@@ -426,10 +426,10 @@ void la_UsePropPack(laPropPack *pp, int ForceRecalc){
         }
     }
     for (ps = pp->Go; ps; ps = ps->pNext){
-        if (ps->Type==L'.'){ printf("%s ", ps->p->Identifier);
+        if (ps->Type==L'.'){
             laUseDataBlock(ps->UseInstance, ps->p, MAIN.PropMatcherContextP->FrameDistinguish, MAIN.PropMatcherContextP, la_PropPanelUserRemover, ForceRecalc);
         }
-    }printf("\n");
+    }
 }
 void la_StopUsingPropPack(laPropPack *pp){
     laPropStep *ps;
