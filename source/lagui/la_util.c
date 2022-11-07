@@ -11,7 +11,6 @@ Send feedback to la_support@nicksbest.com
 #include "la_interface.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 
 laSafeStringCollection SSC;
 
@@ -50,19 +49,11 @@ struct tm *laGetFullTime(){
 }
 
 void laRecordTime(laTimeRecorder *tr){
-    //GetSystemTime(&tr->Time);
-    //time(&tr->At);
-    tr->At = clock();
+    clock_gettime(CLOCK_REALTIME, &tr->ts);
 }
 real laTimeElapsedSecondsf(laTimeRecorder *End, laTimeRecorder *Begin){
-    return (real)(End->At - Begin->At) / CLOCKS_PER_SEC;
-}
-int laTimeElapsedMilliseconds(laTimeRecorder *End, laTimeRecorder *Begin){ return 0;
-    //return (
-    //    End->Time.wMilliseconds - Begin->Time.wMilliseconds +
-    //    (End->Time.wSecond - Begin->Time.wSecond) * 1000 +
-    //    (End->Time.wMinute - Begin->Time.wMinute) * 60000 +
-    //    (End->Time.wHour - Begin->Time.wHour) * 3600000);
+    real sec=End->ts.tv_sec-Begin->ts.tv_sec; sec+=((End->ts.tv_nsec-Begin->ts.tv_nsec)/1e9);
+    return sec;
 }
 
 void laSetAuthorInfo(char *Name, char *CopyrightString){

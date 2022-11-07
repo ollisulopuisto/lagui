@@ -10,7 +10,9 @@ Send feedback to la_support@nicksbest.com
 */
 
 #define _CRT_SECURE_NO_WARNINGS
+#define _GNU_SOURCE
 
+#include <time.h>
 
 #include "GL/glew.h"
 
@@ -316,10 +318,8 @@ STRUCTURE(laAVLTreeReal64) {
 	laMemoryPool       MemoryPool;
 };
 
-
 STRUCTURE(laTimeRecorder) {
-	//SYSTEMTIME Time;
-	time_t     At;
+	struct timespec ts;
 };
 
 STRUCTURE(laTranslationNode) {
