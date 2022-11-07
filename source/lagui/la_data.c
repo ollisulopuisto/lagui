@@ -3600,7 +3600,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
     int len=strlen(rootpath);
     if (rootpath[len - 1] != '/') strcat(rootpath, "/");
 
-    struct dirent **NameList;
+    struct dirent **NameList=0;
     int NumFiles=scandir(rootpath,&NameList,0,alphasort);
 
     for(int i=0;i<NumFiles;i++){
@@ -3617,7 +3617,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
             }
         }
     }
-    for (int i=0;i<NumFiles;i++){ free(NameList[i]); }
+    for (int i=0;i<NumFiles;i++){ free(NameList[i]); } if(NameList) free(NameList);
 
     if(NumFiles>=0){
         laListHandle additionals={0}; laSafeString* s;

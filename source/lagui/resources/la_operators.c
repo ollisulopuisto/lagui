@@ -168,7 +168,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
 
     if (fb->Path[len - 1] != L'/') strcat(fb->Path, "/");
     
-    struct dirent **NameList;
+    struct dirent **NameList=0;
     int NumFiles=scandir(fb->Path,&NameList,0,alphasort);
 
     while (fi = lstPopItem(&fb->FileList))
@@ -207,8 +207,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
 
     lstCombineLists(&fb->FileList, &Files);
     
-    for (int i=0;i<NumFiles;i++){ free(NameList[i]); }
-    free(NameList);
+    for (int i=0;i<NumFiles;i++){ free(NameList[i]); } free(NameList);
 
     while (dl = lstPopItem(&fb->Disks))
         memFree(dl);

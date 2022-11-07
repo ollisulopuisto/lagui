@@ -127,6 +127,8 @@ void la_DestroyWindow(laWindow *wnd){
     laLayout *l; laPanel *p;
 
     if (!wnd) return;
+    
+    la_StopAllOperators();
 
     strSafeDestroy(&wnd->Title);
 
@@ -264,6 +266,8 @@ int laGetReady(){
     logPrint("    Chosen framebuffer with: %s %d samples\n",sample_buf?"Multisample":"-",samples);
 
     MAIN.xvi=glXGetVisualFromFBConfig(MAIN.dpy, MAIN.BestFBC);
+
+    free(fbconfig);
 
     root = DefaultRootWindow(MAIN.dpy);
     if ((MAIN.cmap = XCreateColormap(MAIN.dpy, root, MAIN.xvi->visual, AllocNone)) == 0){
@@ -427,14 +431,15 @@ void laShutoff(){
     strSafeDump();
 
     memNoLonger();
+
+    glXDestroyContext(MAIN.dpy,MAIN.glc);
 }
 
 //MSG====================================================
 
 int la_IsThisSysWindow(laWindow *wnd, Window hwnd){
     if (wnd->win == hwnd) return 1;
-    else
-        return 0;
+    else return 0;
 };
 void la_EnsurePanelSnapping(laPanel *p, int CW, int CH){
     if (p->SL){ int s=p->SL<0?0:p->SL;
@@ -5944,8 +5949,7 @@ void la_StopAllOperators(){
         if (!ai->Using){
             laOperator *dai = ai;
             la_DestroyOperator(&dai, &MAIN.CurrentWindow->Operators, 1);
-        }else
-            ai->StopNow = 1;
+        }else ai->StopNow = 1;
     }
 }
 
@@ -6208,11 +6212,9 @@ int la_HandleEvents(laWindow *w){
 
             e = lstPopItem(&w->EventList);
 
-            if (e && !w->Operators.pFirst){
-                laInvokeUi(0, "LA_window_operator", e, w, 0, 0);
-            }
+            if (e && !w->Operators.pFirst){ laInvokeUi(0, "LA_window_operator", e, w, 0, 0); }
 
-            if (e) if(!la_HandleSingleEvent(e, &w->Operators)) return 0; //EXIT
+            if (e) if(!la_HandleSingleEvent(e, &w->Operators)){ la_StopAllOperators(); return 0; } //EXIT
 
             FreeMem(e);
         }
