@@ -1702,7 +1702,7 @@ int tnsInit2DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int Mu
         t->Multisample = Multisample;
         glGenRenderbuffers(1, &t->GLTexHandle);
         
-        tnsConfigureTexture(t);
+        tnsConfigure2DTexture(t);
     }else{
         t->Width = w;
         t->Height = h;
@@ -1711,13 +1711,23 @@ int tnsInit2DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int Mu
         t->Multisample = Multisample;
         glGenTextures(1, &t->GLTexHandle);
 
-        tnsConfigureTexture(t);
+        tnsConfigure2DTexture(t);
     }
 
     return 1;
 }
+int tnsInit3DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int slices){
+    if (!t) return 0;
+    t->Width = w;
+    t->Height = h;
+    t->GLTexBitsType = glInternalFormat;
+    t->GLTexType = GL_TEXTURE_3D;
+    glGenTextures(1, &t->GLTexHandle);
+    tnsConfigure3DTexture(t);
+    return 1;
+}
 
-void tnsConfigureTexture(tnsTexture *t){
+void tnsConfigure2DTexture(tnsTexture *t){
     tnsBindTexture(t);
     if(t->GLTexType==GL_RENDERBUFFER){
         if(t->Multisample){ glRenderbufferStorageMultisample(GL_RENDERBUFFER, t->Multisample, t->GLTexBitsType, t->Width, t->Height); }
@@ -1737,6 +1747,17 @@ void tnsConfigureTexture(tnsTexture *t){
     }
     tnsUnbindTexture(t);
 }
+void tnsConfigure3DTexture(tnsTexture *t){
+    tnsBindTexture(t);
+    glTexImage3D(GL_TEXTURE_3D, 0, t->GLTexBitsType, t->Width, t->Height, t->Slices, 0, GL_RGBA, GL_FLOAT, 0);
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP);
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        //glTexEnvi(GL_TEXTURE_2D, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+    tnsUnbindTexture(t);
+}
 
 void tnsReconfigureTextureParameters(int Multisample){
     laListHandle* l = tKnlGetTextureList();
@@ -1752,13 +1773,13 @@ void tnsReconfigureTextureParameters(int Multisample){
                 glGenTextures(1, &t->GLTexHandle);
                 T->TexColor=0;
             }
-            tnsConfigureTexture(t);
+            tnsConfigure2DTexture(t);
             tnsAttach2DOffscreenBuffer(o, GL_COLOR_ATTACHMENT0, t);
         }
         t=o->pDepth;
         if(t){
             t->Multisample = Multisample;
-            tnsConfigureTexture(t);
+            tnsConfigure2DTexture(t);
             tnsAttach2DOffscreenBuffer(o, GL_DEPTH_ATTACHMENT, t);
         }
     }
@@ -1767,6 +1788,13 @@ void tnsReconfigureTextureParameters(int Multisample){
 tnsTexture *tnsCreate2DTexture(GLint glInternalFormat, int w, int h, int Multisample){
     tnsTexture *tex = CreateNew(tnsTexture);
     tnsInit2DTexture(tex, glInternalFormat, w, h, Multisample);
+    laNotifyUsers("tns.texture_list");
+    lstAppendItem(tKnlGetTextureList(), tex);
+    return tex;
+};
+tnsTexture *tnsCreate3DTexture(GLint glInternalFormat, int w, int h, int slices){
+    tnsTexture *tex = CreateNew(tnsTexture);
+    tnsInit3DTexture(tex, glInternalFormat, w, h, slices);
     laNotifyUsers("tns.texture_list");
     lstAppendItem(tKnlGetTextureList(), tex);
     return tex;
@@ -1802,14 +1830,16 @@ void tnsActiveTexture(GLenum tex){
 void tnsBindTexture(tnsTexture *t){
     if (!t || T->TexColor==t) return;
     if(t->GLTexType == GL_TEXTURE_2D){ tnsActiveTexture(GL_TEXTURE0); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
-    else if(t->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){ tnsActiveTexture(GL_TEXTURE1); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
-    else if(t->GLTexType == GL_RENDERBUFFER){ glBindRenderbufferEXT(GL_RENDERBUFFER, t->GLTexHandle); T->TexRenderbuffer = t;}
+    elif(t->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){ tnsActiveTexture(GL_TEXTURE1); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
+    elif(t->GLTexType == GL_RENDERBUFFER){ glBindRenderbufferEXT(GL_RENDERBUFFER, t->GLTexHandle); T->TexRenderbuffer = t;}
+    elif(t->GLTexType == GL_TEXTURE_3D){ tnsActiveTexture(GL_TEXTURE0); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
 }
 void tnsUnbindTexture(){
     if(T->TexRenderbuffer){ if(T->TexRenderbuffer->GLTexType == GL_RENDERBUFFER){ glBindRenderbufferEXT(GL_RENDERBUFFER, 0); T->TexRenderbuffer=0;}}
     if(T->TexColor){
         if(T->TexColor->GLTexType == GL_TEXTURE_2D){tnsActiveTexture(GL_TEXTURE0);}
         else if(T->TexColor->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){tnsActiveTexture(GL_TEXTURE1);}
+        else if(T->TexColor->GLTexType == GL_TEXTURE_3D){tnsActiveTexture(GL_TEXTURE0);}
         glBindTexture(T->TexColor->GLTexType, 0); T->TexColor=0;
     }
 }
@@ -2439,10 +2469,10 @@ tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multi
 
 void tnsConfigureOffscreen(tnsOffscreen *off, int w, int h){
     tnsTexture* t=off->pColor[0];
-    t->Width = w; t->Height = h; tnsConfigureTexture(t);
+    t->Width = w; t->Height = h; tnsConfigure2DTexture(t);
     t=off->pDepth;
     if(t){
-        t->Width = w; t->Height = h; tnsConfigureTexture(t);
+        t->Width = w; t->Height = h; tnsConfigure2DTexture(t);
     }
 }
 

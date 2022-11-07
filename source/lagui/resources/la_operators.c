@@ -378,23 +378,12 @@ int OPINV_UDFAppend(laOperator *a, laEvent *e){
 }
 int OPMOD_UDFAppend(laOperator *a, laEvent *e){
     laUDFPreviewExtra *upe = a->CustomData;
-    //if (upe->UDF){
-    //    if (!a->OperatorPanel){
-    //        printf("Execute!\n");
-    //        laExtractUDFContent(upe->UDF, 0, &upe->ContentNodes);
-    //        laCloseUDF(upe->UDF);
-    //        return LA_FINISHED;
-    //    }
-    //    return LA_RUNNING;
-    //}
     if (a->ConfirmData){
         if (a->ConfirmData->StrData){
             laManagedUDF* m;
             upe->UDF = laOpenUDF(a->ConfirmData->StrData, 1, 0, &m);
             if (upe->UDF){
-                laExtractUDF(upe->UDF, m, 0, 0);
-                //laExtractUDFContent(upe->UDF, 0, &upe->ContentNodes);
-                //laEnableOperatorPanel(a, 0, 30, 100, 500, 500, 10000, 10000, 300, 200, 20, 20, 30, 20, e);
+                laExtractUDF(upe->UDF, m, LA_UDF_MODE_OVERWRITE, 0);
                 laCloseUDF(upe->UDF);
                 laRecordEverythingAndPush();
                 return LA_FINISHED;
@@ -1976,7 +1965,7 @@ void la_RegisterBuiltinOperators(){
         }
     }
 
-    at = laCreateOperatorType("LA_udf_append", "Append", "Append A UDF Data Block", 0, 0, OPEXT_UDFOperation, OPINV_UDFAppend, OPMOD_UDFAppend, L'📑', LA_ACTUATOR_SYSTEM);
+    at = laCreateOperatorType("LA_udf_read", "Read", "Read a UDF file", 0, 0, OPEXT_UDFOperation, OPINV_UDFAppend, OPMOD_UDFAppend, L'📑', LA_ACTUATOR_SYSTEM);
     pc = laDefineOperatorProps(at, 0);
     at->UiDefine = laui_LinkerPanel;
     laAddSubGroup(pc, "root_nodes", "UDF Nodes", "List Of All Linkable/Appendable Nodes In The File", "udf_content_node",0, 0, laui_LinkerSelectionProp, -1, 0, 0, 0, 0, 0, 0, offsetof(laUDFPreviewExtra, ContentNodes), 0);

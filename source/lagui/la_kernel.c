@@ -2154,7 +2154,7 @@ void laDestroySinglePanel(laPanel *p){
 
     if (p->PropLinkPP.LastPs->p->SubProp->Props.pFirst){
         for(laProp* prop=p->PropLinkPP.LastPs->p->SubProp->Props.pFirst;prop;prop=prop->Item.pNext){
-            la_StopUsingPropPack(&prop->DetachedPP);
+            { /* la_StopUsingPropPack(&prop->DetachedPP); */ }
             //laStopUsingDataBlock(prop->DetachedPP.LastPs->UseInstance, prop->DetachedPP.LastPs->p,MAIN.PropMatcherContextP);
         }
     }
@@ -3778,10 +3778,10 @@ void la_DestroyUiItem(laUiItem *ui, int RemoveUsers){
         la_DestroyUiList(uil, 0, RemoveUsers, 0);
     }
     la_StopUiOperatorService(ui);
-    strSafeDestroy(&ui->ExtraInstructions);
+    strSafeDestroy(&ui->ExtraInstructions);strDestroyStringSplitor(&ui->Instructions);
     strSafeDestroy(&ui->Display);
     if (RemoveUsers && ui->PP.LastPs && ui->PP.LastPs->p->Container->Hyper)
-        la_StopUsingPropPack(&ui->PP);
+        { /*la_StopUsingPropPack(&ui->PP);*/ }
         //laStopUsingDataBlock(ui->PP.LastPs->UseInstance,ui->PP.LastPs->p,MAIN.PropMatcherContextP);
     la_FreePropStepCache(ui->PP.Go); //-------[Up Here], instance already been freed.XXXXXXXXXXXX!!!!!!!!!!1
     if (ui->Type->Destroy) ui->Type->Destroy(ui);
@@ -3795,7 +3795,7 @@ void la_DestroyUiList(laUiList *uil, int NoFree, int RemoveUsers, int OnlyRemove
         NextUi = ui->Item.pNext;
         if(OnlyRemoveUser && RemoveUsers){
             if (ui->PP.LastPs && ui->PP.LastPs->p->Container->Hyper)
-                la_StopUsingPropPack(&ui->PP);
+                { /*la_StopUsingPropPack(&ui->PP);*/ }
                 //laStopUsingDataBlock(ui->PP.LastPs->UseInstance,ui->PP.LastPs->p,MAIN.PropMatcherContextP);
             continue;
         }
@@ -4993,7 +4993,8 @@ laUiItem *la_DetectUiItemRecursive(laUiList *uil, int x, int y, int LimB, laList
 
         //printf("%s > ",ui->Type->Identifier?ui->Type->Identifier:"-");
 
-        if (ui->Type != _LA_UI_COLLECTION && ui->Type != _LA_UI_FIXED_GROUP && ui->Type != _LA_UI_TAB && ui->Type != _LA_UI_CANVAS && laIsInUiItem(ui, x, y)){
+        if (ui->Type != _LA_UI_COLLECTION && ui->Type != _LA_UI_COLLECTION_SINGLE &&
+            ui->Type != _LA_UI_FIXED_GROUP && ui->Type != _LA_UI_TAB && ui->Type != _LA_UI_CANVAS && laIsInUiItem(ui, x, y)){
             int Add=1; if(ui->Type==_LA_UI_COLUMN_ADJUSTER){
                 if(!la_DetectSplit(ui->C, x)) Add=0;
             }
@@ -5012,7 +5013,7 @@ laUiItem *la_DetectUiItemRecursive(laUiList *uil, int x, int y, int LimB, laList
                 lstAppendPointer(LocalBuf, uil);return ui;
             }
         }
-        if (ui->Type == _LA_UI_COLLECTION){
+        if (ui->Type == _LA_UI_COLLECTION || ui->Type==_LA_UI_COLLECTION_SINGLE){
             if (laIsInUiItem(ui, x, y)){
                 lstAppendPointer(LocalBuf, uil);
                 if (ui->Subs.pFirst) ((laUiList *)ui->Subs.pFirst)->HeightCoeff = LimB;
@@ -5052,7 +5053,7 @@ laUiItem *la_DetectSocketRecursive(laUiList* uil, int x, int y, int LimB, laProp
     laListHandle Locals={0};
     laUiItem* ui=la_DetectUiItemRecursive(uil, x,y,LimB,&Locals, 1);
     while(lstPopPointer(&Locals));
-    //printf("%s\n", ui?ui->Type->Identifier:"?");
+    printf("%s\n", ui?ui->Type->Identifier:"?");
     if(ui && ui->Type==_LA_UI_NODE_SOCKET){
         laProp* p=ui->PP.LastPs->p; laPropContainer* pc=la_EnsureSubTarget(p,0);
         if(pc==PCInOrOut) return ui;
@@ -5443,7 +5444,7 @@ laOperator *la_CreateOperator(laOperatorType *at){
 
     if (at->PC && at->PC->Props.pFirst){
         a->PP.LastPs = memAcquireSimple(sizeof(laPropStep));
-        a->PP.LastPs->p = memAcquire(sizeof(laProp));
+        a->PP.LastPs->p = memAcquire(sizeof(laSubProp));
         a->PP.LastPs->p->SubProp = at->PC;
         a->PP.LastPs->p->PropertyType = LA_PROP_SUB;
         a->PP.LastPs->p->Identifier = at->PC->Identifier;

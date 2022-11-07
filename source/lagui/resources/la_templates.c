@@ -480,7 +480,7 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
             laShowLabel(muil, mc, "Function Test", 0, 0);
             laShowItem(muil, mc, 0, "LA_pure_yes_no");
             laShowItem(muil, mc, 0, "LA_file_dialog");
-            laShowItem(muil, mc, 0, "LA_udf_append");
+            laShowItem(muil, mc, 0, "LA_udf_read");
             laShowItem(muil, mc, 0, "LA_managed_save");
             laShowItem(muil, mc, 0, "LA_manage_udf");
 

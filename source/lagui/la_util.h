@@ -125,6 +125,7 @@ struct _laItemUserLinker {
 	laListItemPointer Pointer;
 	laUserRemoveFunc  Remove;
 	laProp*           Which;
+	void*             Additional;
 	unsigned int      FrameDistinguish;
 	int               ForceRecalc;
 };

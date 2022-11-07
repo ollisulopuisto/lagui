@@ -71,7 +71,7 @@ void laSetAuthorInfo(char *Name, char *CopyrightString){
 }
 
 void memCreateNUID(laMemNodeHyper* hi){
-    sprintf(hi->NUID.String, "%hd%02hd%02hd%02hd%02hd%02hd%08X", LA_HYPER_CREATED_TIME(hi), hi);
+    sprintf(hi->NUID.String, "%08X-%hd%02hd%02hd%02hd%02hd%02hd", hi, LA_HYPER_CREATED_TIME(hi));
 }
 
 void memHyperInfo(laPropPack* pp, char* buf){
@@ -1168,7 +1168,7 @@ void *memStaticDestroy(laStaticMemoryPool *smp){
 }
 
 void la_ReferencedBlockDeleted(void* This, laItemUserLinker* iul){
-    void** user=iul->Pointer.p; (*user)=0;
+    void** user=iul->Pointer.p; (*user)=0; laStopUsingDataBlock(iul->Additional, 0, This);
 }
 void la_ReferrerDeleted(void* This, laItemUserLinker* iul){
     void* instance=iul->Pointer.p; if(instance!=This){ laStopUsingDataBlock(instance, 0, This); }
@@ -1177,7 +1177,7 @@ void memAssignRef(void* This, void** ptr, void* instance){
     laItemUserLinker* iul;
     if(!This||!ptr) return;
     if(instance){
-        laUseDataBlock(instance, 0, 0, ptr, la_ReferencedBlockDeleted, 0);
+        laUseDataBlock(instance, 0, 0, ptr, la_ReferencedBlockDeleted, 0)->Additional=This;
         laUseDataBlock(This, 0, 0, instance, la_ReferrerDeleted, 0);
     }else{
         laStopUsingDataBlock(instance, 0, This);

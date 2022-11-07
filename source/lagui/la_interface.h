@@ -296,13 +296,16 @@ STRUCTURE(LA){
     laHash16M DBInst2;
     laHash16M DBInst1;
     laHash16M PtrSync;
-    laListHandle PtrSyncCommandList;
+    laListHandle PtrSyncAddressCommands;
+    laListHandle PtrSyncHyper2Commands;
     laListHandle PostReadNodes;
     laListHandle RenewHyper2s;
     laListHandle SharedTypePointerSync;
 
+    laListHandle PendingResourceRequests;
     laListHandle ResourceFolders;
     laListHandle ResourceRegistries;
+    laListHandle UDFResources;
     laListHandle ManagedUDFs;
     laListHandle ManagedSaveProps;
     laManagedUDF* DummyManageUDF;

@@ -99,7 +99,7 @@ void laStopUsingDataBlock(void *HyperUserMem, laProp *prop, laPanel* p){
     for (iul = users->pFirst; iul; iul = next_iul){
         next_iul = iul->Pointer.pNext;
         if(local && (iull=iul) && iull->Instance!=HyperUserMem) continue;
-        if (/*prop == iul->Which &&*/ iul->Pointer.p == p){
+        if (/*prop == iul->Which &&*/ iul->Pointer.p == p||iul->Additional==p){
             lstRemoveItem(users,iul);
             memFree(iul);
         }
@@ -602,11 +602,10 @@ laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name
         laProp* p=laAddEnumProperty(pc, "__modified", "Modified", "Data block is modified", LA_WIDGET_ENUM_ICON_PLAIN,0,0,0,0,-1,laget_InstanceModified,0,0,0,0,0,0,0,0,LA_READ_ONLY|LA_UDF_IGNORE);
         laAddEnumItemAs(p, "MODIFIED", "Modified", "Data block is modified", 1, L'🌑');
         laAddEnumItemAs(p, "CLEAN", "Clean", "Data block is clean", 0, 0);
-        laAddStringProperty(pc, "__uid","UID","UID for shared resoure lookup",0,0,0,0,0,-1,0,laget_InstanceUID,laset_InstanceUID,0,0);
+        laAddStringProperty(pc, "__uid","UID","UID for shared resoure lookup",0,0,0,0,0,-1,0,laget_InstanceUID,laset_InstanceUID,0,LA_UDF_IGNORE);
     }
 
     laAddSubGroup(pc, "__self", "Self", "Own instance", Identifier,0,0,0,-1,0,laget_InstanceSelf,0,0,0,0,0,LA_UDF_REFER|LA_UDF_IGNORE);   
-
     lstAppendItem(&MAIN.PropContainers, pc);
 
     return pc;
@@ -2829,7 +2828,7 @@ void la_AddDataInst(void *ReadInstance, char *ReadNUID, void *ActualInstance){
     if (ReadNUID) l = hsh16MDoHashNUID(&MAIN.DBInst2, ReadNUID);
     else { l = hsh16MDoHashLongPtr(&MAIN.DBInst1, ReadInstance); ((laMemNode*)head)->ReadInstance = ReadInstance; }
 
-    lstAppendItem(l, head);
+    lstPushItem(l, head); //always push so we get the latest during ptr sync.
 }
 
 laPtrSync *la_AddPtrSyncDirect(void *Refer, void *Parent, laProp *Sub){
@@ -2840,50 +2839,70 @@ laPtrSync *la_AddPtrSyncDirect(void *Refer, void *Parent, laProp *Sub){
 
     return ps;
 }
-laPtrSync *la_AddPtrSync(char *ReferReadNUID, void *ActualParent, laProp *Sub){
-    laPtrSync *ps = memAcquireSimple(sizeof(laPtrSync));
-    ps->RefDB = la_GetReadDBInstNUID(ReferReadNUID);
-    ps->Parent = ActualParent; //la_GetWriteDBInst(ActualParent);
-    ps->Prop = Sub;
-    return ps;
-}
 laPtrSyncCommand *la_AddPtrSyncCommand(void *ReadRefer, void *ParentInst, char *ReadNUID, laProp *Sub){
     laPtrSyncCommand *psc = memAcquireSimple(sizeof(laPtrSyncCommand));
     psc->Target = la_AddPtrSyncDirect(0, ParentInst, Sub);
     psc->ReadInstance = ReadRefer;
-    if (ReadNUID) strcpy(psc->ReadNUID.String, ReadNUID);
-    lstAppendItem(&MAIN.PtrSyncCommandList, psc);
+    if (ReadNUID){ strcpy(psc->ReadNUID.String, ReadNUID); lstAppendItem(&MAIN.PtrSyncHyper2Commands, psc); }
+    else{ lstAppendItem(&MAIN.PtrSyncAddressCommands, psc); }
     return psc;
 }
 
 void la_ResetInstance(void* inst, laPropContainer* pc);
+void laRequestAdditionalRegistry(laUDFRegistry* r);
+laUDFOwnHyperItem* laNewHyperResource(char* uid);
+laUDFOwnHyperItem* laFindHyperResource(char* uid);
 
 void la_ExecutePtrSyncCommand(int Mode){
     int i;
-    laPtrSyncCommand *psc;
+    laPtrSyncCommand *psc,*NextPSC;
     laPtrSync *ps;
     void *dbi;
     laListHandle *lps, *ldbi;
     laListHandle L2 = {0};
     int FailCount = 0, AllCount = 0;
 
-    while (psc = lstPopItem(&MAIN.PtrSyncCommandList)){
-        ps = psc->Target;
-        if (psc->ReadNUID.String[0]) dbi = la_GetReadDBInstNUID(psc->ReadNUID.String);
-        elif (psc->ReadInstance) dbi = la_GetReadDBInstPtr(psc->ReadInstance); // should remove from hash and clear readinst when get this.
+    while (psc = lstPopItem(&MAIN.PtrSyncAddressCommands)){
+        ps = psc->Target; dbi=0; if (psc->ReadInstance) dbi = la_GetReadDBInstPtr(psc->ReadInstance);
 
         if (dbi){
-            //if (Mode == LA_UDF_APPEND)dbi->ReadInst = dbi->ActualInst;
-            ps->RefDB = dbi;
-            laSetActiveInstance(ps->Prop, ps->Parent, dbi);
+            //if (Mode == LA_udf_read)dbi->ReadInst = dbi->ActualInst; //??
+            ps->RefDB = dbi; laSetActiveInstance(ps->Prop, ps->Parent, dbi);
+        }else{ FailCount++; }
+
+        AllCount++; memFree(psc);
+    }
+
+    laUDFOwnHyperItem* ohi;
+    for(psc=MAIN.PtrSyncHyper2Commands.pFirst;psc;psc=NextPSC){
+        NextPSC=psc->Item.pNext; ps = psc->Target; dbi=0; if (psc->ReadNUID.String[0]) dbi = la_GetReadDBInstNUID(psc->ReadNUID.String);
+        if (dbi){
+            //if (Mode == LA_udf_read)dbi->ReadInst = dbi->ActualInst; //??
+            ps->RefDB = dbi; laSetActiveInstance(ps->Prop, ps->Parent, dbi);
+            lstRemoveItem(&MAIN.PtrSyncHyper2Commands,psc);memFree(psc);
         }else{
-            FailCount++;
+            if(!(ohi=laFindHyperResource(psc->ReadNUID.String))){
+                logPrint("Can't find resource %s\n", psc->ReadNUID.String);
+                lstRemoveItem(&MAIN.PtrSyncHyper2Commands,psc);memFree(psc);
+                FailCount++;
+            }else{
+                laRequestAdditionalRegistry(ohi->Registry);
+                lstRemoveItem(&MAIN.PtrSyncHyper2Commands,psc);
+                lstPushItem(&MAIN.PtrSyncHyper2Commands,psc); continue;
+            }
         }
-        AllCount++;
-        memFree(psc);
+        AllCount++; 
     }
 
     logPrint("Reference Match: Total %d, Failed %d\n", AllCount, FailCount);
+
+    laUDFRegistry*r;
+    while(r=lstPopPointer(&MAIN.PendingResourceRequests)){
+        laManagedUDF* m;
+        logPrint("[INFO] Loading additional resource: %s\n",r->Path->Ptr);
+        laUDF* udf = laOpenUDF(r->Path->Ptr, 1, 0, &m);
+        if (udf){ laExtractUDF(udf, m, LA_UDF_MODE_OVERWRITE, 0); laCloseUDF(udf); }else{ logPrint("[WARN] Can't open resource: %s\n",r->Path->Ptr); }
+    }
 }
 
 int la_ExtractFakeProp(laUDF *udf){
@@ -3091,7 +3110,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                                         laUID uid; la_PeekHyperUID(udf, &uid.String);
                                         Instance = la_GetReadDBInstNUID(uid.String);
                                         if(Instance){ la_ResetInstance(Instance, pc); replaced=1; }
-                                        else{ logPrint("[Note] Hyper2 item [%s] from property '%s' hasn't been loaded yet, will append.\n", uid.String, p->Identifier); }
+                                        else{ /*logPrint("[Note] Hyper2 item [%s] from property '%s' hasn't been loaded yet, will append.\n", uid.String, p->Identifier);*/ }
                                     }
                                     if(!Instance) Instance = memAcquireHyperNoAppend(RealSize);
                                     memMarkClean(Instance);
@@ -3301,7 +3320,7 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
             la_ReadString(udf, buf);
             LastOffset = strlen(buf) - 1;
             buf[LastOffset] = buf[LastOffset] == L'.' ? 0 : buf[LastOffset];
-            logPrint("    Prop Segment \"%s\" ...", buf);
+            logPrint("    Prop Segment \"%s\" ...\n", buf);
             la_GetPropFromPath(&SubPP, 0, buf, 0);
             la_StepPropPack(&SubPP);
             if (Parent){
@@ -3317,7 +3336,7 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
             result = la_ExtractProp(udf, mUDF, &SubPP, dbi, Mode, ucni);
             EStatus = result ? result : EStatus;
             laNotifyUsersPP(&SubPP);
-            logPrint("[Done]\n", buf);
+            logPrint("    [Done]\n", buf);
             la_FreePropStepCache(SubPP.Go);
             SubPP.Go = 0;
         }
@@ -3436,9 +3455,8 @@ void la_ReadOwnHyperItems(laUDF *udf, laUDFRegistry* r){
         la_ReadString(udf, name);
         Seek=la_ReadPointer(udf);
         laPropContainer* pc = la_ContainerLookup(name);
-        if(!laFindHyperItem(pc, uid.String)){
-            ohi = memAcquireSimple(sizeof(laUDFOwnHyperItem));
-            if(pc){ lstAppendItem(&pc->ResourceRegistry, ohi); }
+        if(!laFindHyperResource(uid.String)){
+            ohi = laNewHyperResource(uid.String);
             ohi->Registry = r;
             ohi->Seek = Seek;
             strcpy(ohi->NUID.String, uid.String);
@@ -3531,12 +3549,15 @@ void laCloseUDF(laUDF *udf){
     if(!udf->Managed){ strSafeDestroy(&udf->FileName); memFree(udf); }
 }
 
-laUDFOwnHyperItem* laFindHyperItem(laPropContainer* pc, char* uid){
-    if(!pc) return 0;
-    for(laUDFOwnHyperItem* ohi=pc->ResourceRegistry.pFirst;ohi;ohi=ohi->Item.pNext){
+laUDFOwnHyperItem* laFindHyperResource(char* uid){
+    for(laUDFOwnHyperItem* ohi=MAIN.UDFResources.pFirst;ohi;ohi=ohi->Item.pNext){
         if(!strcmp(uid, ohi->NUID.String)) return ohi;
     }
     return 0;
+}
+laUDFOwnHyperItem* laNewHyperResource(char* uid){
+    laUDFOwnHyperItem* ohi = memAcquireSimple(sizeof(laUDFOwnHyperItem));
+    lstAppendItem(&MAIN.UDFResources, ohi); return ohi;
 }
 laUDFRegistry* laFindUDFRegistry(char* Path){
     for(laUDFRegistry* r=MAIN.ResourceRegistries.pFirst;r;r=r->Item.pNext){
@@ -3551,73 +3572,67 @@ laUDFRegistry* laCreateUDFRegistry(char* Path){
     lstAppendItem(&MAIN.ResourceRegistries, r);
     return r;
 }
+void laRequestAdditionalRegistry(laUDFRegistry* r){
+    if(la_FindManagedUDF(r->Path->Ptr)) return;
+    if(lstHasPointer(&MAIN.PendingResourceRequests, r)) return;
+    logPrint("[INFO] Request additional resources in: %s\n", r->Path->Ptr);
+    lstAppendPointer(&MAIN.PendingResourceRequests,r);
+}
 
 void laClearUDFRegistries(){
     laUDFOwnHyperItem* ohi; laUDFRegistry* r;
-    for(laPropContainer* pc=MAIN.PropContainers.pFirst;pc;pc=pc->Item.pNext){
-        while(ohi=lstPopItem(&pc->ResourceRegistry)) memFree(ohi);
-    }
+    while(ohi=lstPopItem(&MAIN.UDFResources)) memFree(ohi);
     while(r=lstPopItem(&MAIN.ResourceRegistries)){
         strSafeDestroy(&r->Path); memFree(r);
     }
 }
+void laGetSubResourceDirectories(char* rootpath_with_slash, laListHandle* out){
+    laSafeString*s=0; strSafePrint(&s, "%sUDFExtra/", rootpath_with_slash); lstAppendPointer(out,s); 
+    char Final[1024];
+    sprintf(Final, "%s.udfextra",rootpath_with_slash);
+    FILE* f=fopen(Final, "r"); if(!f){ return; }
+    char dir[1024];
+    while(fgets(dir,1024,f)){ laSafeString*s=0; strSafePrint(&s, "%s%s/", rootpath_with_slash, dir); lstAppendPointer(out,s); }
+    fclose(f);
+}
+void laRefreshUDFResourcesIn(char* rootpath){
+    char Final[1024];
+    int len=strlen(rootpath);
+    if (rootpath[len - 1] != '/') strcat(rootpath, "/");
+
+    struct dirent **NameList;
+    int NumFiles=scandir(rootpath,&NameList,0,alphasort);
+
+    for(int i=0;i<NumFiles;i++){
+        struct dirent* d = NameList[i]; int dlen;
+        if((dlen=strlen(d->d_name))<=4 || strcmp(&d->d_name[dlen-4], ".udf")){continue;}
+        struct stat s;
+        sprintf(Final, "%s%s",rootpath,d->d_name);
+        stat(Final, &s);
+        if (!S_ISDIR(s.st_mode)){
+            if(!laFindUDFRegistry(Final)){
+                laUDFRegistry* r = laCreateUDFRegistry(Final);
+                laUDF* udf = laOpenUDF(Final, 0, r, 0);
+                if(udf) laCloseUDF(udf);
+            }
+        }
+    }
+    for (int i=0;i<NumFiles;i++){ free(NameList[i]); }
+
+    if(NumFiles>=0){
+        laListHandle additionals={0}; laSafeString* s;
+        laGetSubResourceDirectories(rootpath, &additionals);
+        while(s=lstPopPointer(&additionals)){ laRefreshUDFResourcesIn(s->Ptr); strSafeDestroy(&s); }
+    }
+}
 void laRefreshUDFRegistries(){
     laClearUDFRegistries();
-    char LookupM[1024],Final[1024];
+    char LookupM[1024];
     for(laResourceFolder* rf = MAIN.ResourceFolders.pFirst;rf;rf=rf->Item.pNext){
         if(!rf->Path) continue;
         realpath(rf->Path->Ptr, LookupM);
-        int len=strlen(LookupM);
-        if (LookupM[len - 1] != '/') strcat(LookupM, "/");
-
-        struct dirent **NameList;
-        int NumFiles=scandir(LookupM,&NameList,0,alphasort);
-
-        for(int i=0;i<NumFiles;i++){
-            struct dirent* d = NameList[i]; int dlen;
-            if((dlen=strlen(d->d_name))<=4 || strcmp(&d->d_name[dlen-4], ".udf")){continue;}
-            struct stat s;
-            sprintf(Final, "%s%s",LookupM,d->d_name);
-            stat(Final, &s);
-            if (!S_ISDIR(s.st_mode)){
-                if(!laFindUDFRegistry(Final)){
-                    laUDFRegistry* r = laCreateUDFRegistry(Final);
-                    laUDF* udf = laOpenUDF(Final, 0, r, 0);
-                    if(udf) laCloseUDF(udf);
-                }
-            }
-        }        
-        for (int i=0;i<NumFiles;i++){ free(NameList[i]); }
+        laRefreshUDFResourcesIn(LookupM);
     }
-}
-
-void la_FindAndExtractUDFContentNode(laUDF *udf, laManagedUDF* mUDF, int Mode, laUDFContentNode *ContentNode){
-    laUDFContentNode *ucn, *ucn2;
-    laUDFContentInstance *uci;
-    laDBInst *dbi = 0;
-
-    if (!udf || !ContentNode) return 0;
-
-    ucn = ContentNode;
-    la_StepPropPack(&ucn->PP);
-
-    la_Seek(udf, ucn->FileSeek);
-    dbi = ucn->PP.EndInstance; //la_GetWriteDBInst(ucn->PP.EndInstance);
-    la_ExtractProp(udf, mUDF, &ucn->PP, dbi, Mode, 0);
-    
-}
-int laExtractUDFContent(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *ContentNodes){
-    laUDFContentNode *ucn;
-    laUDFContentInstance *uci;
-    if (!udf || !ContentNodes) return 0;
-
-    for (ucn = ContentNodes->pFirst; ucn; ucn = ucn->Item.pNext){
-        la_FindAndExtractUDFContentNode(udf, mUDF, Mode, ucn);
-    }
-
-    la_RematchPointers(Mode);
-
-    return 1;
 }
 
 void laStopManageUDF(laManagedUDF* m){
@@ -3676,12 +3691,13 @@ void laPushDifferences(char* Description, u64bit hint){
 }
 
 void la_FreeInstance(void* inst, laPropContainer* pc, int no_free);
-void la_FreeDBInst(laDBInst* dbi);
+void la_FreeDBInst(laDBInst* dbi, int no_freeinst);
 void la_FreeDBProp(laDBProp* dbp){
     if(dbp->p->PropertyType==LA_PROP_SUB){
-        if((((laSubProp*)dbp->p)->ListHandleOffset||dbp->p->UDFNoCreate||dbp->p->UDFIsSingle)){
+        if((((laSubProp*)dbp->p)->ListHandleOffset||dbp->p->UDFNoCreate||dbp->p->UDFIsSingle)&&(!dbp->p->UDFIsRefer)){
             laDBSubProp* dsp=dbp; laDBInst* si;
-            while(si=lstPopItem(&dsp->Instances)){ la_FreeDBInst(si); }
+            //printf("fdbp %s %x\n",dbp->p->Identifier,dsp->Instances.pFirst);
+            while(si=lstPopItem(&dsp->Instances)){ la_FreeDBInst(si,dbp->p->UDFNoCreate||(!dbp->p->OffsetIsPointer)); }
         } // prevent freeing the data;
     }elif(dbp->p->PropertyType==LA_PROP_STRING && ((laStringProp*)dbp->p)->IsSafeString){
         strSafeSet(&dbp->Data,0);
@@ -3691,16 +3707,17 @@ void la_FreeDBProp(laDBProp* dbp){
     }
     memFree(dbp);
 }
-void la_FreeDBInst(laDBInst* dbi){
+void la_FreeDBInst(laDBInst* dbi, int no_freeinst){
     laListHandle* l=hsh65536DoHashLongPtr(MAIN.DBInstLink,dbi->OriginalInstance); lstRemoveItem(l, &dbi->Item2);
     laDBProp* dbp; while(dbp=lstPopItem(&dbi->Props)){ la_FreeDBProp(dbp); }
-    if(dbi->OriginalInstance) la_FreeInstance(dbi->OriginalInstance, dbi->pc, 0);
+    if(dbi->OriginalInstance) la_FreeInstance(dbi->OriginalInstance, dbi->pc, no_freeinst);
     memFree(dbi);
 }
 void la_FreeDiffCommand(laDiffCommand* dc, laDiff* d){
-    if(dc->p->PropertyType==LA_PROP_SUB && (((laSubProp*)dc->p)->ListHandleOffset||dc->p->UDFNoCreate||dc->p->UDFIsSingle)){
+    printf("freedc %s\n",dc->p->Identifier);
+    if(dc->p->PropertyType==LA_PROP_SUB && (((laSubProp*)dc->p)->ListHandleOffset||dc->p->UDFNoCreate||dc->p->UDFIsSingle) && (!dc->p->UDFIsRefer)){
         laDiffCommandInst* dci; laDiffCommandSub* dcs=dc;
-        while(dci=lstPopItem(&dcs->AddedInst)){ la_FreeDBInst(dci->DBInst); memFree(dci); }
+        while(dci=lstPopItem(&dcs->AddedInst)){ la_FreeDBInst(dci->DBInst,(dc->p->UDFNoCreate||(!dc->p->OffsetIsPointer))); memFree(dci); }
         while(dci=lstPopItem(&dcs->MovedInst)){ memFree(dci); }
         while(dci=lstPopItem(&dcs->RemovedInst)){ dci->DBInst->DeletedDiff = 0; memFree(dci); }
     }elif(dc->p->PropertyType==LA_PROP_STRING && ((laStringProp*)dc->p)->IsSafeString){
@@ -3731,7 +3748,8 @@ void la_FreeAllDifferences(){
 }
 void la_NoLongerRecordUndo(){
     la_FreeAllDifferences();
-    laDBProp*dbp; while(dbp=lstPopItem(&MAIN.RootDBInst.Props)){ la_FreeDBProp(dbp); }
+    // XXX we need to have la_FreeOlderDifferences() before this that way the DBInst tree is consistent and then we won't have double free.
+    //laDBProp*dbp; while(dbp=lstPopItem(&MAIN.RootDBInst.Props)){ la_FreeDBProp(dbp); }
     laDBRecordedProp* p; while(p=lstPopItem(&MAIN.DBRecordedProps)){ strSafeDestroy(&p->OriginalPath); memFree(p); }
     hshFree(&MAIN.DBInstLink);
 }
@@ -4084,23 +4102,26 @@ void la_FreeInstance(void* inst, laPropContainer* pc, int no_free){
     //if(p->PropertyType!=LA_PROP_SUB) return;
     //if(!p->SubProp || ((laSubProp*)p)->TargetID) p->SubProp=la_ContainerLookup(((laSubProp*)p)->TargetID);
     //laPropContainer* pc=p->SubProp; if(((laSubProp*)p)->GetType) pc=((laSubProp*)p)->GetType(inst);
+    printf("freeinst %s %x\n",pc->Name,inst);
     if(pc->BeforeFree) pc->BeforeFree(inst);
     laPropStep SubPS = {0}; laPropPack SubPP = {0}; laPropIterator pi={0}; SubPP.LastPs=&SubPS; 
     for(laProp* p=pc->Props.pFirst;p;p=p->Item.pNext){
         if(p->PropertyType==LA_PROP_STRING && ((laStringProp*)p)->IsSafeString){ SubPS.p=p; SubPS.UseInstance=inst; laSetString(&SubPP, 0); continue; }
-        if(p->PropertyType!=LA_PROP_SUB || p->UDFIsRefer) continue;
-        void* si = laGetInstance(p, SubPP.LastPs->UseInstance, &pi); SubPP.EndInstance = si; void* NextSi=0;
-        while (si){
-            NextSi = laGetNextInstance(p, si, &pi);
-            if(!p->UDFNoCreate){ laSubProp* sp=p;
-                if(!sp->ListHandleOffset){ logPrint("[WARN] prop '%s' UDFNoCreate==0 and no ListHandleOffset. Node not removed.\n", p->Identifier); }
-                else{ lstRemoveItem(inst + sp->ListHandleOffset, si); }
-            }
-            la_FreeInstance(si, p, p->UDFNoCreate);
-            si=NextSi; SubPP.EndInstance = si;
-        }
+        //if(p->PropertyType!=LA_PROP_SUB || p->UDFIsRefer) continue;
+        //void* si = laGetInstance(p, SubPP.LastPs->UseInstance, &pi); SubPP.EndInstance = si; void* NextSi=0;
+        //printf("freeinst p %s\n",p->Name);
+        //while (si){
+        //    printf("%x --inst %x\n",SubPP.LastPs->UseInstance,si);
+        //    NextSi = laGetNextInstance(p, si, &pi);
+        //    if(!p->UDFNoCreate){ laSubProp* sp=p;
+        //        if(!sp->ListHandleOffset){ logPrint("[WARN] prop '%s' UDFNoCreate==0 and no ListHandleOffset. Node not removed.\n", p->Identifier); }
+        //        else{ lstRemoveItem(inst + sp->ListHandleOffset, si); }
+        //    }
+        //    la_FreeInstance(si, p, p->UDFNoCreate||(!p->OffsetIsPointer));
+        //    si=NextSi; SubPP.EndInstance = si;
+        //}
     }
-    if(!no_free) memFree(inst);
+    if(!no_free && !pc->OtherAlloc) memFree(inst);
 }
 void la_ResetInstance(void* inst, laPropContainer* pc){ memset(inst,0,pc->NodeSize); }
 

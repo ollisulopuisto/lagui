@@ -80,7 +80,7 @@ void la_RegisterMainUiTypes(){
 
 void la_RegisterWindowKeys(){
     laKeyMapper* km=&MAIN.KeyMap;
-    laAssignNewKey(km, 0, "LA_udf_append", 0, LA_KEY_CTRL, LA_KEY_DOWN, 'o', 0);
+    laAssignNewKey(km, 0, "LA_udf_read", 0, LA_KEY_CTRL, LA_KEY_DOWN, 'o', 0);
     laAssignNewKey(km, 0, "LA_managed_save", 0, LA_KEY_CTRL, LA_KEY_DOWN, 's', "quiet=true;");
     laAssignNewKey(km, 0, "LA_managed_save", 0, LA_KEY_CTRL|LA_KEY_SHIFT, LA_KEY_DOWN, 's', 0);
     laAssignNewKey(km, 0, "LA_manage_udf", 0, LA_KEY_SHIFT, LA_KEY_DOWN, 'r', 0);

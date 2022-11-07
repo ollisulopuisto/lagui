@@ -276,6 +276,7 @@ struct _tnsTexture
     int Multisample;
     int Width;
     int Height;
+    int Slices;
 
     void *DrawData;
 
@@ -838,6 +839,7 @@ STRUCTURE(tnsEdgeHash){
 void tnsSetuptnsFontManager();
 
 tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int GeometryShaderID);
+int tnsNewGeometryShader(char *Content);
 int tnsNewFragmentShader(char *Content);
 int tnsNewVertexShader(char *Content);
 void tnsDeleteShaderProgram(tnsShader* s);
@@ -1119,7 +1121,9 @@ int tnsGetTextureMemoryComponetCount(tnsTexture *t);
 
 int tnsInit2DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int Multisample);
 tnsTexture *tnsCreate2DTexture(GLint glInternalFormat, int w, int h, int Multisample);
-void tnsConfigureTexture(tnsTexture *t);
+tnsTexture *tnsCreate3DTexture(GLint glInternalFormat, int w, int h, int slices);
+void tnsConfigure2DTexture(tnsTexture *t);
+void tnsConfigure3DTexture(tnsTexture *t);
 void tnsReconfigureTextureParameters(int Multisample);
 tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth);
 void tnsCopyScreenTo2DTexture(tnsTexture *target, int x_lower_left, int y_lower_left, int w, int h);

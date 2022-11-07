@@ -1451,7 +1451,7 @@ void la_RegisterUiTypesBasic(){
 
     LA_WIDGET_CONDITION_TOGGLE->Type=
     _LA_UI_CONDITION_TOGGLE = la_RegisterUiType("LA_condition_toggle_default", LA_PROP_SELF_CONDITION, "LA_condition_toggle_operator",
-                        &_LA_THEME_BUTTON, la_ConditionToggleDraw, 0, 0, 0);
+                        &_LA_THEME_BUTTON, la_ConditionToggleDraw, 0, 0, la_ConditionUiDestroy);
 
     LA_WIDGET_STRING->Type=LA_WIDGET_STRING_PLAIN->Type=LA_WIDGET_STRING_MONO_PLAIN->Type=
     _LA_UI_STRING = la_RegisterUiType("LA_string_default", LA_PROP_STRING, "LA_string_operator",
@@ -1492,7 +1492,7 @@ void la_RegisterUiTypesBasic(){
 
     _LA_UI_CONDITION_ELSE.Theme = &_LA_THEME_BUTTON;
     la_UDFAppendSharedTypePointer("LA_condition_else", &_LA_UI_CONDITION_ELSE);
-    _LA_UI_CONDITION.Destroy = la_ConditionUiDestroy;
+    _LA_UI_CONDITION.Destroy = _LA_UI_CONDITION_ELSE.Destroy = _LA_UI_CONDITION_END.Destroy =la_ConditionUiDestroy; 
     _LA_UI_CONDITION.Theme = &_LA_THEME_BUTTON;
     la_UDFAppendSharedTypePointer("LA_condition", &_LA_UI_CONDITION);
     _LA_UI_CONDITION_END.Theme = &_LA_THEME_BUTTON;
