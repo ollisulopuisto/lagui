@@ -403,7 +403,8 @@ void laShutoff(){
     strSafeDestroy(&MAIN.WorkingDirectory);
     strSafeDestroy(&MAIN.example_string);
 
-    la_NoLongerRecordUndo();
+    //la_NoLongerRecordUndo(); XXX: it's not reliable yet, we need to only remove steps that are consistent with current data structure
+    // (Must undo/redo to desired position or delete from back/front without moving target head. This can be done but this is of lower priority. )
 
     laWindow* wi; while(wi=lstPopItem(&MAIN.Windows)){ la_DestroyWindow(wi); }
     laUiTemplate* uit; while(uit=lstPopItem(&MAIN.PanelTemplates)){ la_DestroyUiTemplate(uit); }

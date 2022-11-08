@@ -3682,34 +3682,38 @@ void la_ClearUDFRegistryAndFolders(){
 
 //==========================================================================[undo]
 
-void laPushDifferences(char* Description, u64bit hint){
-    memFreeRemainingLeftNodes();
+void laPushDifferenceOnly(char* Description, u64bit hint){
     laDiff* d=memAcquire(sizeof(laDiff));
     lstAppendItem(&MAIN.Differences, d);
     if(MAIN.HeadDifference && Description) strSafeSet(&MAIN.HeadDifference->Description,Description);
     d->Hint=hint;
     MAIN.HeadDifference=d;
 }
+void laPushDifferences(char* Description, u64bit hint){
+    memFreeRemainingLeftNodes();
+    laPushDifferenceOnly(Description,hint);
+}
 
 void la_FreeInstance(void* inst, laPropContainer* pc, int no_free);
 void la_FreeDBInst(laDBInst* dbi, int no_freeinst);
 void la_FreeDBProp(laDBProp* dbp){
+    printf("free dbp %s %x\n",dbp->p->Identifier,dbp);
     if(dbp->p->PropertyType==LA_PROP_SUB){
         if((((laSubProp*)dbp->p)->ListHandleOffset||dbp->p->UDFNoCreate||dbp->p->UDFIsSingle)&&(!dbp->p->UDFIsRefer)){
             laDBSubProp* dsp=dbp; laDBInst* si;
-            //printf("fdbp %s %x\n",dbp->p->Identifier,dsp->Instances.pFirst);
+            printf("fdbp %s %x %x %x\n",dbp->p->Identifier,dsp->Instances.pFirst,dsp->Instances.pLast,((laListItem*)dsp->Instances.pFirst)->pNext);
             while(si=lstPopItem(&dsp->Instances)){ la_FreeDBInst(si,dbp->p->UDFNoCreate||(!dbp->p->OffsetIsPointer)); }
         } // prevent freeing the data;
     }elif(dbp->p->PropertyType==LA_PROP_STRING && ((laStringProp*)dbp->p)->IsSafeString){
         strSafeSet(&dbp->Data,0);
     }else{
-        printf("free %s\n",dbp->p->Identifier);
         memFree(dbp->Data);
     }
     memFree(dbp);
 }
 void la_FreeDBInst(laDBInst* dbi, int no_freeinst){
     laListHandle* l=hsh65536DoHashLongPtr(MAIN.DBInstLink,dbi->OriginalInstance); lstRemoveItem(l, &dbi->Item2);
+    printf("free dbi %s %x\n", dbi->pc->Identifier,dbi);
     laDBProp* dbp; while(dbp=lstPopItem(&dbi->Props)){ la_FreeDBProp(dbp); }
     if(dbi->OriginalInstance) la_FreeInstance(dbi->OriginalInstance, dbi->pc, no_freeinst);
     memFree(dbi);
@@ -3740,7 +3744,7 @@ void la_FreeNewerDifferences(){
         PrevD=d->Item.pPrev;
         lstRemoveItem(&MAIN.Differences,d);
         la_FreeDifference(d);
-        if(MAIN.HeadDifference==d){ MAIN.HeadDifference=PrevD; laPushDifferences("desc",0); break; }
+        if(MAIN.HeadDifference==d){ MAIN.HeadDifference=PrevD; laPushDifferenceOnly("desc",0); break; }
     }
 }
 void la_FreeAllDifferences(){
@@ -3960,7 +3964,7 @@ int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, 
         //if(!dbi->Item.pNext){dbp->Instances.pLast=dbi->Item.pPrev;}
         dbi->Item.pPrev=dbi->Item.pNext=0; //lstRemoveItem(&dbp->Instances, dbi);
         laPropStep SubPS = {0}; laPropPack SubPP = {0}; laPropIterator pi={0}; laDBProp* dpi=0; SubPP.LastPs = &SubPS;
-        laPropContainer* spc=p->SubProp; if(((laSubProp*)p)->GetType){spc=((laSubProp*)p)->GetType(inst);}
+        laPropContainer* spc=p->SubProp; if(((laSubProp*)p)->GetType){spc=((laSubProp*)p)->GetType(dbi->OriginalInstance);}
         dpi=dbi->Props.pFirst;
         for (subp = spc->Props.pFirst; subp; subp = subp->Item.pNext){
             if (subp->PropertyType == LA_PROP_OPERATOR) continue;
@@ -3968,15 +3972,13 @@ int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, 
 
             if((!dpi)||dpi->p!=subp) printf("Prop doesn't match\n");
 
-            SubPP.RawThis = pp; SubPS.p = subp; SubPS.UseInstance = inst;
+            SubPP.RawThis = pp; SubPS.p = subp; SubPS.UseInstance = dbi->OriginalInstance;
             int thisany=laIterateDB(dbi, &SubPP, diff, dpi);
             
             dpi=dpi->Item.pNext;
             if(thisany){ any+=thisany; la_GiveExtraTouched(diff,dbi); }
         }
-        inst = laGetNextInstance(p, inst, &pi);
-        pp->EndInstance = inst;
-        if(diff){ dbi=dbi->Item.pNext; }
+        dbi=dbi->Item.pNext;
     }
 
     //printf("%x ~ %x\n", dbp->Instances.pFirst, dbp->Instances.pLast);

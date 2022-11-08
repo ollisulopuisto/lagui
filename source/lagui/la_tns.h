@@ -533,6 +533,7 @@ struct _tnsObject
     tnsMatrix44d SelfTransform;
     //tnsMatrix44d CameraTransform;
 
+    tnsObject *Active;  // may be used to store last select info in child objects.
     tnsObject *InRoot;
     tnsObject *ParentObject;   // reused as root active sun.
     laListHandle ChildObjects;
@@ -1078,12 +1079,15 @@ int tnsMMeshAnySelected(tnsMeshObject* mo);
 void tnsMMeshDeselectAll(tnsMeshObject* mo);
 void tnsMMeshSelectAll(tnsMeshObject* mo);
 void tnsMMeshSelectVert(tnsMeshObject* mo, tnsMVert* mv, int select, int toggle);
-void tnsMMeshEnsureSelectionFromVert(tnsMeshObject* mo);
+void tnsMMeshSelectEdge(tnsMeshObject* mo, tnsMEdge* me, int select, int toggle);
+void tnsMMeshEnsureSelectionFromVerts(tnsMeshObject* mo);
+void tnsMMeshEnsureSelectionFromEdges(tnsMeshObject* mo);
+void tnsMMeshEnsureSelection(tnsMeshObject* mo, int SelectMode);
 
 void tnsInvaliateMeshBatch(tnsMeshObject* mo);
 void tnsRegenerateMeshBatch(tnsMeshObject* mo);
 void tnsEnsureMeshBatch(tnsMeshObject* mo);
-void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsSelection, tnsMeshObject* Active);
+void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSelectionMode, tnsMeshObject* Active);
 
 void la_RegisterModellingOperators();
 
@@ -1095,8 +1099,8 @@ void tnsApplyObjectMatrix(tnsObject *Object);
 
 void tnsLookAt(tnsObject *o, tnsVector3d Target, tnsVector3d Up);
 
-void tnsDrawThisObject(tnsObject *o, tnsObject *active, int DrawAsSelection);
-void tnsDrawObjectTree(tnsObject *from, tnsObject *active, int DrawAsSelection);
+void tnsDrawThisObject(tnsObject *o, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode);
+void tnsDrawObjectTree(tnsObject *from, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode);
 void tnsDrawScene(int W, int H, tnsObject *root);
 void tnsDrawWorld(int W, int H);
 

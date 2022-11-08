@@ -1115,7 +1115,7 @@ void memTake(void *Data){
 void memFreeRemainingLeftNodes(){
     laListHandle* l; void* m;
     for(int i=0;i<65536;i++){
-        l=&MAIN.DBInstMemLeft->Entries[i]; while(m=lstPopPointer(l)){ memFree(m); /* printf("left freed %x\n",m); */ }
+        l=&MAIN.DBInstMemLeft->Entries[i]; while(m=lstPopPointer(l)){ memFree(m); printf("left freed %x\n",m); }
     }
 }
 

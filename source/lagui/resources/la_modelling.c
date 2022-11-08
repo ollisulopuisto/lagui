@@ -7,13 +7,13 @@ int OPCHK_ThereIsActiveObject(laPropPack *This, laStringSplitor *ss){
     if(!This || !This->EndInstance){ return 0; }
     laCanvasExtra* ex=This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject; if(!mo) return 0; return 1;
+    tnsMeshObject* mo=root->Active; if(!mo) return 0; return 1;
 }
 int OPINV_ToggleEdit(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject; if(!mo) return 0;
+    tnsMeshObject* mo=root->Active; if(!mo) return 0;
     if(mo->Base.Type!=TNS_OBJECT_MESH) return LA_CANCELED;
     if(mo->Mode==TNS_MESH_EDIT_MODE) tnsMeshLeaveEditMode(mo); else tnsMeshEnterEditMode(mo);
     laRecordInstanceDifferences(mo, "tns_mesh_object"); laPushDifferences("Toggle edit mode", TNS_HINT_GEOMETRY);
@@ -55,10 +55,10 @@ void la_PopulateSelectDataObjects(MSelectData* sd, tnsObject* root, tnsCamera* c
     tnsApplyCameraView(w,h,camera);
     glClearColor(0,0,0,0); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
-    tnsDrawObjectTree(root,0,0);
+    tnsDrawObjectTree(root,0,0,0);
     glDisable(GL_DEPTH_TEST);
 }
-void la_PopulateSelectDataVertices(MSelectData* sd, tnsMeshObject* mo, tnsCamera* camera){
+void la_PopulateSelectVerts(MSelectData* sd, tnsMeshObject* mo){
     arrEnsureLength(&sd->Refs,0,&sd->max,sizeof(tnsMVert*));
     if(mo->Base.Type!=TNS_OBJECT_MESH||!mo->mv.pFirst){ return; }
     for(tnsMVert* v=mo->mv.pFirst;v;v=v->Item.pNext){
@@ -66,6 +66,19 @@ void la_PopulateSelectDataVertices(MSelectData* sd, tnsMeshObject* mo, tnsCamera
         sd->Refs[v->i]=v; sd->next=TNS_MAX2(v->i, sd->next);
     }
     sd->next++;
+}
+void la_PopulateSelectEdges(MSelectData* sd, tnsMeshObject* mo){
+    arrEnsureLength(&sd->Refs,0,&sd->max,sizeof(tnsMEdge*));
+    if(mo->Base.Type!=TNS_OBJECT_MESH||!mo->mv.pFirst){ return; }
+    for(tnsMEdge* e=mo->me.pFirst;e;e=e->Item.pNext){
+        arrEnsureLength(&sd->Refs, e->i, &sd->max, sizeof(tnsObject*));
+        sd->Refs[e->i]=e; sd->next=TNS_MAX2(e->i, sd->next);
+    }
+    sd->next++;
+}
+void la_PopulateSelectDataPrimitives(MSelectData* sd, tnsMeshObject* mo, tnsCamera* camera, int WhatPrim){
+    if(WhatPrim==LA_CANVAS_SELECT_MODE_VERTS){ la_PopulateSelectVerts(sd,mo); }
+    elif(WhatPrim==LA_CANVAS_SELECT_MODE_EDGES){ la_PopulateSelectEdges(sd,mo); }
     int w=sd->Color->Width, h=sd->Color->Height;
     tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
     tnsEnableShaderv(T->SelectionShader);
@@ -74,7 +87,7 @@ void la_PopulateSelectDataVertices(MSelectData* sd, tnsMeshObject* mo, tnsCamera
     glClearColor(0,0,0,0); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     tnsPushMatrix(); tnsApplyObjectMatrix(mo);
-    tnsDrawBatch(mo->Batch, "verts_select",0,0);
+    tnsDrawBatch(mo->Batch, (WhatPrim==LA_CANVAS_SELECT_MODE_VERTS)?"verts_select":"edges_select",0,0);
     tnsPopMatrix();
     glDisable(GL_DEPTH_TEST);
 }
@@ -129,9 +142,9 @@ int la_SelectGetClosest(MSelectData* sd, int uix, int uiy, int radius){
         for(int j=0;j<w;j++){
             uint8_t* p=&buf[(i*w+j)*4]; int id=(p[0])|(p[1]<<8)|(p[2]<<16);
             if(id && (d=tnsDistIdv2(i,j, radius, radius))<MinD ){ MinD=d; MinID=id; }
-            //printf("%d ",buf[(i*w+j)*4]);
+            printf("%d ",buf[(i*w+j)*4]);
         }
-        //printf("\n");
+        printf("\n");
     }
     free(buf);
     return MinID;
@@ -171,12 +184,13 @@ int OPCHK_ViewportAndSceneExists(laPropPack *This, laStringSplitor *ss){
     return 1;
 }
 void la_DoObjectSelect(tnsObject* root, tnsObject* o, laCanvasExtra* e, int DeselectAll, int Select, int Toggle){
-    if(DeselectAll){ tnsDeselectAllObjects(root); memAssignRef(e,&e->ActiveObject,0); }
-    if(o){ tnsSelectObject(o, Select, o==e->ActiveObject?0:Toggle); memAssignRef(e,&e->ActiveObject,o); }
+    if(DeselectAll){ tnsDeselectAllObjects(root); memAssignRef(root,&root->Active,0); }
+    if(o){ tnsSelectObject(o, Select, o==root->Active?0:Toggle); memAssignRef(root,&root->Active,o); }
 }
-void la_DoMeshSelect(tnsMeshObject* mo, tnsMVert* mv, int DeselectAll, int Select, int Toggle){
+void la_DoMeshSelect(tnsMeshObject* mo, void* p, int WhatPrim, int DeselectAll, int Select, int Toggle){
     if(DeselectAll){ tnsMMeshDeselectAll(mo); }
-    if(mv){ tnsMMeshSelectVert(mo,mv,Select,Toggle); }
+    if(p){ if(WhatPrim==LA_CANVAS_SELECT_MODE_VERTS) tnsMMeshSelectVert(mo,p,Select,Toggle);
+        elif(WhatPrim==LA_CANVAS_SELECT_MODE_EDGES) tnsMMeshSelectEdge(mo,p,Select,Toggle);  }
 }
 
 #define LA_SELECT_MODE_BOX 1
@@ -193,7 +207,7 @@ int OPINV_Select(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject;
+    tnsMeshObject* mo=root->Active;
 
     if(strSame(strGetArgumentString(a->ExtraInstructionsP, "mode"), "toggle")){
         if(mo && mo->Base.Type==TNS_OBJECT_MESH && mo->Mode==TNS_MESH_EDIT_MODE){
@@ -212,16 +226,15 @@ int OPINV_Select(laOperator *a, laEvent *e){
     int Append=e->SpecialKeyBit&LA_KEY_SHIFT; if(Append) DeselectAll=0;
     
     if(mo && mo->Base.Type==TNS_OBJECT_MESH && mo->Mode==TNS_MESH_EDIT_MODE){
-        la_PopulateSelectDataVertices(sd, mo, ex->ViewingCamera);
+        la_PopulateSelectDataPrimitives(sd, mo, ex->ViewingCamera, ex->SelectMode);
         if(strSame(strGetArgumentString(a->ExtraInstructionsP, "mode"), "box")){
             MSelectExtra* se=memAcquire(sizeof(MSelectExtra));
             ex->OnX=e->x; ex->OnX=e->y;
             a->CustomData=se; se->sd=sd; se->Mode=LA_SELECT_MODE_BOX; se->mo=mo; se->cam=c; ex->DrawCursor=1; se->root=root; return LA_RUNNING;
         }
-        int id=la_SelectGetClosest(sd, e->x-ui->L, e->y-ui->U, LA_RH*2)-1;
-        tnsMVert* mv;
-        if(id>=0 && id<sd->next){ mv=sd->Refs[id]; }
-        la_DoMeshSelect(mo, mv, DeselectAll, 1, 1); tnsMMeshEnsureSelectionFromVert(mo);
+        int id=la_SelectGetClosest(sd, e->x-ui->L, e->y-ui->U, LA_RH)-1;
+        void* p; if(id>=0 && id<sd->next){ p=sd->Refs[id]; }
+        la_DoMeshSelect(mo, p, ex->SelectMode, DeselectAll, 1, 1); tnsMMeshEnsureSelection(mo,ex->SelectMode);
         tnsInvaliateMeshBatch(mo);
         laNotifyUsers("tns.world"); laRecordAndPush(0,"tns.world");
     }else{
@@ -245,7 +258,7 @@ int OPMOD_Select(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return;
-    tnsMeshObject* mo=ex->ActiveObject;
+    tnsMeshObject* mo=root->Active;
     MSelectExtra* se=a->CustomData;
 
     if(e->Type==LA_L_MOUSE_DOWN){ se->InSelect=1; ex->DrawCursor=2; ex->ClickedX=e->x; ex->ClickedY=e->y; laRedrawCurrentPanel(); }
@@ -260,13 +273,13 @@ int OPMOD_Select(laOperator *a, laEvent *e){
 
     if(se->InSelect && e->Type==LA_L_MOUSE_UP){
         if(mo && mo->Base.Type==TNS_OBJECT_MESH && mo->Mode==TNS_MESH_EDIT_MODE){
-            la_DoMeshSelect(mo, 0, DeselectAll, 0, 0);
+            la_DoMeshSelect(mo, 0, ex->SelectMode, DeselectAll, 0, 0);
             int len; int* ids=la_SelectGetBox(se->sd, ex->ClickedX-ui->L, ex->ClickedY-ui->U, e->x-ui->L, e->y-ui->U, &len);
             for(int i=0;i<len;i++){
-                int id=ids[i]-1; tnsMVert* mv; if(id>=0 && id<se->sd->next){ mv=se->sd->Refs[id]; }
-                la_DoMeshSelect(mo, mv, 0, !Remove, 0);
+                int id=ids[i]-1; void* p; if(id>=0 && id<se->sd->next){ p=se->sd->Refs[id]; }
+                la_DoMeshSelect(mo, p, ex->SelectMode, 0, !Remove, 0);
             }
-            tnsMMeshEnsureSelectionFromVert(mo);
+            tnsMMeshEnsureSelection(mo,ex->SelectMode);
             tnsInvaliateMeshBatch(mo);
         }else{
             la_DoObjectSelect(se->root, 0, ex, DeselectAll, 0, 0);
@@ -498,7 +511,7 @@ int la_InitTransform(laOperator* a, laEvent* e, int mode){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject;
+    tnsMeshObject* mo=root->Active;
 
     MTransformData* td=la_InitTransformData(ex->OffScr->pColor[0]->Width, ex->OffScr->pColor[0]->Height, c);
     a->CustomData = td;
@@ -535,7 +548,7 @@ int OPMOD_Transformation(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject;
+    tnsMeshObject* mo=root->Active;
     MTransformData* td=a->CustomData;
 
     if (e->Input=='x'||e->Input=='y'||e->Input=='z'||e->Input=='g'||e->Input=='s'||e->Input=='r'||
@@ -602,7 +615,7 @@ int OPINV_MakeParent(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsObject* mo=ex->ActiveObject;
+    tnsObject* mo=root->Active;
 
     int Unparent=0,KeepTransform=1;
     char* action=strGetArgumentString(a->ExtraInstructionsP,"action");
@@ -730,7 +743,7 @@ void la_ExtrudeMakeDuplication(MExtrudeExtra* ee){
         MEDupEdge* de=&ee->de[ee->nexte];
         tnsMEdge* nme=tnsMMeshNewEdge(mo); de->oi=me->i; me->i=ee->nexte; de->nme=nme; de->ome=me; de->IsBorder=la_IsSelectionBorderEdge(me);
         tnsMMeshEdgeAssignVerts(nme, ee->dv[me->vl->i].nmv, ee->dv[me->vr->i].nmv);
-        if(me->fl&&me->fr){ ee->RemoveOriginalFaces=1; }
+        if(de->IsBorder&&me->fl&&me->fr){ ee->RemoveOriginalFaces=1; }
         ee->nexte++;
     }
     for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){
@@ -772,7 +785,7 @@ int OPINV_Extrude(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject; if(mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode!=TNS_MESH_EDIT_MODE) return 0;
+    tnsMeshObject* mo=root->Active; if(mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode!=TNS_MESH_EDIT_MODE) return 0;
 
     if(!tnsMMeshAnySelected(mo)) return LA_FINISHED;
 
@@ -873,7 +886,7 @@ int OPINV_Delete(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-    tnsMeshObject* mo=ex->ActiveObject;
+    tnsMeshObject* mo=root->Active;
     
     if(mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode!=TNS_MESH_EDIT_MODE){
         if(la_DeleteSelectedObjectsRecursive(root)){

@@ -3506,11 +3506,11 @@ void tnsDrawCamera(tnsObject *o){
     tnsPackAs(GL_LINE_STRIP);
     tnsFlush();
 }
-void tnsDrawThisObject(tnsObject *o,tnsObject *active, int DrawAsSelection){
+void tnsDrawThisObject(tnsObject *o,tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode){
     if (!o->Show) return;
     switch (o->Type){
     case TNS_OBJECT_MESH:
-        tnsDrawMeshObject(o, DrawAsSelection, active);
+        tnsDrawMeshObject(o, DrawAsObjectSelection, MeshSelectionMode, active);
         break;
     case TNS_OBJECT_CAMERA:
         tnsDrawCamera(o);
@@ -3531,14 +3531,14 @@ void tnsDrawThisObject(tnsObject *o,tnsObject *active, int DrawAsSelection){
     }
 }
 
-void tnsDrawObjectTree(tnsObject *from, tnsObject *active, int DrawAsSelection){
+void tnsDrawObjectTree(tnsObject *from, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode){
     tnsObject *o; if(!from) return;
 
     for (laListItemPointer* lip=from->ChildObjects.pFirst;lip;lip=lip->pNext){
         o=lip->p;
         tnsPushMatrix(); tnsApplyObjectMatrix(o);
-        tnsDrawThisObject(o, active, DrawAsSelection);
-        if (o->ChildObjects.pFirst){ tnsDrawObjectTree(o, active, DrawAsSelection); }
+        tnsDrawThisObject(o, active, DrawAsObjectSelection, MeshSelectionMode);
+        if (o->ChildObjects.pFirst){ tnsDrawObjectTree(o, active, DrawAsObjectSelection, MeshSelectionMode); }
         tnsPopMatrix();
     }
 }

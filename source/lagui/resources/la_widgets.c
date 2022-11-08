@@ -186,9 +186,14 @@ int la_EnumGetMinWidth(laUiItem *ui){
     int IsExpand = ui->Flags&LA_UI_FLAGS_EXPAND;
     int IsCycle = ui->Flags&LA_UI_FLAGS_CYCLE;
     int IsIcon = ui->Flags&LA_UI_FLAGS_ICON;
+    int Highlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
     int SharedWidth;
     if(!IsIcon){
         SharedWidth = bt->LM + bt->RM + ((IsCycle||IsExpand)?0:LA_RH); int HasIcon=0;
+        if(Highlight){
+            tW = tnsStringGetWidth(ep->Base.Name, 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
+            if (tW > W) W = tW;
+        }
         for (i = ep->Items.pFirst; i; i = i->Item.pNext){
             tW = tnsStringGetWidth(i->Name, 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
             if (i->IconID){ HasIcon=1; }

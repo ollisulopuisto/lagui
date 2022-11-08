@@ -707,13 +707,6 @@ STRUCTURE(laCanvasTemplate){
     laUiDestroyFunc  Destroy;
 };
 
-#define LA_SELECTION_MODE_BORDER 1
-#define LA_SELECTION_MODE_CIRCLE 2
-
-#define LA_SELECTION_STATUS_BEGINNING 0
-#define LA_SELECTION_STATUS_ENDING 1
-#define LA_SELECTION_STATUS_BEGINNING 0
-
 #define LA_EDIT_ORIGIN_CENTER 0
 #define LA_EDIT_ORIGIN_INDIVIDUAL 1
 #define LA_EDIT_ORIGIN_CURSOR 2
@@ -724,6 +717,13 @@ STRUCTURE(laCanvasTemplate){
 #define LA_CANVAS_CURSOR_CROSS 1
 #define LA_CANVAS_CURSOR_BOX   2
 #define LA_CANVAS_CURSOR_ARROW 3
+
+#define LA_CANVAS_SELECT_MODE_VERTS 0
+#define LA_CANVAS_SELECT_MODE_EDGES 1
+//#define LA_CANVAS_SELECT_MODE_FACES 2
+
+#define LA_CANVAS_SELECT_THROUGH_OFF 0
+#define LA_CANVAS_SELECT_THROUGH_ON  1
 
 STRUCTURE(laCanvasExtra){
     laListItem Item;
@@ -755,19 +755,10 @@ STRUCTURE(laCanvasExtra){
 
     int ClearBackground;
 
-    //=========== time line display
-
-    int ShowFrameNumber;
-
-    real CursorY;
-
-    int SeletionMode;
-    int SelectStatus;
-    real BL, BR, BU, BB;
+    int SelectMode;
+    int SelectThrough;
     int EditCenter;
-
-    laListHandle PendingList; //Editing FCurve;
-    laListItemPointer *LastSelected;
+    real BL, BR, BU, BB;
 
     int Dragging;
     int TargetIndexVali;
@@ -779,7 +770,6 @@ STRUCTURE(laCanvasExtra){
 
     tnsCamera *ViewingCamera; //Always create this one;
     tnsCamera *UsingCamera;
-    tnsObject *ActiveObject;
     int Layers[20];
     int DisplayMode;
 
