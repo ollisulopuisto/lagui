@@ -390,6 +390,7 @@ int laGetReady(){
 
     laSetRootInstance(&MAIN);
 
+    if(!MAIN.DBInstMemLeft){ hsh65536Init(&MAIN.DBInstMemLeft); }
     laPushDifferences(0, 0);
     la_MakeDummyManagedUDF();
 
@@ -431,6 +432,7 @@ void laShutoff(){
 
     strSafeDump();
 
+    hshFree(&MAIN.DBInstMemLeft);
     memNoLonger();
 
     glXDestroyContext(MAIN.dpy,MAIN.glc);

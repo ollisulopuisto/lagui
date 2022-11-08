@@ -1105,6 +1105,20 @@ void memDestroyPool(laMemoryPool *mph){
     FreeMem(mph);
 }
 
+// Leave memory in an temporary place and if when push difference these are still not acquired, free them.
+void memLeave(void *Data){
+    laListHandle* l=hsh65536DoHashLongPtr(MAIN.DBInstMemLeft,Data); lstAppendPointer(l,Data);
+}
+void memTake(void *Data){
+    laListHandle* l=hsh65536DoHashLongPtr(MAIN.DBInstMemLeft,Data); lstRemovePointer(l,Data);
+}
+void memFreeRemainingLeftNodes(){
+    laListHandle* l; void* m;
+    for(int i=0;i<65536;i++){
+        l=&MAIN.DBInstMemLeft->Entries[i]; while(m=lstPopPointer(l)){ memFree(m); /* printf("left freed %x\n",m); */ }
+    }
+}
+
 void memNoLonger(){
     for(int i=0;i<256;i++){
         laMemoryPool* mp; while(mp=lstPopItem(&MAIN.GlobalMemPool.Entries[i])){ memDestroyPool(mp); }

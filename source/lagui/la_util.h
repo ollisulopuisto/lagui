@@ -507,9 +507,6 @@ laListHandle* hsh16MDoHashNUID(laHash16M* hash, char * NUID);
 laListItem* hsh256FindItemSTR(laHash256* hash, laCompareFunc func, char * buckle);
 unsigned char hsh256DoHashSTR(char * buckle);
 
-// Leave memory to undo system to free later.
-#define memLeave(data) (data)
-
 void memResetByteCount();
 int memGetByteCount();
 void* memGetHead(void* UserMem, int* HyperLevel);
@@ -527,6 +524,10 @@ void memFree(void* Data);
 void memDestroyPool(laMemoryPool* Handle);
 void memNoLonger();
 void memMarkClean(void* HyperUserMem);
+
+void memLeave(void *Data);
+void memTake(void* Data);
+void memFreeRemainingLeftNodes();
 
 laStaticMemoryPoolNode* memNewStaticPool(laStaticMemoryPool* smp);
 void* memStaticAcquire(laStaticMemoryPool*smp, int size);

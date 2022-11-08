@@ -293,6 +293,7 @@ STRUCTURE(LA){
     int ByteCount;
     int TotalByteCount;
 
+    laHash65536* DBInstMemLeft;// list item pointers
     laHash16M DBInst2;
     laHash16M DBInst1;
     laHash16M PtrSync;
