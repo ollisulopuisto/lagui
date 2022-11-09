@@ -887,7 +887,8 @@ void laAddRootDBInst(char* path);
 void laPushDifferences(char* Description, u64bit hint);
 int laRecordDifferences(laPropPack* base, char* path);
 int laRecordInstanceDifferences(void* instance, const char* container);
-void laRecordAndPush(laPropPack* base, char* path);
+void laRecordAndPush(laPropPack* base, char* path, char* description, uint64_t hint);
+void laRecordAndPushProp(laPropPack* base, char* path);
 void laRecordEverythingAndPush();
 
 void laUndo();

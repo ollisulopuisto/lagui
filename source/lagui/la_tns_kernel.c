@@ -699,6 +699,19 @@ double tnsGetRatiod(real L, real R, real FromL){
     return r;
 }
 
+real tnsInterpolate(real L, real R, real T){
+    return tnsLinearItp(L, R, T);
+}
+void tnsInterpolate2dv(real *L, real *R, real T, real *Result){
+    Result[0] = tnsLinearItp(L[0], R[0], T);
+    Result[1] = tnsLinearItp(L[1], R[1], T);
+}
+void tnsInterpolate3dv(real *L, real *R, real T, real *Result){
+    Result[0] = tnsLinearItp(L[0], R[0], T);
+    Result[1] = tnsLinearItp(L[1], R[1], T);
+    Result[2] = tnsLinearItp(L[2], R[2], T);
+}
+
 void tnsInterpolateTripple2d(tnsVector2d v1, tnsVector2d v2, tnsVector2d v3, real ratio, tnsVector2d result){
     tnsVector2d i1,i2;
     tnsInterpolate2dv(v1,v2,ratio,i1);
@@ -3185,12 +3198,24 @@ void tnsParentObject(tnsObject *child, tnsObject *parent, int KeepTransform){
 }
 void tnsUnparentObject(tnsObject *o, int KeepTransform){
     if (!o || !o->ParentObject) return;
-    lstRemovePointer(&o->ParentObject->ChildObjects, o);
+    lstRemovePointerLeave(&o->ParentObject->ChildObjects, o);
     lstAppendPointer(&o->InRoot->ChildObjects, o);
     memAssignRef(o, &o->ParentObject, 0);
 
     if(KeepTransform) tnsGlobalMatrixChanged(o,1);
     else tnsSelfMatrixChanged(o,1);
+}
+void tnsCopyObjectTransformationsLocal(tnsObject* to, tnsObject* from){
+    tnsVectorCopy3d(from->Location, to->Location);
+    tnsVectorCopy3d(from->Rotation, to->Rotation); to->RotationMode=from->RotationMode;
+    to->Scale = from->Scale;
+    tnsSelfTransformValueChanged(to);
+}
+void tnsCopyObjectTransformationsGlobal(tnsObject* to, tnsObject* from){
+    tnsVectorCopy3d(from->GLocation, to->GLocation);
+    tnsVectorCopy3d(from->GRotation, to->GRotation); to->RotationMode=from->RotationMode;
+    to->GScale = from->GScale;
+    tnsGlobalTransformValueChanged(to);
 }
 void tnsRotateObjectLocalValues(tnsObject *o, real x, real y, real z){
     o->Rotation[0] += x; o->Rotation[1] += y; o->Rotation[2] += z;
@@ -3310,9 +3335,9 @@ void tnsDestroyRootObject(tnsObject *root){
     w->ActiveRoot = root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0;
 
     lstRemoveItem(&w->RootObjects, root);
-    while (lstPopPointer(&root->ChildObjects));
+    while (lstPopPointerLeave(&root->ChildObjects));
     strSafeDestroy(&root->Name);
-    memFree(root);
+    memLeave(root);
 }
 void tnsDestroyObject(tnsObject *o){
     if(o->Type==TNS_OBJECT_ROOT){ tnsDestroyRootObject(o); return; }
@@ -3322,10 +3347,14 @@ void tnsDestroyObject(tnsObject *o){
 
     lstRemoveItem(&T->World.AllObjects, o);
 
-    if(o->Type==TNS_OBJECT_MESH){ tnsInvaliateMeshBatch(o); }
+    if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
+        if(mo->v) arrFree(&mo->v, &mo->maxv); if(mo->e) arrFree(&mo->e, &mo->maxe); if(mo->f) arrFree(&mo->f, &mo->maxf);
+        mo->totv=mo->tote=mo->totf=0;
+        tnsInvalidateMeshBatch(o);
+    }
 
     strSafeDestroy(&o->Name);
-    memFree(o);
+    memLeave(o);
 }
 tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
                         real AtX, real AtY, real AtZ,

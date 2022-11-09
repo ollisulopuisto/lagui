@@ -424,9 +424,12 @@ void laDefault3DViewOverlay(laUiItem *ui){
     if (!(uil = ui->Subs.pFirst)) uil = laAddTabPage(ui, "New Group");
 
     c = laFirstColumn(uil);
-    laSplitColumn(uil, c, 0.7);
+    laSplitColumn(uil, c, 0.8);
     cl = laLeftColumn(c, 0);
     cr = laRightColumn(c, 0);
+    laSplitColumn(uil, cl, 0.25);
+    cll = laLeftColumn(cl, 0);
+    clr = laRightColumn(cl, 0);
 
     laShowColumnAdjuster(uil, c);
 
@@ -435,10 +438,25 @@ void laDefault3DViewOverlay(laUiItem *ui){
     laShowItem(uil,cl,&ui->ExtraPP,"select_through");
     laEndRow(uil,b);
 
-    b=laBeginRow(uil,cl,0,0);
-    laShowLabel(uil,cl,"Active Object: ",0,0);
-    laShowItem(uil,cl,&ui->PP,"identifier")->Flags|=LA_UI_FLAGS_PLAIN;
-    laEndRow(uil,b);
+    g = laMakeFoldableGroup(uil, cll, "Tools", 0, 1);{
+        gu = g->Page; gc = laFirstColumn(gu);
+        laSplitColumn(gu, gc, 0.35); gcl = laLeftColumn(gc, 0); gcr = laRightColumn(gc, 0);
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_delete");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_make_parent");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_unparent");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_add");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_grab");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_scale");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_rotate");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_clear_transformations");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_extrude");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_make");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_subdiv");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_add");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_separate");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_combine");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_duplicate");
+    }
 
     g = laMakeFoldableGroup(uil, cr, "Scene Info", 0, 1);{
         gu = g->Page;
@@ -972,6 +990,19 @@ void la_RegisterUiTypesViewerWidgets(){
         laAddOperatorProperty(pc, "_this_M_delete", "Delete", "Delete parts of mesh", "M_delete", 0, 0);
         laAddOperatorProperty(pc, "_this_M_make_parent", "Make parent", "Parent objects to active objects or unparent selected ones", "M_make_parent", 0, 0);
         laAddOperatorProperty(pc, "_this_M_unparent", "Unparent", "Unparent selected objects", "M_unparent", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_add", "Add", "Add objects/primitives", "M_add", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_grab", "Grab", "Grab things and move around", "M_grab", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_scale", "Scale", "Scale selected things", "M_scale", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_rotate", "Rotate", "Rotation selected things", "M_rotate", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_clear_transformations", "Clear Transformations", "Clear object transformation values", "M_clear_transformations", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_extrude", "Extrude", "Extrude parts of the mesh", "M_extrude", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_delete", "Delete", "Delete parts of the mesh", "M_delete", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_make", "Make", "Make mesh primitive from selected ones", "M_make", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_subdiv", "Subdiv", "Subdivide edges", "M_subdiv", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_add", "Add", "Add objects/primitives", "M_add", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_separate", "Separate", "Separate mesh parts", "M_separate", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_combine", "Combine", "Combine mesh objects", "M_combine", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_duplicate", "Duplicate", "Duplicate objects", "M_duplicate", 0, 0);
     }
 
     km = &ct->KeyMapper;
@@ -1002,4 +1033,9 @@ void la_RegisterUiTypesViewerWidgets(){
     laAssignNewKey(km, 0, "M_extrude", LA_KM_SEL_UI_EXTRA, LA_KEY_SHIFT, LA_KEY_DOWN, 'd', "duplicate_only=true;text=Duplicate;");
     laAssignNewKey(km, 0, "M_delete", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, 'x', 0);
     laAssignNewKey(km, 0, "M_make", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, 'f', 0);
+    laAssignNewKey(km, 0, "M_subdiv", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, 'w', 0);
+    laAssignNewKey(km, 0, "M_add", LA_KM_SEL_UI_EXTRA, LA_KEY_SHIFT, LA_KEY_DOWN, 'a', 0);
+    laAssignNewKey(km, 0, "M_separate", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, 'p', 0);
+    laAssignNewKey(km, 0, "M_combine", LA_KM_SEL_UI_EXTRA, LA_KEY_CTRL, LA_KEY_DOWN, 'j', 0);
+    laAssignNewKey(km, 0, "M_duplicate", LA_KM_SEL_UI_EXTRA, LA_KEY_SHIFT, LA_KEY_DOWN, 'd', 0);
 }

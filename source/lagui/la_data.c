@@ -3701,11 +3701,13 @@ void la_FreeDBProp(laDBProp* dbp){
     if(dbp->p->PropertyType==LA_PROP_SUB){
         if((((laSubProp*)dbp->p)->ListHandleOffset||dbp->p->UDFNoCreate||dbp->p->UDFIsSingle)&&(!dbp->p->UDFIsRefer)){
             laDBSubProp* dsp=dbp; laDBInst* si;
-            printf("fdbp %s %x %x %x\n",dbp->p->Identifier,dsp->Instances.pFirst,dsp->Instances.pLast,((laListItem*)dsp->Instances.pFirst)->pNext);
+            //printf("fdbp %s %x %x %x\n",dbp->p->Identifier,dsp->Instances.pFirst,dsp->Instances.pLast,((laListItem*)dsp->Instances.pFirst)->pNext);
             while(si=lstPopItem(&dsp->Instances)){ la_FreeDBInst(si,dbp->p->UDFNoCreate||(!dbp->p->OffsetIsPointer)); }
         } // prevent freeing the data;
     }elif(dbp->p->PropertyType==LA_PROP_STRING && ((laStringProp*)dbp->p)->IsSafeString){
         strSafeSet(&dbp->Data,0);
+    }elif(dbp->p->PropertyType==LA_PROP_RAW){
+        free(dbp->Data);
     }else{
         memFree(dbp->Data);
     }
@@ -3848,8 +3850,8 @@ int la_AddRawDBProp(laDBInst* dbi, laDBRawProp* dbp, laDiff* diff, laPropPack *p
     Data=laGetRaw(pp,&s,&IsCopy); if(diff&&dbp){
         if(dbp->DataSize!=s || (!dbp->Data&&Data) || (!Data&&dbp->Data) || (dbp->Data&&Data&&memcmp(dbp->Data, Data, s))){
             printf("s%d %x %d \n",s,Data,dbp->DataSize);
-            void* NewData=s?calloc(1,s):0;
-            if(s)memcpy(NewData, Data, s);
+            void* NewData=(s&&Data)?calloc(1,s):0;
+            if(s&&Data)memcpy(NewData, Data, s);
             laDiffCommandRaw* dcr=la_GiveDiffCommand(diff, dbi, p, dbp->Data);
             dcr->DataSize=dbp->DataSize; dbp->Data=NewData; dbp->DataSize=s; ret=1;
         }
@@ -4352,15 +4354,18 @@ int laRecordInstanceDifferences(void* instance, const char* container){
 
     return success;
 }
-void laRecordAndPush(laPropPack* base, char* path){
-    char buf[256]="Changes in ";;
+void laRecordAndPush(laPropPack* base, char* path, char* description, uint64_t hint){
+    if(laRecordDifferences(base, path)){ laPushDifferences(description, hint); }
+}
+void laRecordAndPushProp(laPropPack* base, char* path){
+    char buf[256]={0};
     if(laRecordDifferences(base, path)){
-        la_GetPropPackFullPath(base,&buf[strlen(buf)]);if(path){sprintf(&buf[strlen(buf)],".%s",path);}
+        la_GetPropPackFullPath(base,&buf[strlen(buf)]);if(path){sprintf(&buf[strlen(buf)],"%s%s",base?".":"",path);}
         laPushDifferences(buf, 0);
     }
 }
 void laRecordEverythingAndPush(){
     for(laDBRecordedProp* rp=MAIN.DBRecordedProps.pFirst;rp;rp=rp->Item.pNext){
-        laRecordAndPush(0, rp->OriginalPath->Ptr);
+        laRecordAndPushProp(0, rp->OriginalPath->Ptr);
     }
 }

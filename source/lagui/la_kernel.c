@@ -4090,7 +4090,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
             if (ui->PP.LastPs && ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
                 laOperatorProp *ap = ui->PP.LastPs->p;
                 if (!ap->OperatorType) ap->OperatorType = laGetOperatorType(ap->OperatorID);
-                if (ap->OperatorType->ExtraInstructions) strMakeInstructions(&ui->Instructions, ap->OperatorType->ExtraInstructions);
+                if (ap->OperatorType&&ap->OperatorType->ExtraInstructions) strMakeInstructions(&ui->Instructions, ap->OperatorType->ExtraInstructions);
             }
         }
 
@@ -6085,13 +6085,13 @@ int la_UpdateOperatorHints(laWindow* w){
     laSafeString* ss=0;
     for(laOperator* o=w->Operators.pFirst;o;o=o->Item.pNext){
         if(o->RuntimeHint&&o->RuntimeHint->Ptr){ strSafePrint(&ss, "%s | %s  ", o->Type->Name, o->RuntimeHint->Ptr);}
-        strSafeDestroy(&o->RuntimeHint);
     }
     if((w->OperatorHints&&ss&&strSame(ss->Ptr,w->OperatorHints->Ptr))||(!w->OperatorHints&&!ss)){ //pass
     }else{
         if(ss){ strSafeSet(&w->OperatorHints,ss->Ptr); } else { strSafeDestroy(&w->OperatorHints); }
         laNotifyUsers("la.windows.operator_hints");//printf("op hint\n");
     }
+    strSafeDestroy(&ss);
 }
 int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
     laOperator *a, *NextA = 0;

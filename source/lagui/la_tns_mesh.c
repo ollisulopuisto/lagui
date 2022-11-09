@@ -61,6 +61,39 @@ tnsFace* tnsFillFace(tnsMeshObject* mo, int vertcount, ...){
 }
 void tnsFillFaceLoop(tnsFace* f, int i, int v){ f->loop[i]=v; }
 
+int tnsMergeMeshObjects(tnsMeshObject* into, tnsMeshObject* mo){
+    if(into->Base.Type!=TNS_OBJECT_MESH||mo->Base.Type!=TNS_OBJECT_MESH) return 0;
+    if(!mo->totv){ tnsDestroyObject(mo); return 1; }
+    tnsVector3d v,vf; tnsMatrix44d inv; tnsInverse44d(inv, into->Base.GlobalTransform);
+    for(int i=0;i<mo->totv;i++){
+        tnsVectorSet3v(v,mo->v[i].p); tnsApplyTransform43d(vf, mo->Base.GlobalTransform, v); 
+        tnsApplyTransform43d(v, inv, vf); tnsVectorSet3v(mo->v[i].p,v);
+    }
+    for(int i=0;i<mo->tote;i++){ mo->e[i].l+=into->totv; mo->e[i].r+=into->totv; }
+    for(int i=0;i<mo->totf;i++){ for(int l=0;l<mo->f[i].looplen;l++){ mo->f[i].loop[l]+=into->totv; } }
+    int origv=into->totv, orige=into->tote, origf=into->totf;
+    into->totv+=mo->totv; into->tote+=mo->tote; into->totf+=mo->totf;
+    arrEnsureLength(&into->v, into->totv, &into->maxv, sizeof(tnsVert)); if(mo->totv) memcpy(&into->v[origv],mo->v,sizeof(tnsVert)*mo->totv);
+    arrEnsureLength(&into->e, into->tote, &into->maxe, sizeof(tnsEdge)); if(mo->tote) memcpy(&into->e[orige],mo->e,sizeof(tnsEdge)*mo->tote);
+    arrEnsureLength(&into->f, into->totf, &into->maxf, sizeof(tnsFace)); if(mo->totf) memcpy(&into->f[origf],mo->f,sizeof(tnsFace)*mo->totf);
+    tnsDestroyObject(mo); return 1;
+}
+tnsMeshObject* tnsDuplicateMeshObjects(tnsMeshObject* from){
+    if(from->Base.Type!=TNS_OBJECT_MESH) return 0;
+    tnsMeshObject* to = memAcquireHyper(sizeof(tnsMeshObject));
+    tnsInitObjectBase(to, from->Base.ParentObject?from->Base.ParentObject:from->Base.InRoot, from->Base.Name, TNS_OBJECT_MESH,0,0,0,0,0,0,0,0,1);
+    tnsCopyObjectTransformationsLocal(to,from);
+    if(!from->totv){ return to; }
+    to->totv=from->totv; to->tote=from->tote; to->totf=from->totf;
+    arrInitLength(&to->v, to->totv, &to->maxv, sizeof(tnsVert)); if(from->totv) memcpy(to->v,from->v,sizeof(tnsVert)*from->totv);
+    arrInitLength(&to->e, to->tote, &to->maxe, sizeof(tnsEdge)); if(from->tote) memcpy(to->e,from->e,sizeof(tnsEdge)*from->tote);
+    arrInitLength(&to->f, to->totf, &to->maxf, sizeof(tnsFace)); if(from->totf) memcpy(to->f,from->f,sizeof(tnsFace)*from->totf);
+    for(int i=0;i<to->totf;i++){ to->f[i].loop=0; arrInitLength(&to->f[i].loop, to->f[i].looplen, &to->f[i].looplen, sizeof(int));
+        for(int l=0;l<to->f[i].looplen;l++){ to->f[i].loop[l]=from->f[i].loop[l]; }
+    }
+    return to;
+}
+
 void tnsInitMeshPlane(tnsMeshObject* mo, real size){
     tnsInitMesh(mo, 4,0,1);
     tnsFillVert(mo, size, size,0); tnsFillVert(mo,-size, size,0);
@@ -71,6 +104,14 @@ void tnsInitMeshPlane(tnsMeshObject* mo, real size){
     mo->v[2].flags|=TNS_MESH_FLAG_SELECTED;
     mo->v[3].flags|=TNS_MESH_FLAG_SELECTED;
     tnsMMeshEnsureSelectionFromVerts(mo);
+}
+void tnsAddMMeshPlane(tnsMeshObject* mo, real size){
+    tnsMVert *mv1,*mv2,*mv3,*mv4;
+    mv1=tnsMMeshNewVert(mo); mv1->p[0]=size;  mv1->p[1]=size;  mv1->flags|=TNS_MESH_FLAG_SELECTED;
+    mv2=tnsMMeshNewVert(mo); mv2->p[0]=-size; mv2->p[1]=size;  mv2->flags|=TNS_MESH_FLAG_SELECTED;
+    mv3=tnsMMeshNewVert(mo); mv3->p[0]=-size; mv3->p[1]=-size; mv3->flags|=TNS_MESH_FLAG_SELECTED;
+    mv4=tnsMMeshNewVert(mo); mv4->p[0]=size;  mv4->p[1]=-size; mv4->flags|=TNS_MESH_FLAG_SELECTED;
+    tnsMMeshMakeFace4v(mo,mv1,mv2,mv3,mv4);
 }
 
 void tnsTrangulateFaceSimple(tnsMeshObject* mo, tnsFace* f, int* ebuf){
@@ -146,7 +187,7 @@ int* tnsGetEdgeBatch(tnsMeshObject* mo){
     return ebuf;
 }
 
-void tnsInvaliateMeshBatch(tnsMeshObject* mo){
+void tnsInvalidateMeshBatch(tnsMeshObject* mo){
     if(mo->Base.Type!=TNS_OBJECT_MESH) return;
     if(mo->Batch) tnsDeleteBatch(mo->Batch); mo->Batch=0;
 }
@@ -225,6 +266,9 @@ void tnsMMeshEdgeAssignVerts(tnsMEdge* me,tnsMVert* mv1,tnsMVert* mv2){
 tnsMEdge* tnsMMeshVertShareEdge(tnsMVert* mv0, tnsMVert* mv1){
     for(laListItemPointer*lip=mv0->elink.pFirst;lip;lip=lip->pNext){ tnsMEdge* me=lip->p; if(tnsMMeshEdgeAnotherVert(me, mv0)==mv1) return me; } return 0;
 }
+int tnsMMeshEdgeHasVert(tnsMEdge* me, tnsMVert* mv){
+    if(me->vl==mv || me->vr==mv) return 1; return 0;
+}
 tnsMVert* tnsMMeshEdgeShareVert(tnsMEdge* me0, tnsMEdge* me1){
     if(me0->vl==me1->vl || me0->vl==me1->vr) return me0->vl;
     if(me0->vr==me1->vl || me0->vr==me1->vr) return me0->vr;
@@ -255,8 +299,10 @@ int tnsMMeshSplitFace(tnsMeshObject* mo, tnsMFace* mf, tnsMEdge* me, tnsMFace** 
     tnsMEdge* NextE; laListItemPointer* NextLip, *StartLip=0, *EndLip=0; int guard=0;
     for(laListItemPointer*lip=mf->l.pFirst;lip;lip=NextLip){
         NextLip=lip->pNext?lip->pNext:mf->l.pFirst; NextE=NextLip->p;
-        if(tnsMMeshEdgeShareVert(me,tnsMMeshEdgeShareVert(NextE,lip->p))){ if(!StartLip) StartLip=lip; else{EndLip=lip; break;} }
-        guard++; if(guard>mf->looplen) return 0; // ve is not across mf.
+        if(tnsMMeshEdgeHasVert(me,tnsMMeshEdgeShareVert(NextE,lip->p))){
+            if(!StartLip) StartLip=NextLip;
+            else{EndLip=NextLip; break;} }
+        guard++; if(guard>mf->looplen) return 0; // me is not across mf.
     }
     tnsMFace* f1=tnsMMeshNewFace(mo);
     for(laListItemPointer*lip=StartLip;lip;lip=NextLip){ NextLip=lip->pNext?lip->pNext:mf->l.pFirst; 
@@ -335,19 +381,25 @@ int tnsMMeshEdgeInsertVert(tnsMeshObject* mo, tnsMEdge* me, tnsMVert* mv, tnsMVe
     if(mv->elink.pFirst||mv->elink.pLast||me->vl==mv||me->vl==mv) return 0;
     tnsMEdge* me1=tnsMMeshNewEdge(mo),*me2=tnsMMeshNewEdge(mo);
     me1->fl=me2->fl=me->fl; me1->fr=me2->fr=me->fr;
-    me1->vl=me->vl; me1->vr=mv; me2->vl=mv; me2->vr=me->vr;
+    tnsMMeshEdgeAssignVerts(me1,me->vl,mv); tnsMMeshEdgeAssignVerts(me2,mv,me->vr);
     laListItemPointer* lipa1=memAcquireSimple(sizeof(laListItemPointer)),*lipa2=memAcquireSimple(sizeof(laListItemPointer)); lipa1->p=me1; lipa2->p=me2;
     laListItemPointer* lipb1=memAcquireSimple(sizeof(laListItemPointer)),*lipb2=memAcquireSimple(sizeof(laListItemPointer)); lipb1->p=me1; lipb2->p=me2;
-    for(laListItemPointer* lip=me->fl->l.pFirst;lip;lip=lip->pNext){
+    if(me->fl) for(laListItemPointer* lip=me->fl->l.pFirst;lip;lip=lip->pNext){
         tnsMEdge*ie=lip->p; if(ie!=me) continue; if(tnsMMeshLoopIsInverted(lip)){ LA_SWAP(laListItemPointer*,lipa1,lipa2); }
         lstInsertItemBefore(&me->fl->l,lipa1,lip); lstInsertItemBefore(&me->fl->l,lipa2,lip); lstRemoveItem(&me->fl->l, lip); memLeave(lip); me->fl->looplen++;
     }
-    for(laListItemPointer* lip=me->fr->l.pFirst;lip;lip=lip->pNext){
+    if(me->fr) for(laListItemPointer* lip=me->fr->l.pFirst;lip;lip=lip->pNext){
         tnsMEdge*ie=lip->p; if(ie!=me) continue; if(tnsMMeshLoopIsInverted(lip)){ LA_SWAP(laListItemPointer*,lipb1,lipb2); }
         lstInsertItemBefore(&me->fr->l,lipb1,lip); lstInsertItemBefore(&me->fr->l,lipb2,lip); lstRemoveItem(&me->fr->l, lip); memLeave(lip); me->fr->looplen++;
     }
-    if(tnsMMeshEdgeShareVert(me1, ref_e1v_optional)){ *r_e1=me1; *r_e2=me2; }else{ *r_e1=me2; *r_e2=me1; }
+    me->fl=me->fr=0; tnsMMeshRemoveEdgeFace(mo,me);
+    if(ref_e1v_optional&&tnsMMeshEdgeShareVert(me1, ref_e1v_optional)){ if(r_e1)*r_e1=me1; if(r_e2)*r_e2=me2; }else{ if(r_e1)*r_e1=me2; if(r_e2)*r_e2=me1; }
     return 1;
+}
+tnsMVert* tnsMMeshEdgeInsertVertAt(tnsMeshObject* mo, tnsMEdge* me, real at, tnsMVert* ref_e1v_optional, tnsMEdge** r_e1, tnsMEdge** r_e2){
+    if(!me||at<=0||at>=1) return 0; tnsMVert* mv=tnsMMeshNewVert(mo);
+    tnsInterpolate3dv(me->vl->p, me->vr->p, at, mv->p);
+    if(tnsMMeshEdgeInsertVert(mo,me,mv,ref_e1v_optional,r_e1,r_e2)) return mv; return 0;
 }
 void tnsMMeshRemoveFaceOnly(tnsMeshObject* mo, tnsMFace* mf){
     if(!mf) return; tnsMEdge* me;
@@ -388,6 +440,7 @@ void tnsClearMMesh(tnsMeshObject* mo){
 }
 
 void tnsMMeshFromMesh(tnsMeshObject* mo){
+    tnsClearMMesh(mo);
     tnsEdgeHash* eh=tnsCreateEdgeHash(mo->totv); //mo->totmv=mo->totv; mo->totme=mo->tote; mo->totmf=mo->totf;
     for(int i=0;i<mo->totf;i++){
         tnsFace* f=&mo->f[i];
@@ -424,20 +477,24 @@ void tnsMeshFromMMesh(tnsMeshObject* mo){
         }
     }
     mo->totv=mo->totmv; mo->totf=mo->totmf;
+    mo->maxv=mo->totv; mo->maxe=mo->tote; mo->maxf=mo->totf;
+    if((!mo->maxv) && mo->v) arrFree(&mo->v, &mo->maxv);
+    if((!mo->maxe) && mo->e) arrFree(&mo->e, &mo->maxe);
+    if((!mo->maxf) && mo->f) arrFree(&mo->f, &mo->maxf);
     tnsClearMMesh(mo);
 }
 
 void tnsMeshEnterEditMode(tnsMeshObject* mo){
-    if(mo->Mode==TNS_MESH_EDIT_MODE || mo->mv.pFirst) return;
+    if(mo->Mode==TNS_MESH_EDIT_MODE) return;
     tnsMMeshFromMesh(mo);
     mo->Mode = TNS_MESH_EDIT_MODE;
-    tnsInvaliateMeshBatch(mo);
+    tnsInvalidateMeshBatch(mo);
 }
 void tnsMeshLeaveEditMode(tnsMeshObject* mo){
     if(mo->Mode==TNS_MESH_OBJECT_MODE) return;
     tnsMeshFromMMesh(mo);
     mo->Mode = TNS_MESH_OBJECT_MODE;
-    tnsInvaliateMeshBatch(mo);
+    tnsInvalidateMeshBatch(mo);
 }
 
 int tnsMMeshAnySelected(tnsMeshObject* mo){
@@ -493,14 +550,15 @@ void tnsMMeshEnsureSelection(tnsMeshObject* mo, int SelectMode){
     elif(SelectMode==LA_CANVAS_SELECT_MODE_EDGES){ tnsMMeshEnsureSelectionFromEdges(mo); }
 }
 
-tnsMeshObject *tnsCreateMeshPlane(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size){
-    tnsMeshObject *mo; tnsWorld *w = &T->World;
-
-    mo = memAcquireHyper(sizeof(tnsMeshObject));
+tnsMeshObject *tnsCreateMeshEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ){
+    tnsMeshObject *mo = memAcquireHyper(sizeof(tnsMeshObject));
     tnsInitObjectBase(&mo->Base, under, Name, TNS_OBJECT_MESH, AtX, AtY, AtZ, 0, 0, 0, 1.0f, TNS_ROTATION_XYZ_EULER, 1.0f);
+    return mo;
+}
+tnsMeshObject *tnsCreateMeshPlane(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size){
+    tnsMeshObject *mo=tnsCreateMeshEmpty(under, Name, AtX, AtY, AtZ);
     tnsInitMeshPlane(mo, size);
-    tnsInvaliateMeshBatch(mo);
-
+    tnsInvalidateMeshBatch(mo);
     return mo;
 }
 

@@ -35,19 +35,6 @@ Send feedback to la_support@nicksbest.com
 
 extern tnsMain *T;
 
-real tnsInterpolate(real L, real R, real T){
-    return tnsLinearItp(L, R, T);
-}
-void tnsInterpolate2dv(real *L, real *R, real T, real *Result){
-    Result[0] = tnsLinearItp(L[0], R[0], T);
-    Result[1] = tnsLinearItp(L[1], R[1], T);
-}
-void tnsInterpolate3dv(real *L, real *R, real T, real *Result){
-    Result[0] = tnsLinearItp(L[0], R[0], T);
-    Result[1] = tnsLinearItp(L[1], R[1], T);
-    Result[2] = tnsLinearItp(L[2], R[2], T);
-}
-
 //z3 = 1/( linearintp(1/z1),(1/z2),t )
 //L,R is GLocation
 void tnsInterpolatePerspective4dv(tnsVector4d LG, tnsVector4d RG, tnsVector4d L, tnsVector4d R, real T, tnsVector3d Result){

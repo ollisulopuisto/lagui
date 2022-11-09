@@ -1714,7 +1714,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
             if (ui->Extra->On){
                 ui->Extra->On = 0;
                 laConfirmInt(a, uit->TargetIndexVali, LA_CONFIRM_DATA);
-                laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+                laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             }
         }else if(ui->Extra->On){
             int SelectOn=(IsVertical ? la_DetectRow(ui, e->y) : la_DetectColumn(ui, e->x, Len)) + 1; 
@@ -1738,7 +1738,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
             char* buf=strEndEdit(&uit->Edit, 0);
             int Result; sscanf(buf, "%d", &Result); free(buf);
             laSetIntArraySingle(&ui->PP, ui->Extra->On - 1, Result);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             ui->State = LA_UI_NORMAL;
             uit->Dragging = 0;
             uit->On = 0;
@@ -1834,7 +1834,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
             if (ui->Extra->On){
                 ui->Extra->On = 0;
                 laConfirmFloat(a, uit->TargetIndexValf, LA_CONFIRM_DATA);
-                laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+                laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             }
         }else if(ui->Extra->On){
             int SelectOn=(IsVertical ? la_DetectRow(ui, e->y) : la_DetectColumn(ui, e->x, Len)) + 1; 
@@ -1858,7 +1858,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
             char* buf=strEndEdit(&uit->Edit, 0);
             real Result; sscanf(buf, "%lf", &Result); free(buf);
             laSetFloatArraySingle(&ui->PP, ui->Extra->On - 1, Result);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             uit->Dragging = 0;
             uit->On = 0;
             laRedrawCurrentPanel();
@@ -2069,13 +2069,13 @@ int OPMOD_EnumSelector(laOperator *a, laEvent *e){
             ei = ei->Item.pNext?ei->Item.pNext:((laEnumProp*)ui->PP.LastPs->p)->Items.pFirst;
             laSetEnumArrayIndexed(&ui->PP, ArrTarget, ei->Index);
             laConfirmInt(a,EnumTarget,LA_CONFIRM_DATA);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
         }else{
             if(ArrTarget>=ArrLen){ArrTarget=ArrLen-1;} 
             if(EnumTarget>=EnumLen){EnumTarget=EnumLen-1;}
             laSetEnumArrayIndexedExternal(&ui->PP, ArrTarget, EnumTarget);
             laConfirmInt(a,EnumTarget,LA_CONFIRM_DATA);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             return LA_RUNNING_PASS;
         }
         return LA_RUNNING;
@@ -2245,7 +2245,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
         }else if ((e->Type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
             buf=strEndEdit(&uit->Edit, 0);
             laSetString(&ui->PP, buf); free(buf);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();
             return LA_FINISHED_PASS;
@@ -2264,7 +2264,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
         if (e->key == LA_KEY_ENTER){
             buf=strEndEdit(&uit->Edit, 0);
             laSetString(&ui->PP, buf); free(buf);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();
             return LA_FINISHED_PASS;
@@ -2326,7 +2326,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
     if (!laIsInUiItem(ui, e->x, e->y) && !es->Dragging){
         if ((e->Type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
             buf=strGetEditString(es->Edit, 0); laSetString(&ui->PP, buf); free(buf);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();
             return LA_FINISHED_PASS;
@@ -2346,7 +2346,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
         if (e->key == LA_KEY_ESCAPE){
             if(ui->State != LA_UI_NORMAL){
                 buf=strGetEditString(es->Edit, 0); laSetString(&ui->PP, buf); free(buf);
-                laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+                laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
                 ui->State = LA_UI_NORMAL; laRedrawCurrentPanel();la_SetMultistringViewRange(ui,es->Edit,bt);
             }
             if(es->Dragging){ es->Dragging=0; es->HeightCoeff=es->TargetIndexVali; laRecalcCurrentPanel();la_SetMultistringViewRange(ui,es->Edit,bt); }
@@ -2492,7 +2492,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
                 laRedrawCurrentPanel();
                 laPropPack PP={0}; la_CopyPropPack(&ui->PP, &PP); //needed because layout can be switched after set active.
                 laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, uil->Instance);
-                laRecordAndPush(&PP,0); laMarkPropChanged(&PP);
+                laRecordAndPushProp(&PP,0); laMarkPropChanged(&PP);
                 laConfirmInt(a, 0, LA_CONFIRM_DATA);
                 return LA_RUNNING_PASS;
             }
@@ -2546,9 +2546,9 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
         laPanel *p;
         int GX = ui->L, GY = ui->B, GR = ui->R, t = 0;
 
-        if (e->x >= TNS_MAX2(ui->R - LA_RH,(ui->R+ui->L)/2) && e->x < ui->R){
+        if ((!laIsPropertyReadOnly(&ui->PP)) && e->x >= TNS_MAX2(ui->R - LA_RH,(ui->R+ui->L)/2) && e->x < ui->R){
             laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, 0);
-            laRecordAndPush(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             return LA_FINISHED;
         }
 
@@ -2652,11 +2652,11 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
         if(pc == LA_PC_SOCKET_IN){
             if(!uit->Ptr2){ if(!tui){ laNodeInSocket* s=ui->PP.EndInstance; s->Source=0; return LA_RUNNING; }
                 laNodeInSocket* s=ui->PP.EndInstance; s->Source=0; memAssignRef(s,&s->Source,soc);
-                s->ColorId=MAIN.NextWireColor; laRecordAndPush(&ui->PP, 0); laMarkPropChanged(&ui->PP);
+                s->ColorId=MAIN.NextWireColor; laRecordAndPushProp(&ui->PP, 0); laMarkPropChanged(&ui->PP);
             }else{
                 if(!tui){
                     laNodeInSocket* s=ui->PP.EndInstance; s->Source=uit->Ptr2; memAssignRef(s,&s->Source,0);
-                    laRecordAndPush(&ui->PP, 0); laMarkPropChanged(&ui->PP);
+                    laRecordAndPushProp(&ui->PP, 0); laMarkPropChanged(&ui->PP);
                 }else{
                     laNodeInSocket* s=soc; if(s->Source){ uit->Ptr2=0; return LA_RUNNING; }
                     memAssignRef(s,&s->Source,uit->Ptr2); s->ColorId=((laNodeInSocket*)ui->PP.EndInstance)->ColorId;
@@ -2668,7 +2668,7 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
         else{
             if(!tui){ return LA_RUNNING; }
             laNodeInSocket* s=soc; s->Source=0; memAssignRef(s,&s->Source,ui->PP.EndInstance);
-            s->ColorId=MAIN.NextWireColor; laRecordAndPush(&tui->PP, 0); laMarkPropChanged(&tui->PP);
+            s->ColorId=MAIN.NextWireColor; laRecordAndPushProp(&tui->PP, 0); laMarkPropChanged(&tui->PP);
         }
         
         uit->Ptr2=0;

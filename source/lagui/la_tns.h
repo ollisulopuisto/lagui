@@ -929,6 +929,9 @@ double tnsGetLineZ(tnsVector3d L, tnsVector3d R, real Ratio);
 double tnsGetLineZPoint(tnsVector3d L, tnsVector3d R, tnsVector3d FromL);
 double tnsGetRatio3d(tnsVector3d L, tnsVector3d R, tnsVector3d FromL);
 double tnsGetRatiod(real L, real R, real FromL);
+real tnsInterpolate(real L, real R, real T);
+void tnsInterpolate2dv(real *L, real *R, real T, real *Result);
+void tnsInterpolate3dv(real *L, real *R, real T, real *Result);
 void tnsInterpolateTripple2d(tnsVector2d v1, tnsVector2d v2, tnsVector2d v3, real ratio, tnsVector2d result);
 void tnsVectorMinus2d(tnsVector2d result, tnsVector2d l, tnsVector2d r);
 void tnsVectorMinus3d(tnsVector3d result, tnsVector3d l, tnsVector3d r);
@@ -951,6 +954,10 @@ real tnsDirectionToRad(tnsVector2d Dir);
 void tnsConvert44df(tnsMatrix44d from, tnsMatrix44f to);
 int tnsTrangleLineBoundBoxTest(tnsRenderTriangle *rt, tnsRenderLine *rl);
 
+#define tnsVectorSet3(to, x,y,z)\
+    {to[0]=x;to[1]=y;to[2]=z;}
+#define tnsVectorSet3v(to, from)\
+    tnsVectorSet3(to,from[0],from[1],from[2])
 
 real tnsDistIdv2(real x1, real y1, real x2, real y2);
 real tnsDist3dv(tnsVector3d l, tnsVector3d r);
@@ -979,6 +986,7 @@ void tnsMakeTranslationMatrix44d(tnsMatrix44d mTrans, real x, real y, real z);
 void tnsMakeRotationMatrix44d(tnsMatrix44d m, real angle_rad, real x, real y, real z);
 void tnsMakeScaleMatrix44d(tnsMatrix44d m, real x, real y, real z);
 void tnsMakeViewportMatrix44d(tnsMatrix44d m, real w, real h, real Far, real Near);
+void tnsInverse44d(tnsMatrix44d inverse, tnsMatrix44d mat);
 void tnsMultiply44d(tnsMatrix44d result, tnsMatrix44d l, tnsMatrix44d r);
 void tnsMakeRotationXMatrix44d(tnsMatrix44d m, real angle_rad);
 void tnsMakeRotationYMatrix44d(tnsMatrix44d m, real angle_rad);
@@ -1021,6 +1029,8 @@ int tnsLoadExchange(char *FileName);
 
 tnsObject *tnsFindObject(char *Name, tnsObject *From);
 
+void tnsCopyObjectTransformationsLocal(tnsObject* to, tnsObject* from);
+void tnsCopyObjectTransformationsGlobal(tnsObject* to, tnsObject* from);
 void tnsRotateObjectGlobal(tnsObject *o, real x, real y, real z, real angle, real cx,real cy,real cz);
 void tnsRotateObjectLocal(tnsObject *o, real x, real y, real z, real angle, real gcx,real gcy,real gcz);
 void tnsRotateObjectLocalValues(tnsObject *o, real x, real y, real z);
@@ -1050,7 +1060,14 @@ tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
                               real FocusDistance);
 tnsObject *tnsCreateEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
 tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real Strength, int UniDirectional);
+tnsMeshObject *tnsCreateMeshEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
 tnsMeshObject *tnsCreateMeshPlane(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size);
+
+int tnsMergeMeshObjects(tnsMeshObject* into, tnsMeshObject* mo);
+tnsMeshObject* tnsDuplicateMeshObjects(tnsMeshObject* from);
+
+void tnsInitMeshPlane(tnsMeshObject* mo, real size);
+void tnsAddMMeshPlane(tnsMeshObject* mo, real size);
 
 int tnsAnyObjectsSelected(tnsObject* parent);
 void tnsDeselectAllObjects(tnsObject* parent);
@@ -1062,6 +1079,7 @@ tnsMEdge* tnsMMeshNewEdge(tnsMeshObject* mo);
 tnsMVert* tnsMMeshNewVert(tnsMeshObject* mo);
 void tnsMMeshEdgeAssignVerts(tnsMEdge* me,tnsMVert* mv1,tnsMVert* mv2);
 tnsMEdge* tnsMMeshVertShareEdge(tnsMVert* mv0, tnsMVert* mv1);
+int tnsMMeshEdgeHasVert(tnsMEdge* me, tnsMVert* MV);
 tnsMVert* tnsMMeshEdgeShareVert(tnsMEdge* me0, tnsMEdge* me1);
 tnsMVert* tnsMMeshEdgeAnotherVert(tnsMEdge* me, tnsVert* v);
 tnsMVert* tnsMMeshEdgeStartingVert(tnsMEdge* me0, tnsMEdge* me1);
@@ -1072,6 +1090,7 @@ tnsMFace* tnsMMeshMakeFaceN(tnsMeshObject* mo, int count, laListHandle* vip, tns
 tnsMFace* tnsMMeshMakeFace4v(tnsMeshObject* mo, tnsVert* v1,tnsVert* v2,tnsVert* v3,tnsVert* v4);
 int tnsMMeshLoopIsInverted(laListItemPointer* l);
 int tnsMMeshEdgeInsertVert(tnsMeshObject* mo, tnsMEdge* me, tnsMVert* mv, tnsMVert* ref_e1v_optional, tnsMEdge** r_e1, tnsMEdge** r_e2);
+tnsMVert* tnsMMeshEdgeInsertVertAt(tnsMeshObject* mo, tnsMEdge* me, real at, tnsMVert* ref_e1v_optional, tnsMEdge** r_e1, tnsMEdge** r_e2);
 void tnsMMeshRemoveFaceOnly(tnsMeshObject* mo, tnsMFace* mf);
 void tnsMMeshRemoveEdgeFace(tnsMeshObject* mo, tnsMEdge* me);
 void tnsMMeshRemoveVertEdgeFace(tnsMeshObject* mo, tnsMVert* mv);
@@ -1090,7 +1109,7 @@ void tnsMMeshEnsureSelectionFromVerts(tnsMeshObject* mo);
 void tnsMMeshEnsureSelectionFromEdges(tnsMeshObject* mo);
 void tnsMMeshEnsureSelection(tnsMeshObject* mo, int SelectMode);
 
-void tnsInvaliateMeshBatch(tnsMeshObject* mo);
+void tnsInvalidateMeshBatch(tnsMeshObject* mo);
 void tnsRegenerateMeshBatch(tnsMeshObject* mo);
 void tnsEnsureMeshBatch(tnsMeshObject* mo);
 void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSelectionMode, tnsMeshObject* Active);
