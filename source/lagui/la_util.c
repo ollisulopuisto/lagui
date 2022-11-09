@@ -455,6 +455,11 @@ void *lstPushPointerSizedOnly(laListHandle *h, void *p, int size){
     return lip;
 }
 
+void lstReverse(laListHandle* h){
+    laListHandle l={0}; void* i; while(i=lstPopItem(h)){ lstPushItem(&l,i); }
+    memcpy(h,&l,sizeof(laListHandle));
+}
+
 int lstHasPointer(laListHandle* h, void *p){
     laListItemPointer *i; for (i = h->pFirst; i; i = i->pNext){
         if (i->p == p){return 1;}

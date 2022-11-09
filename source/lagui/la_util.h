@@ -442,6 +442,8 @@ void* lstAppendPointerSizedOnly(laListHandle* h, void* p, int size);
 void* lstPushPointerOnly(laListHandle* h, void* p);
 void* lstPushPointerSizedOnly(laListHandle* h, void* p, int size);
 
+void lstReverse(laListHandle* h);
+
 int lstHasPointer(laListHandle* h, void *p);
 void* lstAppendPointer(laListHandle* h, void* p);
 void* lstAppendPointerSized(laListHandle* h, void* p, int size);

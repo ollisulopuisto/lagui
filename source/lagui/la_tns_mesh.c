@@ -178,7 +178,7 @@ void tnsRegenerateMeshBatch(tnsMeshObject* mo){
         tnsCommandOverrideColorArray(c, mo->Batch->NumVert, 3, idcolors);
         c= tnsCreateCommand(mo->Batch, "edges", mo->totme, 2, GL_LINES, eelems, 1);
         tnsCommandOverrideColorArray(c, mo->Batch->NumVert, 4, editcolors);
-        for(int i=0;i<mo->totme*2;i++){ printf("%d ",eelems[i]); } printf("\n");
+        //for(int i=0;i<mo->totme*2;i++){ printf("%d ",eelems[i]); } printf("\n");
     }
     if(idcolors) free(idcolors); if(editcolors) free(editcolors); if(eelems) free(eelems);
 }
@@ -221,6 +221,9 @@ void tnsMMeshEdgeAssignVerts(tnsMEdge* me,tnsMVert* mv1,tnsMVert* mv2){
     if(me->vl||me->vr){ return; }  //if((me->vl==mv1&&me->vr=mv2) || (me->vl==mv2&&me->vr=mv1))
     me->vl=mv1; me->vr=mv2;
     lstAppendPointer(&me->vl->elink,me); lstAppendPointer(&me->vr->elink,me);
+}
+tnsMEdge* tnsMMeshVertShareEdge(tnsMVert* mv0, tnsMVert* mv1){
+    for(laListItemPointer*lip=mv0->elink.pFirst;lip;lip=lip->pNext){ tnsMEdge* me=lip->p; if(tnsMMeshEdgeAnotherVert(me, mv0)==mv1) return me; } return 0;
 }
 tnsMVert* tnsMMeshEdgeShareVert(tnsMEdge* me0, tnsMEdge* me1){
     if(me0->vl==me1->vl || me0->vl==me1->vr) return me0->vl;
@@ -275,6 +278,17 @@ tnsMEdge* tnsMMeshMakeEdge(tnsMeshObject* mo, tnsMVert* v1, tnsMVert* v2){
     if(mf){ tnsMMeshSplitFace(mo, mf, me, 0,0); }
     return me;
 }
+int tnsMMeshFaceMatchesN(tnsMFace* mf, int ecount, laListHandle* eip){
+    if(!mf||mf->looplen!=ecount) return 0; laListItemPointer* lipe=eip->pFirst;
+    for(int i=0;i<ecount;i++){
+        tnsMEdge* me=lipe->p; int found=0; lipe=lipe->pNext;
+        for(laListItemPointer* lip=mf->l.pFirst;lip;lip=lip->pNext){
+            if(lip->p==me){ found=1; break; }
+        }
+        if(!found){ return 0; }
+    }
+    return 1;
+}
 int tnsMMeshFaceMatches(tnsMFace* mf, int ecount, ...){
     if(!mf||mf->looplen!=ecount) return 0;
     va_list list; va_start(list, ecount);
@@ -287,6 +301,20 @@ int tnsMMeshFaceMatches(tnsMFace* mf, int ecount, ...){
     }
     va_end(list); return 1;
 }
+tnsMFace* tnsMMeshMakeFaceN(tnsMeshObject* mo, int count, laListHandle* vip){
+    if(count<3) return; laListHandle el={0};
+    for(laListItemPointer*lip=vip->pFirst;lip;lip=lip->pNext){
+        tnsMVert* mv=lip->p; laListItemPointer*nlip=lip->pNext?((laListItemPointer*)lip->pNext):vip->pFirst; tnsMVert* nextmv=nlip->p;
+        lstAppendPointer(&el,tnsMMeshMakeEdge(mo,mv,nextmv));
+    }
+    tnsMEdge* e1=((laListItemPointer*)el.pFirst)->p;
+    if(tnsMMeshFaceMatchesN(e1->fl, count, &el))return e1->fl; if(tnsMMeshFaceMatchesN(e1->fr, count, &el))return e1->fr;
+    for(laListItemPointer* lip=el.pFirst;lip;lip=lip->pNext){ tnsMEdge*me=lip->p; if(me->fl&&me->fr) return 0; }
+    tnsMFace* mf=tnsMMeshNewFace(mo);
+    for(laListItemPointer* lip=el.pFirst;lip;lip=lip->pNext){ tnsMEdge*me=lip->p; tnsMMeshFaceAddEdge(mf, me); }
+    while(lstPopPointer(&el));
+    return mf;
+}
 tnsMFace* tnsMMeshMakeFace4v(tnsMeshObject* mo, tnsVert* v1,tnsVert* v2,tnsVert* v3,tnsVert* v4){
     tnsMEdge* e1=tnsMMeshMakeEdge(mo,v1,v2); tnsMEdge* e2=tnsMMeshMakeEdge(mo,v2,v3);
     tnsMEdge* e3=tnsMMeshMakeEdge(mo,v3,v4); tnsMEdge* e4=tnsMMeshMakeEdge(mo,v4,v1);
@@ -296,6 +324,28 @@ tnsMFace* tnsMMeshMakeFace4v(tnsMeshObject* mo, tnsVert* v1,tnsVert* v2,tnsVert*
     tnsMMeshFaceAddEdge(mf,e1); tnsMMeshFaceAddEdge(mf,e2);
     tnsMMeshFaceAddEdge(mf,e3); tnsMMeshFaceAddEdge(mf,e4);
     return mf;
+}
+int tnsMMeshLoopIsInverted(laListItemPointer* l){
+    tnsMEdge* me=l->p; if(l->pNext){ tnsMEdge*next=((laListItemPointer*)l->pNext)->p; if(me->vr==tnsMMeshEdgeShareVert(me,next))return 0; return 1; }
+    else{ tnsMEdge*prev=((laListItemPointer*)l->pPrev)->p; if(me->vl==tnsMMeshEdgeShareVert(prev,me))return 0; return 1;  }
+}
+int tnsMMeshEdgeInsertVert(tnsMeshObject* mo, tnsMEdge* me, tnsMVert* mv, tnsMVert* ref_e1v_optional, tnsMEdge** r_e1, tnsMEdge** r_e2){
+    if(mv->elink.pFirst||mv->elink.pLast||me->vl==mv||me->vl==mv) return 0;
+    tnsMEdge* me1=tnsMMeshNewEdge(mo),*me2=tnsMMeshNewEdge(mo);
+    me1->fl=me2->fl=me->fl; me1->fr=me2->fr=me->fr;
+    me1->vl=me->vl; me1->vr=mv; me2->vl=mv; me2->vr=me->vr;
+    laListItemPointer* lipa1=memAcquireSimple(sizeof(laListItemPointer)),*lipa2=memAcquireSimple(sizeof(laListItemPointer)); lipa1->p=me1; lipa2->p=me2;
+    laListItemPointer* lipb1=memAcquireSimple(sizeof(laListItemPointer)),*lipb2=memAcquireSimple(sizeof(laListItemPointer)); lipb1->p=me1; lipb2->p=me2;
+    for(laListItemPointer* lip=me->fl->l.pFirst;lip;lip=lip->pNext){
+        tnsMEdge*ie=lip->p; if(ie!=me) continue; if(tnsMMeshLoopIsInverted(lip)){ LA_SWAP(laListItemPointer*,lipa1,lipa2); }
+        lstInsertItemBefore(&me->fl->l,lipa1,lip); lstInsertItemBefore(&me->fl->l,lipa2,lip); lstRemoveItem(&me->fl->l, lip); memLeave(lip); me->fl->looplen++;
+    }
+    for(laListItemPointer* lip=me->fr->l.pFirst;lip;lip=lip->pNext){
+        tnsMEdge*ie=lip->p; if(ie!=me) continue; if(tnsMMeshLoopIsInverted(lip)){ LA_SWAP(laListItemPointer*,lipb1,lipb2); }
+        lstInsertItemBefore(&me->fr->l,lipb1,lip); lstInsertItemBefore(&me->fr->l,lipb2,lip); lstRemoveItem(&me->fr->l, lip); memLeave(lip); me->fr->looplen++;
+    }
+    if(tnsMMeshEdgeShareVert(me1, ref_e1v_optional)){ *r_e1=me1; *r_e2=me2; }else{ *r_e1=me2; *r_e2=me1; }
+    return 1;
 }
 void tnsMMeshRemoveFaceOnly(tnsMeshObject* mo, tnsMFace* mf){
     if(!mf) return; tnsMEdge* me;
@@ -392,6 +442,11 @@ int tnsMMeshAnySelected(tnsMeshObject* mo){
     for(tnsMVert* mv=mo->mv.pFirst;mv;mv=mv->Item.pNext){ if(mv->flags&TNS_MESH_FLAG_SELECTED) return 1; }
     for(tnsMEdge* me=mo->me.pFirst;me;me=me->Item.pNext){ if(me->flags&TNS_MESH_FLAG_SELECTED) return 1; }
     for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){ if(mf->flags&TNS_MESH_FLAG_SELECTED) return 1; } return 0;
+}
+void tnsMMeshClearPickedFlags(tnsMeshObject* mo){
+    for(tnsMVert* mv=mo->mv.pFirst;mv;mv=mv->Item.pNext){ mv->flags&=(~TNS_MESH_FLAG_PICKED); }
+    for(tnsMEdge* me=mo->me.pFirst;me;me=me->Item.pNext){ me->flags&=(~TNS_MESH_FLAG_PICKED); }
+    for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){ mf->flags&=(~TNS_MESH_FLAG_PICKED); }
 }
 void tnsMMeshDeselectAll(tnsMeshObject* mo){
     for(tnsMVert* mv=mo->mv.pFirst;mv;mv=mv->Item.pNext){ mv->flags&=(~TNS_MESH_FLAG_SELECTED); }

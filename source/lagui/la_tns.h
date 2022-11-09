@@ -613,7 +613,8 @@ STRUCTURE(tnsGroup){
     int ExcludeFromCalculation;
 };
 
-#define TNS_MESH_FLAG_SELECTED 1
+#define TNS_MESH_FLAG_SELECTED (1<<0)
+#define TNS_MESH_FLAG_PICKED   (1<<1)
 
 STRUCTURE(tnsMVert){
     laListItem Item;
@@ -1060,13 +1061,17 @@ tnsMFace* tnsMMeshNewFace(tnsMeshObject* mo);
 tnsMEdge* tnsMMeshNewEdge(tnsMeshObject* mo);
 tnsMVert* tnsMMeshNewVert(tnsMeshObject* mo);
 void tnsMMeshEdgeAssignVerts(tnsMEdge* me,tnsMVert* mv1,tnsMVert* mv2);
+tnsMEdge* tnsMMeshVertShareEdge(tnsMVert* mv0, tnsMVert* mv1);
 tnsMVert* tnsMMeshEdgeShareVert(tnsMEdge* me0, tnsMEdge* me1);
 tnsMVert* tnsMMeshEdgeAnotherVert(tnsMEdge* me, tnsVert* v);
 tnsMVert* tnsMMeshEdgeStartingVert(tnsMEdge* me0, tnsMEdge* me1);
 int tnsMMeshSplitFace(tnsMeshObject* mo, tnsMFace* mf, tnsMEdge* me, tnsMFace** r_f1, tnsMFace** r_f2);
 void tnsMMeshFaceAddEdge(tnsMFace* mf, tnsMEdge* me);
 int tnsMMeshFaceMatches(tnsMFace* mf, int ecount, ...);
+tnsMFace* tnsMMeshMakeFaceN(tnsMeshObject* mo, int count, laListHandle* vip);
 tnsMFace* tnsMMeshMakeFace4v(tnsMeshObject* mo, tnsVert* v1,tnsVert* v2,tnsVert* v3,tnsVert* v4);
+int tnsMMeshLoopIsInverted(laListItemPointer* l);
+int tnsMMeshEdgeInsertVert(tnsMeshObject* mo, tnsMEdge* me, tnsMVert* mv, tnsMVert* ref_e1v_optional, tnsMEdge** r_e1, tnsMEdge** r_e2);
 void tnsMMeshRemoveFaceOnly(tnsMeshObject* mo, tnsMFace* mf);
 void tnsMMeshRemoveEdgeFace(tnsMeshObject* mo, tnsMEdge* me);
 void tnsMMeshRemoveVertEdgeFace(tnsMeshObject* mo, tnsMVert* mv);
@@ -1076,6 +1081,7 @@ void tnsMMeshRefreshIndex(tnsMeshObject* mo);
 void tnsMeshEnterEditMode(tnsMeshObject* mo);
 void tnsMeshLeaveEditMode(tnsMeshObject* mo);
 int tnsMMeshAnySelected(tnsMeshObject* mo);
+void tnsMMeshClearPickedFlags(tnsMeshObject* mo);
 void tnsMMeshDeselectAll(tnsMeshObject* mo);
 void tnsMMeshSelectAll(tnsMeshObject* mo);
 void tnsMMeshSelectVert(tnsMeshObject* mo, tnsMVert* mv, int select, int toggle);
