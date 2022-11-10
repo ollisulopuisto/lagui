@@ -17,8 +17,8 @@ laWidget _LA_WIDGET_LABEL={0};
 laWidget _LA_WIDGET_INT={0};
 laWidget _LA_WIDGET_INT_PLAIN={0, LA_UI_FLAGS_PLAIN};
 laWidget _LA_WIDGET_INT_PLAIN_ICON={0, LA_UI_FLAGS_INT_ICON};
-laWidget _LA_WIDGET_INT_METER={0,LA_TEXT_ALIGN_CENTER};
-laWidget _LA_WIDGET_INT_METER_2D={0,LA_TEXT_ALIGN_CENTER};
+laWidget _LA_WIDGET_VALUE_METER={0,LA_TEXT_ALIGN_CENTER};
+laWidget _LA_WIDGET_VALUE_METER_2D={0,LA_TEXT_ALIGN_CENTER};
 laWidget _LA_WIDGET_FLOAT={0};
 laWidget _LA_WIDGET_FLOAT_PLAIN={0, LA_UI_FLAGS_PLAIN};
 laWidget _LA_WIDGET_FLOAT_COLOR={0};
@@ -57,8 +57,8 @@ laWidget *LA_WIDGET_LABEL=&_LA_WIDGET_LABEL;
 laWidget *LA_WIDGET_INT=&_LA_WIDGET_INT;
 laWidget *LA_WIDGET_INT_PLAIN=&_LA_WIDGET_INT_PLAIN;
 laWidget *LA_WIDGET_INT_PLAIN_ICON=&_LA_WIDGET_INT_PLAIN_ICON;
-laWidget *LA_WIDGET_INT_METER=&_LA_WIDGET_INT_METER;
-laWidget *LA_WIDGET_INT_METER_2D=&_LA_WIDGET_INT_METER_2D;
+laWidget *LA_WIDGET_VALUE_METER=&_LA_WIDGET_VALUE_METER;
+laWidget *LA_WIDGET_VALUE_METER_2D=&_LA_WIDGET_VALUE_METER_2D;
 laWidget *LA_WIDGET_FLOAT=&_LA_WIDGET_FLOAT;
 laWidget *LA_WIDGET_FLOAT_PLAIN=&_LA_WIDGET_FLOAT_PLAIN;
 laWidget *LA_WIDGET_FLOAT_COLOR=&_LA_WIDGET_FLOAT_COLOR;
@@ -91,11 +91,11 @@ int la_ValueGetHeight(laUiItem*ui){
     if(ui->Flags&LA_UI_FLAGS_TRANSPOSE){ return la_ArrayGetHeight(ui); }
     return 1;
 }
-int la_IntMeterGetHeight(laUiItem*ui){
+int la_ValueMeterGetHeight(laUiItem*ui){
     if(ui->Flags&LA_UI_FLAGS_TRANSPOSE){ return ui->Extra->HeightCoeff?ui->Extra->HeightCoeff:6; }
     return laGetArrayLength(&ui->PP);
 }
-int la_IntMeter2DGetHeight(laUiItem*ui){
+int la_ValueMeter2DGetHeight(laUiItem*ui){
     return ui->Extra->HeightCoeff?ui->Extra->HeightCoeff:(ui->Extra->HeightCoeff=(ui->TR-ui->TL)/LA_RH);
 }
 int la_CanvasGetHeight(laUiItem *ui){
@@ -716,7 +716,7 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
     }
     for(int i=0;i<ArrLen;i++){
         _L=ui->L; _R=ui->R; _U=ui->U; _B=ui->B; ei = ep->Items.pFirst;
-        for(int j=0;j<EnumLen;j++){
+        for(int j=0;j<EnumLen;j++){ buf[0]=0;
             if(IsVertical){
                 if(IsExpand){ _U=ui->U+j*LA_RH; _L=ui->L+i*_W; }
                 else{ _U=ui->U+i*LA_RH;  _L=ui->L; }
@@ -1243,23 +1243,28 @@ void la_RawPropDraw(laUiItem *ui, int h){
     tnsDrawStringAuto("RAW DATA", laThemeColor(bt,LA_BT_TEXT), ui->L, ui->R, ui->U, ui->Flags|LA_TEXT_MONO);
 }
 
-void la_IntMeterDraw(laUiItem *ui, int h){
+void la_ValueMeterDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
-    int Data[32];
+    int DataI[8]; real Data[8];
     int Len, i, W; real Seg;
     char buf[48] = {0};
     char buf2[48] = {0};
     char prefix[8][64] = {0};
     int Original;
-    int min=-100, max=100;
-    int s, State;
-    int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
+    int Imin=-100, Imax=100;
+    real min=-100, max=100;
+    int s, State; int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
 
-    laGetIntArray(&ui->PP, Data);
+    int IsInt=(ui->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
     Len = laGetArrayLength(&ui->PP);
-
     laGetPrefixP(&ui->PP, prefix);
-    laGetIntRange(&ui->PP, &min, &max);
+    if(IsInt){
+        laGetIntArray(&ui->PP, DataI); for(int i=0;i<Len;i++){ Data[i]=DataI[i]; }
+        laGetIntRange(&ui->PP, &Imin, &Imax); min=Imin; max=Imax;
+    }else{
+        laGetFloatArray(&ui->PP, Data);
+        laGetFloatRange(&ui->PP,&min,&max);
+    }
 
     for (i = 0; i < Len; i++){
         int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
@@ -1298,21 +1303,27 @@ void la_IntMeterDraw(laUiItem *ui, int h){
 
     tnsFlush();
 }
-void la_IntMeter2DDraw(laUiItem *ui, int h){
+void la_ValueMeter2DDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
-    int Data[32];
+    int DataI[8]; real Data[8];
     int Len, i, W; real Seg;
     char buf[48] = {0};
     char buf2[48] = {0};
     char prefix[8][64] = {0};
     int Original;
-    int min=-100, max=100;
+    int Imin=-100, Imax=100;
+    real min=-100, max=100;
 
-    laGetIntArray(&ui->PP, Data);
+    int IsInt=(ui->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
     Len = laGetArrayLength(&ui->PP);
-
     laGetPrefixP(&ui->PP, prefix);
-    laGetIntRange(&ui->PP, &min, &max);
+    if(IsInt){
+        laGetIntArray(&ui->PP, DataI); for(int i=0;i<Len;i++){ Data[i]=DataI[i]; }
+        laGetIntRange(&ui->PP, &Imin, &Imax); min=Imin; max=Imax;
+    }else{
+        laGetFloatArray(&ui->PP, Data);
+        laGetFloatRange(&ui->PP,&min,&max);
+    }
 
     int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
 
@@ -1391,11 +1402,11 @@ void la_RegisterUiTypesBasic(){
                         &_LA_THEME_VALUATOR, la_IntDraw, la_ValueGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
     _LA_UI_INT->GetMinWidth=la_ValueGetMinWidth;
 
-    LA_WIDGET_INT_METER->Type=
-    _LA_UI_INT_METER = la_RegisterUiType("LA_int_meter", LA_PROP_INT | LA_PROP_ARRAY, 0, &_LA_THEME_VALUATOR, la_IntMeterDraw, la_IntMeterGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
+    LA_WIDGET_VALUE_METER->Type=
+    _LA_UI_VALUE_METER = la_RegisterUiType("LA_value_meter", LA_PROP_INT | LA_PROP_ARRAY, 0, &_LA_THEME_VALUATOR, la_ValueMeterDraw, la_ValueMeterGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
 
-    LA_WIDGET_INT_METER_2D->Type=
-    _LA_UI_INT_METER_2D = la_RegisterUiType("LA_int_meter_2d", LA_PROP_INT | LA_PROP_ARRAY, 0, &_LA_THEME_VALUATOR, la_IntMeter2DDraw, la_IntMeter2DGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
+    LA_WIDGET_VALUE_METER_2D->Type=
+    _LA_UI_VALUE_METER_2D = la_RegisterUiType("LA_value_meter_2d", LA_PROP_INT | LA_PROP_ARRAY, 0, &_LA_THEME_VALUATOR, la_ValueMeter2DDraw, la_ValueMeter2DGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
 
     LA_WIDGET_FLOAT->Type=LA_WIDGET_FLOAT_PLAIN->Type=
     _LA_UI_FLOAT = la_RegisterUiType("LA_real_array_horizon", LA_PROP_FLOAT | LA_PROP_ARRAY, "LA_real_array_h_operator",

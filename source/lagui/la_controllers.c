@@ -8,6 +8,7 @@
 #include <sys/ioctl.h>
 #include <linux/input.h>
 #include <linux/joystick.h>
+#include <errno.h>
 
 extern LA MAIN;
 
@@ -25,6 +26,9 @@ STRUCTURE(laJoystickEvent){
 #define LA_JS_TYPE_X56_THROTTLE 1
 #define LA_JS_TYPE_X56_STICK 2
 
+char LA_JS_BTN_NAMES[LA_JS_MAX_BUTTONS][10];
+char LA_JS_AXIS_NAMES[LA_JS_MAX_AXES][10];
+
 int la_IdentifyControllerInternalType(char* name){
     if(strstr(name, "X-56") && strstr(name, "Throttle")){ return LA_JS_TYPE_X56_THROTTLE; }
     if(strstr(name, "X-56") && strstr(name, "Stick")){ return LA_JS_TYPE_X56_STICK; }
@@ -38,11 +42,16 @@ laController* la_NewController(char* name, char* path, int device, int NumAxes, 
     c->NumAxes = NumAxes; c->NumButtons=NumButtons;
     c->InternalType = la_IdentifyControllerInternalType(name);
     lstAppendItem(&MAIN.Controllers,c);
+    c->UserAssignedID=MAIN.NextControllerID; MAIN.NextControllerID++;
     return c;
 }
 void la_DestroyController(laController* c){
-    free(c->ButtonValues); strSafeDestroy(&c->Name); strSafeDestroy(&c->Path);
-    memFree(c);
+    strSafeDestroy(&c->Name); strSafeDestroy(&c->Path);
+    memFree(c); laNotifyUsers("la.controllers");
+}
+
+laController* la_FindControllerWithID(int id){
+    for(laController* c=MAIN.Controllers.pFirst;c;c=c->Item.pNext){ if(c->UserAssignedID==id) return c; } return 0;
 }
 
 void la_InitControllers(){
@@ -67,8 +76,8 @@ void la_InitControllers(){
 
 void la_UpdateControllerStatus(){
     laJoystickEvent event; int HasEvent=0;
-    for(laController* c=MAIN.Controllers.pFirst;c;c=c->Item.pNext){
-        while(read(c->fd, &event, sizeof(laJoystickEvent))>0){
+    for(laController* c=MAIN.Controllers.pFirst;c;c=c->Item.pNext){ if(c->Error) continue;
+        int bytes; while((bytes=read(c->fd, &event, sizeof(laJoystickEvent)))>0){
             if(event.type&LA_JS_EVENT_BUTTON){
                 if(event.number>=c->NumButtons) continue;
                 c->ButtonValues[event.number]=event.value; HasEvent=1;
@@ -80,9 +89,19 @@ void la_UpdateControllerStatus(){
                 printf("a %d %d\n", event.number, event.value); HasEvent=1;
             }
         }
+        if(bytes<=0){ struct stat buffer; if(stat(c->Path->Ptr,&buffer)<0){ c->Error=1; HasEvent=1; } }
     }
-    if(HasEvent) laNotifyUsers("la.controllers");
+    if(HasEvent){ laNotifyUsers("la.controllers"); laMappingRequestEval(); }
 }
+
+void la_RefreshControllers(){
+    laController* c; while(c=lstPopItem(&MAIN.Controllers)){ la_DestroyController(c); } MAIN.NextControllerID=0;
+    la_InitControllers();
+}
+int OPINV_RefreshControllers(){
+    la_RefreshControllers(); return LA_FINISHED;
+}
+
 
 void la_AddButtonProp(laPropContainer* pc, char* id, char* name, char* desc, int i, int array_len, char* array_prefix){
     laProp* p=laAddEnumProperty(pc, id, name, desc, LA_WIDGET_ENUM_HIGHLIGHT,
@@ -92,22 +111,14 @@ void la_AddButtonProp(laPropContainer* pc, char* id, char* name, char* desc, int
     p->ElementBytes=1;
 }
 void la_AddAxisProp(laPropContainer* pc, char* id, char* name, char* desc, int i, int array_len, char* array_prefix){
-    laProp* p=laAddIntProperty(pc,id,name,desc,array_len>1?LA_WIDGET_INT_METER_2D:LA_WIDGET_INT_METER,
+    laProp* p=laAddIntProperty(pc,id,name,desc,array_len>1?LA_WIDGET_VALUE_METER_2D:LA_WIDGET_VALUE_METER,
         array_prefix,0,32768,-32767,1,0,0,offsetof(laController, AxisValues[i]),0,0,array_len,0,0,0,0,0,0,0,LA_READ_ONLY);
 }
 void la_AddGenericButtonProps(laPropContainer* pc){
-    char id[16]=""; char name[16]=""; char Description[16]=""; laProp* p;
-    for(int i=0;i<LA_JS_MAX_BUTTONS;i++){
-        sprintf(id,"b%d",i); sprintf(name ,"%d",i); sprintf(Description ,"Button %d",i);
-        la_AddButtonProp(pc,id,name,Description,i,0,0);
-    }
+    for(int i=0;i<LA_JS_MAX_BUTTONS;i++){ char* name=LA_JS_BTN_NAMES[i]; la_AddButtonProp(pc,name,name,name,i,0,0); }
 }
 void la_AddGenericAxisProps(laPropContainer* pc){
-    char id[4]=""; char name[4]=""; char Description[16]=""; laProp* p;
-    for(int i=0;i<LA_JS_MAX_AXES;i++){
-        sprintf(id,"a%d",i); sprintf(name ,"%d",i); sprintf(Description ,"Axis %d",i);
-        la_AddAxisProp(pc,id,name,Description,i,0,0);
-    }
+    for(int i=0;i<LA_JS_MAX_AXES;i++){ char* name=LA_JS_AXIS_NAMES[i]; la_AddAxisProp(pc,name,name,name,i,0,0); }
 }
 
 void laui_X56Throttle(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context);
@@ -126,12 +137,19 @@ laPropContainer* laget_ControllerType(laController* c){
 }
 
 void la_RegisterControllerProps(){
+    for(int i=0;i<LA_JS_MAX_AXES;i++){ sprintf(LA_JS_AXIS_NAMES[i],"a%d",i); }
+    for(int i=0;i<LA_JS_MAX_BUTTONS;i++){ sprintf(LA_JS_BTN_NAMES[i],"b%d",i); }
+
+    laCreateOperatorType("LA_refresh_controllers", "Refresh Controllers", "Look for connected controllers",0,0,0,OPINV_RefreshControllers,0,L'🗘',0);
+
     laPropContainer* pc; laProp* p;
 
     pc=laAddPropertyContainer("la_controller", "Controller", "A joystick/gamepad controller", L'🕹', 0, sizeof(laController), 0,0,1);
     LA_PC_JS_GENERIC = pc;
-    laAddStringProperty(pc,"name","Name","Name of the controller", LA_WIDGET_STRING_PLAIN,0,0,0,1,offsetof(laController,Name),0,0,0,0,LA_READ_ONLY|LA_AS_IDENTIFIER);
+    laAddStringProperty(pc,"name","Name","Name of the controller", LA_WIDGET_STRING_PLAIN,0,0,0,1,offsetof(laController,Name),0,0,0,0,LA_READ_ONLY);
     laAddStringProperty(pc,"path","Path","Device path to the controller", LA_WIDGET_STRING_PLAIN,0,0,0,1,offsetof(laController,Path),0,0,0,0,LA_READ_ONLY);
+    laAddIntProperty(pc,"user_assigned_id", "ID", "User assigned ID", 0,0,0,0,0,0,0,0,offsetof(laController, UserAssignedID),0,0,0,0,0,0,0,0,0,0,LA_AS_IDENTIFIER);
+    laAddIntProperty(pc,"error", "Error", "Device error", 0,0,0,0,0,0,0,0,offsetof(laController, Error),0,0,0,0,0,0,0,0,0,0,0);
     la_AddGenericButtonProps(pc);
     la_AddGenericAxisProps(pc);
 
@@ -205,7 +223,15 @@ void laui_X56Throttle(laUiList *uil, laPropPack *This, laPropPack *Extra, laColu
     laUiItem* b,*ui,*g; laUiList*gu;
 
     laShowItem(uil,c,This,"base.name")->Flags|=LA_TEXT_ALIGN_CENTER;
-    laShowItem(uil,c,This,"base.path")->Flags|=LA_TEXT_ALIGN_CENTER;
+    b=laBeginRow(uil,c,0,0);
+    laShowItem(uil,c,This,"base.user_assigned_id");
+    laUiItem* b1=laOnConditionThat(uil,c,laPropExpression(This,"base.error"));{
+        laShowLabel(uil,c,"Device error.",0,0)->Expand=1;
+    }laElse(uil,b1);{
+        laShowItem(uil,c,This,"base.path")->Expand=1;
+    }laEndCondition(uil,b1);
+    laEndRow(uil,b);
+    laShowSeparator(uil,c);
 
     laShowItem(uil,cl,This,"pinky_up");
     laShowItem(uil,cl,This,"pinky_dn");
@@ -272,9 +298,18 @@ void laui_X56Stick(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     laColumn* c=laFirstColumn(uil),*cl, *cc, *cr;
     laSplitColumn(uil,c,0.2); cl=laLeftColumn(c,10); cr=laRightColumn(c,0);
     laSplitColumn(uil,cr,0.8); cc=laLeftColumn(cr,0); cr=laRightColumn(cr,10);
-    
+    laUiItem* b;
+
     laShowItem(uil,c,This,"base.name")->Flags|=LA_TEXT_ALIGN_CENTER;
-    laShowItem(uil,c,This,"base.path")->Flags|=LA_TEXT_ALIGN_CENTER;
+    b=laBeginRow(uil,c,0,0);
+    laShowItem(uil,c,This,"base.user_assigned_id");
+    laUiItem* b1=laOnConditionThat(uil,c,laPropExpression(This,"base.error"));{
+        laShowLabel(uil,c,"Device error.",0,0)->Expand=1;
+    }laElse(uil,b1);{
+        laShowItem(uil,c,This,"base.path")->Expand=1;
+    }laEndCondition(uil,b1);
+    laEndRow(uil,b);
+    laShowSeparator(uil,c);
 
     laShowItem(uil,cl,This,"ba");
     laShowItem(uil,cl,This,"pov");

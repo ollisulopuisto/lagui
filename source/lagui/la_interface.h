@@ -204,13 +204,13 @@ STRUCTURE(laNodeOutSocket){
     void* Parent;
     void* Data;
     laSafeString* Label;
-    int DataType;
+    int DataType, ArrLen;
     int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
 };
 STRUCTURE(laNodeInSocket){
     laNodeOutSocket* Source;
     laSafeString* Label;
-    int DataType; int ColorId;
+    int DataType, ArrLen; int ColorId;
     int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
 };
 
@@ -218,7 +218,7 @@ STRUCTURE(LA){
     laListItem Hyper;
 
     laListHandle Logs;
-    laListHandle Controllers;
+    laListHandle Controllers; int NextControllerID;
 
     laListHandle Windows;
     laListHandle WastedPanels;
@@ -384,7 +384,11 @@ STRUCTURE(LA){
 
     laListHandle MediaFiles;
 
-    laHash256 RootNodes;
+    laListHandle InputMappingRacks;
+    laListHandle InputMappingEval;
+    int MappingNeedEval,MappingNeedRebuild;
+
+    //laHash256 RootNodes;
     //LLVMContextRef llvmContext;
     //LLVMModuleRef llvmModule;
 
@@ -579,6 +583,7 @@ STRUCTURE(laSocketRecord){
 
 extern laPropContainer* LA_PC_SOCKET_IN;
 extern laPropContainer* LA_PC_SOCKET_OUT;
+extern laProp* LA_PROP_CONTROLLER;
 
 #define LA_UI_NORMAL  0
 #define LA_UI_ACTIVE  (1<<0)
@@ -886,8 +891,8 @@ extern laWidget* LA_WIDGET_LABEL;
 extern laWidget* LA_WIDGET_INT;
 extern laWidget* LA_WIDGET_INT_PLAIN;
 extern laWidget* LA_WIDGET_INT_PLAIN_ICON;
-extern laWidget* LA_WIDGET_INT_METER;
-extern laWidget* LA_WIDGET_INT_METER_2D;
+extern laWidget* LA_WIDGET_VALUE_METER;
+extern laWidget* LA_WIDGET_VALUE_METER_2D;
 extern laWidget* LA_WIDGET_FLOAT;
 extern laWidget* LA_WIDGET_FLOAT_PLAIN;
 extern laWidget* LA_WIDGET_FLOAT_COLOR;
@@ -1153,7 +1158,7 @@ STRUCTURE(laController){
     laSafeString* Name;
     laSafeString* Path;
     int fd; //device;
-    int NumButtons; int NumAxes;
+    int NumButtons; int NumAxes; int UserAssignedID; int Error;
     int InternalType; // used to identify models and use specific props.
     int AxisValues[LA_JS_MAX_AXES];
     char ButtonValues[LA_JS_MAX_BUTTONS];
@@ -1163,6 +1168,68 @@ void la_InitControllers();
 void la_UpdateControllerStatus();
 void la_RegisterControllerProps();
 laPropContainer* laget_ControllerType(laController* c);
+laController* la_FindControllerWithID(int id);
+
+void la_RegisterInputMapperOperators();
+
+NEED_STRUCTURE(laInputMapperNode);
+typedef void (*laInputMapperNodeInitF)(laInputMapperNode*);
+typedef void (*laInputMapperNodeDestroyF)(laInputMapperNode*);
+typedef int (*laInputMapperNodeVisitF)(laInputMapperNode*, laListHandle*);
+typedef int (*laInputMapperNodeEvalF)(laInputMapperNode*);
+
+#define LA_DAG_FLAG_ERR  0
+#define LA_DAG_FLAG_TEMP 1
+#define LA_DAG_FLAG_PERM 2
+
+void laMappingRequestRebuild();
+void laMappingRequestEval();
+int la_RebuildInputMapping();
+int la_RunInputMapping();
+
+STRUCTURE(laInputRack){
+    laListItem Item;
+    laSafeString* Name;
+    laListHandle Nodes;
+};
+STRUCTURE(laInputMapperNodeType){
+    laInputMapperNodeInitF    Init;
+    laInputMapperNodeDestroyF Destroy;
+    laInputMapperNodeVisitF   Visit;
+    laInputMapperNodeEvalF    Eval;
+    int NodeSize;
+};
+STRUCTURE(laInputMapperNode){
+    laListItem Item;
+    laSafeString* Name;
+    laInputMapperNodeType* Type;
+    laInputRack* InRack;
+    int Gap;
+    int Eval;
+};
+NEED_STRUCTURE(laInputControllerNode);
+STRUCTURE(laInputControllerNodeSocket){
+    laInputControllerNode* Parent;
+    laSafeString* Which;
+    laNodeOutSocket* Out;
+    int Offset;
+    int IntVal[8]; real RealVal[8];
+};
+STRUCTURE(laInputControllerNode){
+    laInputMapperNode Base;
+    laInputControllerNodeSocket Sockets[8];
+    int UserID;
+    int Mode;// btn/axis;
+};
+STRUCTURE(laInputVisualizerNode){
+    laInputMapperNode Base;
+    laNodeInSocket* In;
+    int IntVal[8]; real RealVal[8];
+};
+
+#define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
+#define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
+
 
 void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
@@ -1521,6 +1588,8 @@ laPropContainer* laDefineOperatorProps(laOperatorType* ot, int HyperLevel);
 
 laNodeOutSocket* laCreateOutSocket(void* NodeParentOptional, char* label, int DataType);
 laNodeInSocket* laCreateInSocket(char* label, int DataType);
+void laDestroyInSocket(laNodeInSocket* s);
+void laDestroyOutSocket(laNodeOutSocket* s);
 
 
 void laFreeKeyMapItem(laKeyMapItem* kmi);
@@ -1604,8 +1673,8 @@ extern laUiType *_LA_UI_COLLECTION_SINGLE;
 extern laUiType *_LA_UI_BUTTON;
 extern laUiType *_LA_UI_LABEL;
 extern laUiType *_LA_UI_INT;
-extern laUiType *_LA_UI_INT_METER;
-extern laUiType *_LA_UI_INT_METER_2D;
+extern laUiType *_LA_UI_VALUE_METER;
+extern laUiType *_LA_UI_VALUE_METER_2D;
 extern laUiType *_LA_UI_FLOAT;
 extern laUiType *_LA_UI_FLOAT_COLOR;
 extern laUiType *_LA_UI_FLOAT_HCY;

@@ -385,6 +385,7 @@ int laGetReady(){
 
     la_InitControllers();
     la_RegisterControllerProps();
+    la_RegisterInputMapperOperators();
 
     la_InitThreadEnviornment();
 
@@ -577,13 +578,14 @@ void la_SaveEvent(Window hwnd, laEvent *e, int use_last_pos){
     
     if(use_last_pos){
         laEvent* last_e=el->pLast;
-        if(last_e){ e->x= last_e->x; e->y= last_e->y; }else {
+        if(last_e){ e->x= last_e->x; e->y= last_e->y; }else{
             Window root_ret, win_ret; int rrx,rry,rx,ry,rmask;
             XQueryPointer(MAIN.dpy, hwnd, &root_ret,&win_ret,&rrx,&rry,&rx,&ry,&rmask);
             e->x = rx; e->y = ry;
         }
     }
     lstAppendItem(el, (laListItem *)e);
+    laMappingRequestEval();
 };
 void la_SendKeyboardEvent(Window hwnd, int type, int key){
     laEvent *e = CreateNew(laEvent);
@@ -5320,6 +5322,12 @@ laNodeInSocket* laCreateInSocket(char* label, int DataType){
     strSafeSet(&is->Label, label); is->DataType = DataType;
     return is;
 }
+void laDestroyInSocket(laNodeInSocket* s){
+    strSafeDestroy(&s->Label); memFree(s);
+}
+void laDestroyOutSocket(laNodeOutSocket* s){
+    strSafeDestroy(&s->Label); memFree(s);
+}
 
 //==================================================================================================
 
@@ -6387,6 +6395,9 @@ void laMainLoop(){
         if(!la_ProcessSysMessage()){ return; }
 
         la_UpdateControllerStatus();
+
+        if(MAIN.MappingNeedRebuild){ la_RebuildInputMapping(); }
+        if(MAIN.MappingNeedEval){ la_RunInputMapping(); }
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){
             NextW = w->Item.pNext;

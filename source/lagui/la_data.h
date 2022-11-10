@@ -678,6 +678,7 @@ void laNotifyUsersPP(laPropPack *pp);
 void laNotifyUsersPPPath(laPropPack *pp, char *path);
 void laNotifySubPropUsers(laProp *p, void *Instance);
 void laNotifyUsers(char *Path);
+void laNotifyInstanceUsers(void *Instance);
 void laThreadNotifyUsers(char *Path);
 
 int laIsPropertyReadOnly(laPropPack *pp);

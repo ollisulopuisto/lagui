@@ -204,7 +204,6 @@ void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Va
         _buf[0] = 0;
         FakePs.UseInstance = Inst;
         laGetString(&Fake, _buf, &buf);
-
         while (!strSame(buf, Value->p)){
             Inst = laGetNextInstance(Sub, Inst, &pi);
             if (!Inst) return 0;
@@ -212,12 +211,12 @@ void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Va
             FakePs.UseInstance = Inst;
             laGetString(&Fake, _buf, &buf);
         }
-
         return Inst;
     }elif (p->PropertyType == LA_PROP_INT){
         FakePs.UseInstance = Inst;
-        val = laGetInt(&Fake);
-        while (val != Value->UseInstance){
+        val = laGetInt(&Fake); char buf[64]; int compareval=0;
+        int status=sscanf(buf,"%d",&compareval);
+        while (status && status!=EOF && val != compareval){
             Inst = laGetNextInstance(Sub, From, &pi);
             if (!Inst) return 0;
             FakePs.UseInstance = Inst;
@@ -286,7 +285,7 @@ int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, voi
             lstB = p->SubExtra ? &p->SubExtra->Props : 0;
         }else{
             if (sp->Type == L'@' || sp->Type == L'=' || sp->Type == L'#'){ // || sp->Type== L'~'
-                la_NewPropStep(Self, sp->Content, sp->IntValue, sp->Type);
+                la_NewPropStep(Self, sp->Content, 0, sp->Type);
             }
         }
         sp = sp->Item.pNext;
@@ -419,7 +418,7 @@ void la_AddPropUserNode(laPropStep *ps){
 }
 void la_UsePropPack(laPropPack *pp, int ForceRecalc){
     laPropStep *ps = 0;
-    //return;
+    //if(pp->LastPs && pp->LastPs->p)printf("%s\n",pp->LastPs->p->Identifier);
     if((!pp->Go) && pp->LastPs){
         if (pp->LastPs->Type==L'.'){
             laUseDataBlock(pp->RawThis->LastPs->UseInstance, pp->LastPs->p, MAIN.PropMatcherContextP->FrameDistinguish, MAIN.PropMatcherContextP, la_PropPanelUserRemover, ForceRecalc);
@@ -487,6 +486,21 @@ void laNotifySubPropUsers(laProp *prop, void *Instance){
                 //pthread_spin_lock(&MAIN.csNotifier);
                 p->Refresh |= LA_TAG_RECALC;
                 //pthread_spin_unlock(&MAIN.csNotifier);
+            }
+        }
+    }
+}
+void laNotifyInstanceUsers(void *Instance){
+    void *hi = Instance;
+    laItemUserLinker *iul; laItemUserLinkerLocal *iull; int local; if (!hi) return;
+    laListHandle* users = laGetUserList(hi, 0, &local); if(!users) return;
+    for (iul = users->pFirst; iul; iul = iul->Pointer.pNext){
+        if(local && (iull=iul) && iull->Instance!=hi) continue;
+        if (iul->Remove == la_PropPanelUserRemover){
+            laPanel *p = iul->Pointer.p;
+            if (iul->FrameDistinguish == p->FrameDistinguish){
+                p->Refresh |= LA_TAG_REDRAW;
+                if(iul->Which&&iul->Which->PropertyType==LA_PROP_SUB){ p->Refresh|=LA_TAG_RECALC; }
             }
         }
     }
@@ -721,7 +735,7 @@ laProp *la_MakeDetachedProp(laPanel* p, const char *From, const char *Rename){
     result = la_GetPropFromPath(&TempPP, 0, From, 0);
     if(!result) return 0;
     
-    laProp *np = CreateNew_Size(la_GetPropertySize(TempPP.LastPs->p->PropertyType));
+    laProp *np = memAcquire(la_GetPropertySize(TempPP.LastPs->p->PropertyType));
     memcpy(np, TempPP.LastPs->p, la_GetPropertySize(TempPP.LastPs->p->PropertyType));
 
     np->Identifier = CreateNewBuffer(char, 128);
@@ -1839,7 +1853,7 @@ void laSetActiveInstance(laProp *sub, void *FromInstance, void *Instance){
     laSubProp *sp = sub;
     if (sub->PropertyType == LA_PROP_SUB){
         if (sp->Base.DetachedPP.LastPs){
-            sp->Detached = Instance;
+            memAssignRef(sp, &sp->Detached, Instance);
             laNotifySubPropUsers(sp, FromInstance);
             return;
         }
