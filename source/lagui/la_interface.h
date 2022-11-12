@@ -1172,11 +1172,11 @@ laController* la_FindControllerWithID(int id);
 
 void la_RegisterInputMapperOperators();
 
-NEED_STRUCTURE(laInputMapperNode);
-typedef void (*laInputMapperNodeInitF)(laInputMapperNode*);
-typedef void (*laInputMapperNodeDestroyF)(laInputMapperNode*);
-typedef int (*laInputMapperNodeVisitF)(laInputMapperNode*, laListHandle*);
-typedef int (*laInputMapperNodeEvalF)(laInputMapperNode*);
+NEED_STRUCTURE(laBaseNode);
+typedef void (*laBaseNodeInitF)(laBaseNode*);
+typedef void (*laBaseNodeDestroyF)(laBaseNode*);
+typedef int (*laBaseNodeVisitF)(laBaseNode*, laListHandle*);
+typedef int (*laBaseNodeEvalF)(laBaseNode*);
 
 #define LA_DAG_FLAG_ERR  0
 #define LA_DAG_FLAG_TEMP 1
@@ -1192,17 +1192,17 @@ STRUCTURE(laInputRack){
     laSafeString* Name;
     laListHandle Nodes;
 };
-STRUCTURE(laInputMapperNodeType){
-    laInputMapperNodeInitF    Init;
-    laInputMapperNodeDestroyF Destroy;
-    laInputMapperNodeVisitF   Visit;
-    laInputMapperNodeEvalF    Eval;
+STRUCTURE(laBaseNodeType){
+    laBaseNodeInitF    Init;
+    laBaseNodeDestroyF Destroy;
+    laBaseNodeVisitF   Visit;
+    laBaseNodeEvalF    Eval;
     int NodeSize;
 };
-STRUCTURE(laInputMapperNode){
+STRUCTURE(laBaseNode){
     laListItem Item;
     laSafeString* Name;
-    laInputMapperNodeType* Type;
+    laBaseNodeType* Type;
     laInputRack* InRack;
     int Gap;
     int Eval;
@@ -1216,15 +1216,36 @@ STRUCTURE(laInputControllerNodeSocket){
     int IntVal[8]; real RealVal[8];
 };
 STRUCTURE(laInputControllerNode){
-    laInputMapperNode Base;
+    laBaseNode Base;
     laInputControllerNodeSocket Sockets[8];
     int UserID;
     int Mode;// btn/axis;
 };
 STRUCTURE(laInputVisualizerNode){
-    laInputMapperNode Base;
+    laBaseNode Base;
     laNodeInSocket* In;
     int IntVal[8]; real RealVal[8];
+};
+STRUCTURE(laInputSplitNodeOutSocket){
+    laNodeOutSocket* Out;
+};
+STRUCTURE(laInputSplitNode){
+    laBaseNode Base;
+    laNodeInSocket* In;
+    laInputSplitNodeOutSocket Out[8];
+    int IntVal[8]; real RealVal[8];
+    int ArrLen;
+};
+STRUCTURE(laInputSwitchNodeInSocket){
+    laNodeInSocket* In;
+};
+STRUCTURE(laInputSwitchNode){
+    laBaseNode Base;
+    laInputSwitchNodeInSocket In[8];
+    laNodeOutSocket* Out;
+    laNodeInSocket* SwitchIn;
+    real TempVal;
+    int Switch;
 };
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
