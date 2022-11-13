@@ -122,8 +122,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     tnsDrawToOffscreen(e->DeferredOffScr,3,TNS_ATTACHMENT_ARRAY_0_1_2);
     tnsViewportWithScissor(0, 0, W, H);
-    tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL));
-    tnsClearAll();
+    tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll();
 
     tnsApplyCameraView(W, H, c);
     tnsPushMatrix();
@@ -159,6 +158,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
 
     tnsDrawToOffscreen(e->OffScr, 1,0);
+    tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll();
     la_RootObjectDrawFullscreenQuad(e->DeferredOffScr, c, (real)W/(real)H);
 }
 void la_RootObjectDrawOverlay(laUiItem *ui, int h){
