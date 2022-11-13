@@ -100,14 +100,18 @@ uniform mat4 mModel;\
 uniform mat4 mView;\
 in vec4 vVertex;\
 in vec4 vColor;\
-/*in vec4 vNormal;*/\
+in vec3 vNormal;\
 in vec2 vUV;\
 out vec4 fColor;\
 out vec2 fUV;\
+flat out vec3 fNormal;\
+out vec3 fGPos;\
 void main(){\
     gl_Position = mProjection * mView * mModel * vVertex;\
     fColor = vColor;\
     fUV=vUV;\
+    fGPos=vec3((mModel * vVertex).xyz);\
+    fNormal= (mModel * vec4(vNormal,0.)).xyz;\
 }";
 const char LA_IMM_FRAGMENT_SHADER[] = "#version 330\n\
 uniform sampler2D TexColor;\
@@ -115,8 +119,15 @@ uniform sampler2DMS TexColorMS;\
 uniform int TextureMode;\n\
 uniform int MultiplyColor;\n\
 uniform int SampleAmount;\n\
+uniform int UseNormal;\n\
+uniform vec3 uViewPos;\n\
 in vec4 fColor;\n\
 in vec2 fUV;\n\
+flat in vec3 fNormal;\n\
+in vec3 fGPos;\n\
+layout(location = 0) out vec4 outColor;\n\
+layout(location = 1) out vec3 outNormal;\n\
+layout(location = 2) out vec3 outGPos;\n\
 void main(){\n\
     vec4 color=vec4(1,0,1,1);\n\
     if(TextureMode==0){ color = fColor;}\n\
@@ -131,7 +142,17 @@ void main(){\n\
         color/=SampleAmount;\n\
         if(MultiplyColor!=0){color*=fColor;}\n\
     }\n\
-    gl_FragColor = color;\n\
+    if(UseNormal!=0){\n\
+        float light_factor=dot(fNormal,vec3(0,0,1));\n\
+        float view=dot(fNormal,fGPos-uViewPos);\n\
+        float factor=abs(light_factor);\n\
+        if(light_factor*view>0){ factor=0; }\n\
+        color=vec4(color.rgb*mix(0.2,1.,factor),color.a);\n\
+        vec3 oNormal=fNormal; if(view<0){ oNormal=-fNormal; }\n\
+        outNormal = oNormal;\n\
+    }\n\
+    outColor = color;\n\
+    outGPos = fGPos;\n\
 }";
 const char LA_RAY_VERTEX_SHADER[] = "#version 330\n\
 in vec3 vUV;\n\
@@ -146,12 +167,17 @@ uniform vec3 uViewDir;\n\
 uniform vec3 uViewPos;\n\
 uniform float uFOV;\n\
 in vec3 fViewDir;\n\
+uniform sampler2D TexColor;\n\
+uniform sampler2D TexNormal;\n\
+uniform sampler2D TexGPos;\n\
 void main(){\n\
     float d=dot(uViewDir,normalize(fViewDir));\n\
     float target=cos(uFOV/2.);\n\
     vec4 color=vec4(1.,1.,1.,1.); float mul=0.;\n\
     if(d<(target+0.005)&&d>target) mul=1.0;\n\
-    gl_FragColor = mul*color;\n\
+    vec2 uv=gl_FragCoord.xy/textureSize(TexColor,0);\n\
+    vec4 buffer_color=texture2D(TexColor,uv);\n\
+    gl_FragColor = mul*color+buffer_color;\n\
 }";
 const char LA_SCENE_VERTEX_SHADER[] = "#version 330\n\
 uniform mat4 mProjection;\n\
@@ -389,7 +415,7 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iProjection = glGetUniformLocation(program, "mProjection");
     tns->iProjectionInverse = glGetUniformLocation(program, "mProjectionInverse");
     tns->iView = glGetUniformLocation(program, "mView");
-    tns->iNormal = glGetUniformLocation(program, "mNormalScaler");
+    //tns->iNormal = glGetUniformLocation(program, "mNormalScaler");
     tns->iShadow = glGetUniformLocation(program, "mShadow");
 
     tns->iVertex = glGetAttribLocation(program, "vVertex");
@@ -398,10 +424,13 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iUV = glGetAttribLocation(program, "vUV");
 
     tns->iTexColor = glGetUniformLocation(program, "TexColor");
+    tns->iTexNormal = glGetUniformLocation(program, "TexNormal");
+    tns->iTexGPos = glGetUniformLocation(program, "TexGPos");
     tns->iTexColorMS = glGetUniformLocation(program, "TexColorMS");
     tns->iMultiplyColor = glGetUniformLocation(program, "MultiplyColor");
     tns->iTextureMode = glGetUniformLocation(program, "TextureMode");
     tns->iSampleAmount = glGetUniformLocation(program, "SampleAmount");
+    tns->iUseNormal = glGetUniformLocation(program, "UseNormal");
     if(tns->iTexColor>=0){glUniform1i(tns->iTexColor, 0);}
     if(tns->iTexColorMS>=0){glUniform1i(tns->iTexColorMS, 1);}
 
@@ -1368,6 +1397,14 @@ void tnsPopMatrix(){
 
 //========================================[KNL]
 
+void tnsSetRayShaderUniformTextures(tnsOffscreen* doff){
+    if(!doff)return;
+    tnsActiveTexture(GL_TEXTURE0); glBindTexture(doff->pColor[0]->GLTexType, doff->pColor[0]->GLTexHandle);
+    tnsActiveTexture(GL_TEXTURE1); glBindTexture(doff->pColor[1]->GLTexType, doff->pColor[1]->GLTexHandle);
+    tnsActiveTexture(GL_TEXTURE2); glBindTexture(doff->pColor[2]->GLTexType, doff->pColor[2]->GLTexHandle);
+    glUniform1i(T->RayShader->iTexColor, 0); glUniform1i(T->RayShader->iTexNormal, 1); glUniform1i(T->RayShader->iTexGPos, 2);
+}
+
 void tnsInitRenderKernel(int matrixStackLevel){
     tnsCommand *c;
     T = memAcquireHyper(sizeof(tnsMain));
@@ -1658,8 +1695,8 @@ void tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUn
     if(cs->iNormal>=0){
         if(batch->HasNormal){
             glBindBuffer(GL_ARRAY_BUFFER, batch->NBO); glEnableVertexAttribArray(cs->iNormal);
-            glVertexAttribPointer(cs->iNormal, batch->NormalDimension, GL_FLOAT, 0, 0, 0);
-        }else{ glDisableVertexAttribArray(cs->iNormal); glVertexAttrib3f(cs->iNormal,0,0,1); }
+            glVertexAttribPointer(cs->iNormal, batch->NormalDimension, GL_FLOAT, 0, 0, 0); tnsUniformUseNormal(cs,T->SetUseNormal);
+        }else{ glDisableVertexAttribArray(cs->iNormal); glVertexAttrib3f(cs->iNormal,0,0,1); tnsUniformUseNormal(cs,0); }
     }
     if(cs->iColor>=0){
         if(batch->HasColor){
@@ -1843,6 +1880,11 @@ void tnsUseNoTexture(){
 void tnsUseMultiplyColor(int enable){
     T->StateMultiplyColor=enable?1:0;
 }
+
+void tnsUniformUseNormal(tnsShader* s, int Use){
+    if(T->StateUseNormal!=Use){ T->StateUseNormal=Use; glUniform1i(s->iUseNormal,Use); }
+}
+void tnsUseNormal(int Use){ T->SetUseNormal=Use; }
 
 void tnsActiveTexture(GLenum tex){
     if (T->GlTextureSets != tex) glActiveTexture(tex);
@@ -2336,11 +2378,11 @@ void tnsFlush(){
         if (cs->iNormal != -1){
             glBindBuffer(GL_ARRAY_BUFFER, T->NormalBufObject);
             if (c->UseNormal){
-                glEnableVertexAttribArray(cs->iNormal);
+                glEnableVertexAttribArray(cs->iNormal); tnsUniformUseNormal(cs,1);
             }
             glVertexAttribPointer(cs->iNormal, 3, GL_FLOAT, 0, 0, c->NormalBegin * sizeof(GLfloat));
-            if (!c->UseNormal && c->Dimensions == 2){
-                glDisableVertexAttribArray(cs->iNormal);
+            if (!c->UseNormal || c->Dimensions == 2){
+                glDisableVertexAttribArray(cs->iNormal); tnsUniformUseNormal(cs,0);
                 glVertexAttrib3f(cs->iNormal, 0, 0, -1);
             }
         }
@@ -2473,8 +2515,7 @@ void tnsDetach2DOffscreenBuffer(tnsOffscreen *target, GLuint which_attach_point)
 
 tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth){
     tnsOffscreen *toff = tnsCreateOffscreenHandle();
-    tnsTexture *color;
-    tnsTexture *depth;
+    tnsTexture *color; tnsTexture *depth;
 
     if(glInternalFormat){
         color = tnsCreate2DTexture(glInternalFormat, w, h, Multisample);
@@ -2484,6 +2525,18 @@ tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multi
         depth = tnsCreate2DTexture(GL_DEPTH_COMPONENT, w, h, Multisample);
         tnsAttach2DOffscreenBuffer(toff, GL_DEPTH_ATTACHMENT, depth);
     }
+
+    return toff;
+}
+tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h){
+    tnsOffscreen *toff = tnsCreateOffscreenHandle();
+    tnsTexture *color,*normal,*gpos; tnsTexture *depth;
+
+    color  = tnsCreate2DTexture(GL_RGBA8, w, h, 0);  tnsAttach2DOffscreenBuffer(toff, GL_COLOR_ATTACHMENT0, color);
+    normal = tnsCreate2DTexture(GL_RGB8, w, h, 0);   tnsAttach2DOffscreenBuffer(toff, GL_COLOR_ATTACHMENT1, normal);
+    gpos   = tnsCreate2DTexture(GL_RGB32F, w, h, 0); tnsAttach2DOffscreenBuffer(toff, GL_COLOR_ATTACHMENT2, gpos);
+
+    depth = tnsCreate2DTexture(GL_DEPTH_COMPONENT, w, h, 0); tnsAttach2DOffscreenBuffer(toff, GL_DEPTH_ATTACHMENT, depth);
 
     return toff;
 }
@@ -2502,24 +2555,17 @@ void tnsDelete2DOffscreen(tnsOffscreen *o){
 
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 
-    if (o->pColor[1]){
-        tnsDetach2DOffscreenBuffer(o, GL_COLOR_ATTACHMENT1);
-        tnsDeleteTexture(o->pColor[1]);
+    for(int i=0;i<16;i++){
+        if(o->pColor[i]){
+            tnsDetach2DOffscreenBuffer(o, GL_COLOR_ATTACHMENT0+i);
+            tnsDeleteTexture(o->pColor[0]);
+        }
     }
-    if (o->pColor[2]){
-        tnsDetach2DOffscreenBuffer(o, GL_COLOR_ATTACHMENT2);
-        tnsDeleteTexture(o->pColor[2]);
+    
+    if(o->pDepth){
+        tnsDetach2DOffscreenBuffer(o, GL_DEPTH_ATTACHMENT);
+        tnsDeleteTexture(o->pDepth);
     }
-    if (o->pColor[3]){
-        tnsDetach2DOffscreenBuffer(o, GL_COLOR_ATTACHMENT3);
-        tnsDeleteTexture(o->pColor[3]);
-    }
-
-    tnsDetach2DOffscreenBuffer(o, GL_COLOR_ATTACHMENT0);
-    tnsDetach2DOffscreenBuffer(o, GL_DEPTH_ATTACHMENT);
-
-    tnsDeleteTexture(o->pColor[0]);
-    tnsDeleteTexture(o->pDepth);
 
     glDeleteFramebuffers(1, &o->FboHandle);
     //tnsDeleteTexture(o->pStencil);
@@ -3448,6 +3494,7 @@ void tnsApplyCameraView(int W, int H, tnsCamera *Camera){
 
     if (current_shader = tKnlGetActiveShader()){
         tnsShaderApplyView(current_shader, result);
+        if(current_shader->uViewPos>-1) glUniform3f(current_shader->uViewPos,LA_COLOR3(Camera->Base.Location));
     }
 }
 void tnsApplyShadowCameraView(tnsLight *Light){

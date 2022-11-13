@@ -733,7 +733,7 @@ STRUCTURE(laCanvasTemplate){
 STRUCTURE(laCanvasExtra){
     laListItem Item;
     tnsOffscreen *OffScr;
-    int NoOffScreen;
+    tnsOffscreen *DeferredOffScr;
 
     laUiItem *ParentUi;
 

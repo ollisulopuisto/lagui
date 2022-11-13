@@ -8,7 +8,7 @@ extern struct _tnsMain *T;
 extern tnsFontManager *FM;
 
 
-void la_RootObjectDrawFullscreenQuad(tnsCamera* c, real Aspect){
+void la_RootObjectDrawFullscreenQuad(tnsOffscreen* DeferredOffScr,tnsCamera* c, real Aspect){
     real FOV = c->FOV;
     tnsMatrix44d mat;
     tnsGetMVMatrix(mat);
@@ -22,6 +22,7 @@ void la_RootObjectDrawFullscreenQuad(tnsCamera* c, real Aspect){
     vv[0]=tan(-fovh);vv[1]=tan(fovv); tnsApplyRotation43d(vdTL,mat,vv);
     tnsUseRayShader();
     tnsEnableShaderv(T->RayShader);
+    tnsSetRayShaderUniformTextures(DeferredOffScr);
     real uv[12]; tnsMakeQuad3d(uv, LA_COLOR3(vdTL), LA_COLOR3(vdTR), LA_COLOR3(vdBR), LA_COLOR3(vdBL));
     real vt[8]; tnsMakeQuad2d(vt, -1,1, 1,1, 1,-1, -1,-1);
     tnsTexCoordArray3d(uv,4);
@@ -49,7 +50,9 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     if (!e->OffScr || e->OffScr->pColor[0]->Height != ui->B - ui->U || e->OffScr->pColor[0]->Width != ui->R - ui->L){
         if (e->OffScr) tnsDelete2DOffscreen(e->OffScr);
+        if (e->DeferredOffScr) tnsDelete2DOffscreen(e->DeferredOffScr);
         e->OffScr = tnsCreate2DOffscreen(GL_RGBA, W, H, MAIN.PanelMultisample ,1);
+        e->DeferredOffScr = tnsCreateDeferredOffscreen(W,H);
     }
 
     if (0){//(e->CurrentScene && e->CurrentScene->ActiveSun){
@@ -117,7 +120,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     //    tnsClearAll();
     //}
 
-    tnsDrawToOffscreen(e->OffScr,1,0);
+    tnsDrawToOffscreen(e->DeferredOffScr,3,TNS_ATTACHMENT_ARRAY_0_1_2);
     tnsViewportWithScissor(0, 0, W, H);
     tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL));
     tnsClearAll();
@@ -126,20 +129,17 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsPushMatrix();
     tnsPopMatrix(); //those are necessary when ui is the first in list;
 
-    //glEnable(GL_DEPTH_TEST);
-        
+    glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
     tnsEnableShaderv(T->immShader);
     tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
     glPointSize(6); glLineWidth(3);
     tnsDrawObjectTree(root, 0, 0, e->SelectMode);
-    glPointSize(1); glLineWidth(10);
+    glPointSize(1); glLineWidth(2);
 
     glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); //glEnable(GL_POLYGON_OFFSET_LINE); glPolygonOffset(1,1);
     tnsDrawObjectTree(root, root->Active, 1, 0);
     glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glLineWidth(1);
-
-    tnsUseImmShader();
 
     //laInvoke(0,"M_select",e,&ui->ExtraPP,0,0);
 
@@ -156,9 +156,10 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
         tnsFlush();
     }
 
-    //glDisable(GL_DEPTH_TEST);
+    glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
 
-    //la_RootObjectDrawFullscreenQuad(c, (real)W/(real)H);
+    tnsDrawToOffscreen(e->OffScr, 1,0);
+    la_RootObjectDrawFullscreenQuad(e->DeferredOffScr, c, (real)W/(real)H);
 }
 void la_RootObjectDrawOverlay(laUiItem *ui, int h){
     laCanvasExtra *e = ui->Extra;
@@ -456,6 +457,7 @@ void laDefault3DViewOverlay(laUiItem *ui){
         laShowItem(gu,gc,&ui->ExtraPP,"_this_M_separate");
         laShowItem(gu,gc,&ui->ExtraPP,"_this_M_combine");
         laShowItem(gu,gc,&ui->ExtraPP,"_this_M_duplicate");
+        laShowItem(gu,gc,&ui->ExtraPP,"_this_M_recalculate_normals");
     }
 
     g = laMakeFoldableGroup(uil, cr, "Scene Info", 0, 1);{
@@ -1003,6 +1005,7 @@ void la_RegisterUiTypesViewerWidgets(){
         laAddOperatorProperty(pc, "_this_M_separate", "Separate", "Separate mesh parts", "M_separate", 0, 0);
         laAddOperatorProperty(pc, "_this_M_combine", "Combine", "Combine mesh objects", "M_combine", 0, 0);
         laAddOperatorProperty(pc, "_this_M_duplicate", "Duplicate", "Duplicate objects", "M_duplicate", 0, 0);
+        laAddOperatorProperty(pc, "_this_M_recalculate_normals", "Recalculate Normals", "Recalculate normals", "M_recalculate_normals", 0, 0);
     }
 
     km = &ct->KeyMapper;
@@ -1038,4 +1041,5 @@ void la_RegisterUiTypesViewerWidgets(){
     laAssignNewKey(km, 0, "M_separate", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, 'p', 0);
     laAssignNewKey(km, 0, "M_combine", LA_KM_SEL_UI_EXTRA, LA_KEY_CTRL, LA_KEY_DOWN, 'j', 0);
     laAssignNewKey(km, 0, "M_duplicate", LA_KM_SEL_UI_EXTRA, LA_KEY_SHIFT, LA_KEY_DOWN, 'd', 0);
+    laAssignNewKey(km, 0, "M_recalculate_normals", LA_KM_SEL_UI_EXTRA, LA_KEY_CTRL, LA_KEY_DOWN, 'n', 0);
 }

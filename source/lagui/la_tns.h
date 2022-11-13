@@ -53,8 +53,9 @@ struct _tnsShader{
     int iShadow;
 
     int iVertex, iNormal, iColor, iUV;
+    int iUseNormal;
 
-    int iTexColor;
+    int iTexColor,iTexNormal,iTexGPos;
     int iTexColorMS;
     int iMultiplyColor, StateMultiplyColor;
     int iTextureMode, StateTextureMode;
@@ -194,6 +195,8 @@ struct _tnsMain
     tnsTexture *StateTexColor;
     int StateTextureMode;
     int StateMultiplyColor;
+    int StateUseNormal;
+    int SetUseNormal;
     
     tnsShader* StateShader;
 
@@ -615,6 +618,7 @@ STRUCTURE(tnsGroup){
 
 #define TNS_MESH_FLAG_SELECTED (1<<0)
 #define TNS_MESH_FLAG_PICKED   (1<<1)
+#define TNS_MESH_FLAG_LOOP_REVERSE (1<<2)
 
 STRUCTURE(tnsMVert){
     laListItem Item;
@@ -639,7 +643,6 @@ STRUCTURE(tnsMFace){
     laListItem Item;
     laListHandle l; //list item pointer of edges
     tnsVector3d n;
-    tnsVector3d gn;
     tnsVector3d c;
     short looplen;
     short mat;
@@ -649,6 +652,7 @@ STRUCTURE(tnsMFace){
 
 STRUCTURE(tnsVert){
     tnsVector3f p;
+    tnsVector3f n;
     int flags;
 };
 STRUCTURE(tnsEdge){
@@ -657,8 +661,9 @@ STRUCTURE(tnsEdge){
 };
 STRUCTURE(tnsFace){
     int* loop;
-    short looplen;
     int flags;
+    tnsVector3f n;
+    short looplen;
 };
 
 STRUCTURE(tnsBatchCommand){
@@ -955,9 +960,13 @@ void tnsConvert44df(tnsMatrix44d from, tnsMatrix44f to);
 int tnsTrangleLineBoundBoxTest(tnsRenderTriangle *rt, tnsRenderLine *rl);
 
 #define tnsVectorSet3(to, x,y,z)\
-    {to[0]=x;to[1]=y;to[2]=z;}
+    {(to)[0]=x;(to)[1]=y;(to)[2]=z;}
+#define tnsVectorSet4(to, x,y,z,w)\
+    {(to)[0]=x;(to)[1]=y;(to)[2]=z;(to)[3]=w;}
 #define tnsVectorSet3v(to, from)\
     tnsVectorSet3(to,from[0],from[1],from[2])
+#define tnsVectorSet4v(to, from)\
+    tnsVectorSet4(to,from[0],from[1],from[2],from[3])
 
 real tnsDistIdv2(real x1, real y1, real x2, real y2);
 real tnsDist3dv(tnsVector3d l, tnsVector3d r);
@@ -1077,6 +1086,8 @@ void tnsSelectObject(tnsObject* o, int Select, int Toggle);
 tnsMFace* tnsMMeshNewFace(tnsMeshObject* mo);
 tnsMEdge* tnsMMeshNewEdge(tnsMeshObject* mo);
 tnsMVert* tnsMMeshNewVert(tnsMeshObject* mo);
+void tnsMMeshCalculateNormalFrom(tnsMFace* mf);
+int tnsMMeshCalculateNormal(tnsMeshObject* mo);
 void tnsMMeshEdgeAssignVerts(tnsMEdge* me,tnsMVert* mv1,tnsMVert* mv2);
 tnsMEdge* tnsMMeshVertShareEdge(tnsMVert* mv0, tnsMVert* mv1);
 int tnsMMeshEdgeHasVert(tnsMEdge* me, tnsMVert* MV);
@@ -1100,7 +1111,7 @@ void tnsMMeshRefreshIndex(tnsMeshObject* mo);
 void tnsMeshEnterEditMode(tnsMeshObject* mo);
 void tnsMeshLeaveEditMode(tnsMeshObject* mo);
 int tnsMMeshAnySelected(tnsMeshObject* mo);
-void tnsMMeshClearPickedFlags(tnsMeshObject* mo);
+void tnsMMeshClearExtraFlags(tnsMeshObject* mo);
 void tnsMMeshDeselectAll(tnsMeshObject* mo);
 void tnsMMeshSelectAll(tnsMeshObject* mo);
 void tnsMMeshSelectVert(tnsMeshObject* mo, tnsMVert* mv, int select, int toggle);
@@ -1148,6 +1159,9 @@ void tnsLoadSystemFontMono(char* mono);
 void tnsLoadSystemFont(int num_fonts, ...);
 int tnsGetTextureMemoryComponetCount(tnsTexture *t);
 
+void tnsUseNormal(int Use);
+
+void tnsSetRayShaderUniformTextures(tnsOffscreen* doff);
 int tnsInit2DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int Multisample);
 tnsTexture *tnsCreate2DTexture(GLint glInternalFormat, int w, int h, int Multisample);
 tnsTexture *tnsCreate3DTexture(GLint glInternalFormat, int w, int h, int slices);
@@ -1155,6 +1169,7 @@ void tnsConfigure2DTexture(tnsTexture *t);
 void tnsConfigure3DTexture(tnsTexture *t);
 void tnsReconfigureTextureParameters(int Multisample);
 tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth);
+tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h);
 void tnsCopyScreenTo2DTexture(tnsTexture *target, int x_lower_left, int y_lower_left, int w, int h);
 void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);
