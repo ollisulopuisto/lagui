@@ -136,6 +136,10 @@ typedef void (*laUiInitFunc)(laUiItem *);
 typedef void (*laUiRefreshFunc)(laUiItem *);
 typedef void (*laLayoutBkgDrawFunc)(void *, void *l);
 
+typedef void (*laPreFrameF)();
+typedef void (*laPreDrawF)();
+typedef void (*laPostFrameF)();
+
 STRUCTURE(laEvent){
     laListItem Item;
 
@@ -214,6 +218,11 @@ STRUCTURE(laNodeInSocket){
     int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
 };
 
+NEED_STRUCTURE(laBaseNodeType);
+NEED_STRUCTURE(laDriverPage);
+
+typedef laBaseNodeType* (*laGetBaseNodeTypeF)(char* str);
+
 STRUCTURE(LA){
     laListItem Hyper;
 
@@ -222,6 +231,10 @@ STRUCTURE(LA){
 
     laListHandle Windows;
     laListHandle WastedPanels;
+    
+    laPreFrameF  PreFrame;
+    laPreDrawF   PreDraw;
+    laPostFrameF PostFrame;
 
     real IdleStart, DelayStart;
     int DelayTriggered;
@@ -387,6 +400,17 @@ STRUCTURE(LA){
     laListHandle InputMappingRacks;
     laListHandle InputMappingEval;
     int MappingNeedEval,MappingNeedRebuild;
+
+    laDriverPage* CurrentDriverPage;
+    laListHandle DriverPages;
+    laListHandle DriverEval;
+    int DriverNeedEval,DriverNeedRebuild;
+
+    laBaseNodeType** NodeTypes; int NodeTypeNext, NodeTypeMax;
+    laUiDefineFunc ExtraAddInputNodes;
+    laUiDefineFunc ExtraAddDriverNodes;
+    laGetBaseNodeTypeF ExtraGetInputNodeType;
+    laGetBaseNodeTypeF ExtraGetDriverNodeType;
 
     //laHash256 RootNodes;
     //LLVMContextRef llvmContext;
@@ -1172,12 +1196,6 @@ laController* la_FindControllerWithID(int id);
 
 void la_RegisterInputMapperOperators();
 
-NEED_STRUCTURE(laBaseNode);
-typedef void (*laBaseNodeInitF)(laBaseNode*);
-typedef void (*laBaseNodeDestroyF)(laBaseNode*);
-typedef int (*laBaseNodeVisitF)(laBaseNode*, laListHandle*);
-typedef int (*laBaseNodeEvalF)(laBaseNode*);
-
 #define LA_DAG_FLAG_ERR  0
 #define LA_DAG_FLAG_TEMP 1
 #define LA_DAG_FLAG_PERM 2
@@ -1187,25 +1205,77 @@ void laMappingRequestEval();
 int la_RebuildInputMapping();
 int la_RunInputMapping();
 
-STRUCTURE(laInputRack){
+void laDriverRequestRebuild();
+void laDriverRequestEval();
+int la_RebuildDriverEval();
+int la_RunDrivers();
+
+laBaseNode* la_CreateDriverNode(laNodeRack* ir, laBaseNodeType* NodeType);
+laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
+
+#define LA_NODE_TYPE_INPUT 0
+#define LA_NODE_TYPE_DRIVER 1
+
+laPropContainer* laget_BaseNodeType(laBaseNode* bn);
+void laRegisterNode(laBaseNodeType* type, laPropContainer* pc, laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, int nodesize);
+void laSetExtraNodeFunctions(laUiDefineFunc AddInputNodes, laUiDefineFunc AddDriverNodes, laGetBaseNodeTypeF GetInputNodeType, laGetBaseNodeTypeF GetDriverNodeType);
+
+#define LA_BASE_NODE_HEADER(uil,c,This)\
+    {laUiItem* _b=laBeginRow(uil,c,0,0);\
+    laShowHeightAdjuster(uil,c,This,"base.__gap",0);\
+    laShowItem(uil,c,This,"base.name")->Expand=1;\
+    laEndRow(uil,_b);}
+
+#define LA_IDN_REGISTER(a,pc,init,destroy,visit,eval,type)\
+    laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type))
+
+#define LA_SRC_AND_PARENT(socket)\
+    ((socket)->Source && (socket)->Source->Parent)
+
+#define LA_VISIT_NODE(node)\
+    {int result=node->Type->Visit(node,l); if(result!=LA_DAG_FLAG_PERM) return LA_DAG_FLAG_ERR;}
+
+#define LA_GUARD_THIS_NODE(n)\
+    {if(n->Base.Eval==LA_DAG_FLAG_PERM) return LA_DAG_FLAG_PERM; if(n->Base.Eval==LA_DAG_FLAG_TEMP) return LA_DAG_FLAG_ERR; n->Base.Eval=LA_DAG_FLAG_TEMP; }
+
+extern laBaseNodeType LA_IDN_KEYBOARD;
+extern laBaseNodeType LA_IDN_MOUSE;
+extern laBaseNodeType LA_IDN_CONTROLLER;
+
+extern laBaseNodeType LA_IDN_VISUALIZER;
+extern laBaseNodeType LA_IDN_SPLIT;
+extern laBaseNodeType LA_IDN_SWITCH;
+extern laBaseNodeType LA_IDN_COMBINE;
+extern laBaseNodeType LA_IDN_VALUES;
+extern laBaseNodeType LA_IDN_MATRIX;
+
+extern laBaseNodeType TNS_IDN_TRANSFORM;
+extern laBaseNodeType TNS_IDN_MAKE_TRANSFORM;
+
+#define LA_VALUES_NODE_FLOAT 0
+#define LA_VALUES_NODE_INT 1
+#define LA_VALUES_NODE_ENUM 2
+
+#define LA_MATRIX_NODE_OP_MUL 0
+#define LA_MATRIX_NODE_OP_INV 1
+
+STRUCTURE(laDriverPage){
+    laListItem Item;
+    laSafeString* Name;
+    laListHandle Racks;
+};
+STRUCTURE(laDriverRack){
     laListItem Item;
     laSafeString* Name;
     laListHandle Nodes;
 };
-STRUCTURE(laBaseNodeType){
-    laBaseNodeInitF    Init;
-    laBaseNodeDestroyF Destroy;
-    laBaseNodeVisitF   Visit;
-    laBaseNodeEvalF    Eval;
-    int NodeSize;
-};
-STRUCTURE(laBaseNode){
+#define LA_RACK_TYPE_INPUT 0
+#define LA_RACK_TYPE_DRIVER 1
+STRUCTURE(laNodeRack){
     laListItem Item;
     laSafeString* Name;
-    laBaseNodeType* Type;
-    laInputRack* InRack;
-    int Gap;
-    int Eval;
+    laListHandle Nodes;
+    int RackType;
 };
 NEED_STRUCTURE(laInputControllerNode);
 STRUCTURE(laInputControllerNodeSocket){
@@ -1226,26 +1296,47 @@ STRUCTURE(laInputVisualizerNode){
     laNodeInSocket* In;
     int IntVal[8]; real RealVal[8];
 };
-STRUCTURE(laInputSplitNodeOutSocket){
+STRUCTURE(laSplitNodeOutSocket){
     laNodeOutSocket* Out;
 };
-STRUCTURE(laInputSplitNode){
+STRUCTURE(laSplitNode){
     laBaseNode Base;
     laNodeInSocket* In;
-    laInputSplitNodeOutSocket Out[8];
+    laSplitNodeOutSocket Out[8];
     int IntVal[8]; real RealVal[8];
     int ArrLen;
 };
-STRUCTURE(laInputSwitchNodeInSocket){
+STRUCTURE(laSwitchNodeInSocket){
     laNodeInSocket* In;
 };
-STRUCTURE(laInputSwitchNode){
+STRUCTURE(laSwitchNode){
     laBaseNode Base;
-    laInputSwitchNodeInSocket In[8];
+    laSwitchNodeInSocket In[8];
     laNodeOutSocket* Out;
     laNodeInSocket* SwitchIn;
     real TempVal;
     int Switch;
+};
+STRUCTURE(laCombineNode){
+    laBaseNode Base;
+    laSwitchNodeInSocket In[8];
+    laNodeOutSocket* Out;
+    laNodeOutSocket* OutInt;
+    laNodeOutSocket* OutEnum;
+    real Values[8]; int ValuesI[8];
+};
+STRUCTURE(laValuesNode){
+    laBaseNode Base;
+    laSplitNodeOutSocket Out[8];
+    real Values[8]; int ValuesI[8], ValuesE[8];
+    int Modes[8];
+};
+STRUCTURE(laMatrixNode){
+    laBaseNode Base;
+    laNodeInSocket *InL,*InR;
+    laNodeOutSocket* Out;
+    tnsMatrix44d Mat;
+    int Operation;
 };
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
@@ -1401,6 +1492,7 @@ void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
 
 int laGetReady();
+void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
 void laFoldBlockTitle(laBlock* b);

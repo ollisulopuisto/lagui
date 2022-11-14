@@ -478,6 +478,10 @@ void laread_ConditionNodeType(laUiConditionNode *ucn, int Type){
     ucn->Type = Type;
 }
 
+void* laget_FirstDriverPage(void* unused, void* unused2){
+    return MAIN.DriverPages.pFirst;
+}
+
 void *tnsget_TnsMain(void *unused){
     return T;
 }
@@ -886,16 +890,24 @@ void la_RegisterInternalProps(){
             laSubGroupDetachable(sp, laget_DetachedControllerFirst, laget_ListNext);
             LA_PROP_CONTROLLER=sp;
             
-            laAddSubGroup(p, "input_racks", "Input Racks", "Input Mapping Racks","la_input_rack",0,0,0,-1,0,0,0,0,0,0,offsetof(LA,InputMappingRacks),0);
+            laAddSubGroup(p, "input_racks", "Input Racks", "Input Mapping Racks","la_node_rack",0,0,0,-1,0,0,0,0,0,0,offsetof(LA,InputMappingRacks),0);
             
+            sp=laAddSubGroup(p, "driver_pages", "Driver Pages", "Pages of driver nodes","la_driver_page",0,0,0,offsetof(LA,CurrentDriverPage),0,0,0,0,0,0,offsetof(LA,DriverPages),0);
+            laSubGroupDetachable(sp, laget_FirstDriverPage, laget_ListNext);
+
             laAddStringProperty(p, "identifier", "Identifier", "Identifier", 0, 0, 0, 0, 0, 0, 0, laget_MainIdentifier, 0, 0, LA_AS_IDENTIFIER|LA_READ_ONLY);
             laAddSubGroup(p, "test_ucn", "TEST UCN", "---", "udf_content_node",0, 0, 0, offsetof(LA, TEST_Link), 0, 0, 0, 0, 0, 0, 0, 0);
             
             laAddIntProperty(p, "example_int", "Example Integer", "Example integer", 0, 0, 0, 100, 0, 1, 50, 0, offsetof(LA, example_int), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             laAddStringProperty(p, "example_string", "Example String", "Example string", 0, 0, 0, 0, 1, offsetof(LA,example_string), 0, 0, 0, 0, 0);
-
-            //_LA_PROP_NODE_GRAPH = laAddSubGroup(p, "Node Graphs", "All node graphs in manage", "node_item",0, 0, 0, 0, 0, 0, laget_List2Next, 0, 0, 0, 0, 0, offsetof(LA, NodeGraphs), 0);
         }
+
+        p = laAddPropertyContainer("la_driver_page", "Driver Page", "A page of driver nodes", 0, laui_IdentifierOnly, sizeof(laDriverPage), 0, 0, 1);{
+            laAddStringProperty(p, "name", "Name", "Name of the page", 0, 0, 0, 0, 1, offsetof(laDriverPage, Name), 0, 0, 0, 0, LA_AS_IDENTIFIER);
+            laAddSubGroup(p, "racks", "Racks", "Racks for nodes","la_node_rack",0,0,0,-1,0,0,0,0,0,0,offsetof(laDriverPage,Racks),0);
+            laAddOperatorProperty(p,"add_rack","Add Rack", "Add a rack into the page", "LA_add_driver_rack", '+', 0);
+        }
+
         //p = laAddPropertyContainer("udf_fail_node", "UDF Failed Node", "Single Wild Data Block Reference", laui_UDFFailNodeItem, sizeof(laUDFFailNode), 0, 0, 0, 0, 0); {
         //	laAddSubGroup(p, "instance", "Instance", "Actual Data Block Instance", "property_trash_item",0, 0, 0 Item.p), 0, 0, 0, 0, 0, 0, 0, 0,
         //		0, 0,

@@ -534,12 +534,30 @@ struct _tnsObject
 
     tnsMatrix44d GlobalTransform;
     tnsMatrix44d SelfTransform;
+    tnsMatrix44d DeltaTransform;
     //tnsMatrix44d CameraTransform;
 
     tnsObject *Active;  // may be used to store last select info in child objects.
     tnsObject *InRoot;
     tnsObject *ParentObject;   // reused as root active sun.
     laListHandle ChildObjects;
+
+    laListHandle Drivers; // rack
+};
+
+NEED_STRUCTURE(laNodeInSocket);
+NEED_STRUCTURE(laNodeOutSocket);
+
+STRUCTURE(tnsTransformNode){
+    laBaseNode Base;
+    laNodeInSocket* Mat;
+    tnsObject* Target;
+};
+STRUCTURE(tnsMakeTransformNode){
+    laBaseNode Base;
+    laNodeInSocket* Loc; laNodeInSocket* Rot; laNodeInSocket* Angle; laNodeInSocket* Sca;
+    laNodeOutSocket* Out;
+    tnsMatrix44d Mat; tnsVector3d UseLoc; tnsVector3d UseRot; real UseSca; real UseAngle;
 };
 
 #define TNS_PRESPECTIVE_CAMERA 0
@@ -1038,6 +1056,8 @@ int tnsLoadExchange(char *FileName);
 
 tnsObject *tnsFindObject(char *Name, tnsObject *From);
 
+void tns_RegisterNodes();
+
 void tnsCopyObjectTransformationsLocal(tnsObject* to, tnsObject* from);
 void tnsCopyObjectTransformationsGlobal(tnsObject* to, tnsObject* from);
 void tnsRotateObjectGlobal(tnsObject *o, real x, real y, real z, real angle, real cx,real cy,real cz);
@@ -1046,8 +1066,10 @@ void tnsRotateObjectLocalValues(tnsObject *o, real x, real y, real z);
 void tnsTranslateObjectGlobal(tnsObject *o, real x, real y, real z);
 void tnsTranslateObjectLocal(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectLocal(tnsObject *o, real x, real y, real z);
+void tnsMoveObjectDelta(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectGlobal(tnsObject *o, real x, real y, real z);
 void tnsScaleObject(tnsObject *o, real fac, real cx,real cy,real cz);
+void tnsScaleObjectDelta(tnsObject *o, real fac, real cx,real cy,real cz);
 int tnsCheckParentable(tnsObject* child, tnsObject* parent);
 void tnsParentObject(tnsObject *child, tnsObject *parent, int KeepTransform);
 void tnsUnparentObject(tnsObject *o, int KeepTransform);

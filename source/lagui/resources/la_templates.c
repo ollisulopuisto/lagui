@@ -1414,20 +1414,57 @@ void laui_GameController(laUiList *uil, laPropPack *This, laPropPack *Extra, laC
 void lauidetached_GameController(laPanel* p){
     la_MakeDetachedProp(p, "la.controllers", "controllers");
 }
-void laui_InputMapperRack(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+void laui_NodeRack(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laNodeRack* r=This->EndInstance;
     laColumn* c=laFirstColumn(uil),*cl, *cr;
     laShowItem(uil,c,This,"name")->Flags|=LA_UI_FLAGS_NO_DECAL|LA_TEXT_ALIGN_CENTER;
     laShowItem(uil,c,This,"nodes")->Flags|=LA_UI_FLAGS_NO_DECAL;
-    laShowItem(uil,c,This,"add_node");
+    if(r->RackType==LA_RACK_TYPE_INPUT){
+        laShowItem(uil,c,This,"add_node_input");
+    }else{
+        laShowItem(uil,c,This,"add_node_driver");
+    }
 }
 void laui_InputMapper(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil),*cl, *cr;
 
     laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
         laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; gu->HeightCoeff=-3; g->State=LA_UI_ACTIVE;
-        laUiItem* hui=laShowItemFull(gu,gc,0,"la.input_racks",0,0,laui_InputMapperRack,0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
+        laUiItem* hui=laShowItemFull(gu,gc,0,"la.input_racks",0,0,laui_NodeRack,0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
     }
     laShowItem(uil,c,0,"LA_add_input_mapper_rack");
+}
+
+void lauidetached_Drivers(laPanel* p){
+    la_MakeDetachedProp(p, "la.driver_pages", "page");
+}
+
+void laui_DriverPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil);
+    laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
+        laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; gu->HeightCoeff=-3; g->State=LA_UI_ACTIVE;
+        laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
+    }
+    laShowItem(uil,c,This,"add_rack");
+}
+void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil),*cl, *cr;
+    laSplitColumn(uil,c,0.6); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
+    
+    laUiItem* b=laBeginRow(uil,cl,0,0);
+    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(0,"la.driver_pages"));{
+        laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(Extra,"page"));{
+            laShowItem(uil,cr,Extra,"page.name")->Expand=1;
+            laShowItem(uil,c,Extra,"LA_driver_rebuild")->Flags|=LA_UI_FLAGS_ICON;
+        }laEndCondition(uil,b3);
+    }laEndCondition(uil,b2);
+    laShowItem(uil,cl,0,"LA_add_driver_page")->Flags|=LA_UI_FLAGS_ICON;
+    laEndRow(uil,b);
+    b2=laOnConditionThat(uil,cr,laPropExpression(0,"la.driver_pages"));{
+        laShowItemFull(uil,cr,Extra,"page",LA_WIDGET_COLLECTION_SELECTOR,0,0,0);
+    }laEndCondition(uil,b2);
+    
+    laShowItemFull(uil,c,Extra,"page",LA_WIDGET_COLLECTION_SINGLE,0,laui_DriverPage,0);
 }
 
 
@@ -1441,4 +1478,5 @@ void la_RegisterBuiltinTemplates(){
     laRegisterUiTemplate("LAUI_terminal", "Terminal", laui_terminal, 0, 0);
     laRegisterUiTemplate("LAUI_controllers", "Controllers", laui_GameController, lauidetached_GameController, 0);
     laRegisterUiTemplate("LAUI_input_mapper","Input Mapper",laui_InputMapper,0,0);
+    laRegisterUiTemplate("LAUI_drivers","Drivers",laui_Drivers,lauidetached_Drivers,0);
 }

@@ -3188,8 +3188,15 @@ void tnsCopyGlobalTransform(tnsObject *to, tnsObject *from){
 }
 
 void tnsSelfMatrixChanged(tnsObject* o, int ApplyToChild){
-    if (!o->ParentObject){ memcpy(o->GlobalTransform, o->SelfTransform, sizeof(tnsMatrix44d)); }
-    else{ tnsMultiply44d(o->GlobalTransform, o->ParentObject->GlobalTransform, o->SelfTransform); }
+    tnsMatrix44d mix;
+    if (!o->ParentObject){
+        tnsMultiply44d(mix, o->SelfTransform, o->DeltaTransform);
+        memcpy(o->GlobalTransform, mix, sizeof(tnsMatrix44d)); 
+    }
+    else{
+        tnsMultiply44d(mix, o->ParentObject->GlobalTransform, o->SelfTransform);
+        tnsMultiply44d(o->GlobalTransform, mix, o->DeltaTransform);
+    }
     tnsExtractSelfTransformValue(o);
     tnsExtractGlobalTransformValue(o);
     if(ApplyToChild) for (laListItemPointer* li=o->ChildObjects.pFirst;li;li=li->pNext){ tnsSelfMatrixChanged(li->p,1); }
@@ -3268,6 +3275,7 @@ void tnsInitObjectBase(tnsObject *o, tnsObject *under, char *Name, int Type,
     o->Scale = Scale;
     o->Show = 1;
     o->DrawMode = GL_LINE_LOOP;
+    tnsLoadIdentity44d(o->DeltaTransform);
     tnsSelfTransformValueChanged(o);
     lstAppendItem(&T->World.AllObjects, o);
     if (under){ lstAppendPointer(&under->ChildObjects, o);
@@ -3321,6 +3329,13 @@ void tnsMoveObjectLocal(tnsObject *o, real x, real y, real z){
     memcpy(o->SelfTransform, res1, sizeof(tnsMatrix44d));
     tnsSelfMatrixChanged(o,1);
 }
+void tnsMoveObjectDelta(tnsObject *o, real x, real y, real z){
+    tnsMatrix44d mat, res1, res2, res3;
+    tnsMakeTranslationMatrix44d(res2, x, y, z);
+    tnsMultiply44d(res1, o->DeltaTransform, res2);
+    memcpy(o->DeltaTransform, res1, sizeof(tnsMatrix44d));
+    tnsSelfMatrixChanged(o,1);
+}
 void tnsMoveObjectGlobal(tnsObject *o, real x, real y, real z){
     tnsMatrix44d mat, res1, res2, res3;
     tnsMakeTranslationMatrix44d(res2, x, y, z);
@@ -3360,6 +3375,19 @@ void tnsRotateObjectLocal(tnsObject *o, real x, real y, real z, real angle, real
     tnsMultiply44d(o->SelfTransform,res2,tfwd);
     tnsSelfMatrixChanged(o,1);
 }
+void tnsRotateObjectDelta(tnsObject *o, real x, real y, real z, real angle, real gcx,real gcy,real gcz){
+    tnsMatrix44d tback,tfwd,rot,res1,res2;
+    real xs, ys, zs;
+    tnsVector3d gp,gpt; gp[0]=gcx; gp[1]=gcy; gp[2]=gcz;
+    tnsApplyTransform43d(gpt,o->DeltaTransform,gp);
+    tnsMakeTranslationMatrix44d(tfwd, gpt[0]-gcx, gpt[0]-gcy, gpt[0]-gcz);
+    tnsInverse44d(tback,tfwd);
+    tnsMakeRotationMatrix44d(rot,angle,x,y,z);
+    tnsMultiply44d(res1,o->SelfTransform,tback);
+    tnsMultiply44d(res2,res1,rot);
+    tnsMultiply44d(o->SelfTransform,res2,tfwd);
+    tnsSelfMatrixChanged(o,1);
+}
 void tnsScaleObject(tnsObject *o, real fac, real cx,real cy,real cz){
     tnsMatrix44d sca,res1,res2;
     tnsMakeScaleMatrix44d(sca,fac,fac,fac);
@@ -3369,6 +3397,17 @@ void tnsScaleObject(tnsObject *o, real fac, real cx,real cy,real cz){
     tnsVectorMultiSelf3d(delta, fac);
     tnsVectorPlus3d(&res1[12],c,delta);
     memcpy(o->GlobalTransform, res1, sizeof(tnsMatrix44d));
+    tnsGlobalMatrixChanged(o,1);
+}
+void tnsScaleObjectDelta(tnsObject *o, real fac, real cx,real cy,real cz){
+    tnsMatrix44d sca,res1,res2;
+    tnsMakeScaleMatrix44d(sca,fac,fac,fac);
+    tnsMultiply44d(res1,o->DeltaTransform,sca);
+    tnsVector3d delta; delta[0]=res1[12]-cx; delta[1]=res1[13]-cy; delta[2]=res1[14]-cz;
+    tnsVector3d c; c[0]=cx; c[1]=cy; c[2]=cz;
+    tnsVectorMultiSelf3d(delta, fac);
+    tnsVectorPlus3d(&res1[12],c,delta);
+    memcpy(o->DeltaTransform, res1, sizeof(tnsMatrix44d));
     tnsGlobalMatrixChanged(o,1);
 }
 void tnsZoomViewingCamera(tnsCamera *c, real Ratio){
@@ -3573,8 +3612,8 @@ void tnsApplyObjectMatrix(tnsObject *Object){
 
     mat = tnsGetModelMatrix();
 
-    tnsMultiply44d(result, mat, Object->SelfTransform);
-    memcpy(mat, result, sizeof(tnsMatrix44d));
+    //tnsMultiply44d(result, mat, Object->SelfTransform);
+    memcpy(mat, Object->GlobalTransform, sizeof(tnsMatrix44d));
 
     //Actually This Works Pretty Fast,but we are currently testing its functionality;
     //memcpy(mat, Object->GlobalTransform, sizeof(tnsMatrix44d));

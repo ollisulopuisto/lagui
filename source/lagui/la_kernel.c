@@ -335,6 +335,8 @@ int laGetReady(){
     arrEnsureLength(&MAIN.InputBuf,0,&MAIN.InputBufMax,sizeof(char));
     arrEnsureLength(&MAIN.InputBufU,0,&MAIN.InputBufUMax,sizeof(uint32_t));
 
+    arrEnsureLength(&MAIN.NodeTypes,0,&MAIN.NodeTypeMax,sizeof(laBaseNode*));
+
     //XDestroyWindow(MAIN.dpy, win);
 
     MAIN.ColorAccessCorrectGamma = 1;
@@ -386,6 +388,7 @@ int laGetReady(){
     la_InitControllers();
     la_RegisterControllerProps();
     la_RegisterInputMapperOperators();
+    tns_RegisterNodes();
 
     la_InitThreadEnviornment();
 
@@ -648,6 +651,10 @@ void la_SendTimerEvent(Window hwnd, int type){
 };
 void laRetriggerOperators(){
     MAIN.ReTriggerOperators = 1;
+}
+
+void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame){
+    MAIN.PreFrame=PreFrame; MAIN.PreDraw=PreDraw; MAIN.PostFrame=PostFrame;
 }
 
 //====================================================================================================
@@ -6392,17 +6399,24 @@ void laMainLoop(){
     while (1){
         laRecordTime(&FrameStartTime);
 
+        if(MAIN.PreFrame){ MAIN.PreFrame(); }
+
         if(!la_ProcessSysMessage()){ return; }
 
         la_UpdateControllerStatus();
 
         if(MAIN.MappingNeedRebuild){ la_RebuildInputMapping(); }
         if(MAIN.MappingNeedEval){ la_RunInputMapping(); }
+        if(MAIN.DriverNeedRebuild){ la_RebuildDriverEval(); }
+        if(MAIN.DriverNeedEval){ la_RunDrivers(); }
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){
             NextW = w->Item.pNext;
             if(!la_HandleEvents(w)){ laShutoff(); return; }
         }
+
+        if(MAIN.PreDraw){ MAIN.PreDraw(); }
+
         for(w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
             tnsSwitchToCurrentWindowContext(w);
             la_DrawWindow(w);
@@ -6410,6 +6424,9 @@ void laMainLoop(){
         for(w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
             glXSwapBuffers(MAIN.dpy, w->win);
         }
+
+        if(MAIN.PostFrame){ MAIN.PostFrame(); }
+
         //t2 = clock();
         laRecordTime(&FrameEndTime);
         TimeInterval = laTimeElapsedSecondsf(&FrameEndTime, &FrameStartTime);

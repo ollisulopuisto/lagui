@@ -342,6 +342,32 @@ STRUCTURE(laTranslationMatch) {
 };
 
 
+NEED_STRUCTURE(laBaseNode);
+typedef void (*laBaseNodeInitF)(laBaseNode*);
+typedef void (*laBaseNodeDestroyF)(laBaseNode*);
+typedef int (*laBaseNodeVisitF)(laBaseNode*, laListHandle*);
+typedef int (*laBaseNodeEvalF)(laBaseNode*);
+
+STRUCTURE(laBaseNodeType){
+    laBaseNodeInitF    Init;
+    laBaseNodeDestroyF Destroy;
+    laBaseNodeVisitF   Visit;
+    laBaseNodeEvalF    Eval;
+    laPropContainer*   pc;
+    int NodeSize;
+};
+NEED_STRUCTURE(laNodeRack);
+STRUCTURE(laBaseNode){
+    laListItem Item;
+    laSafeString* Name;
+    laBaseNodeType* Type;
+    laNodeRack* InRack;
+    int Gap;
+    int Eval;
+};
+
+
+
 char * txtReadFileAsString(char * FileName);
 
 
