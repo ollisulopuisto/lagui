@@ -2717,8 +2717,8 @@ int tnsGetMonoFontAdvance(){
 }
 int tnsInvalidateFontCache(){
     tnsFont*f=FM->UsingFont;
-    for(int i=0;i<TNS_UNICODE_COUNT;i++){ if(f->characters){ free(f->characters[i]); f->characters[i]=0; } }
-    for(int i=0;i<TNS_MONO_COUNT;i++){ if(f->monocharacters){ free(f->monocharacters[i]); f->monocharacters[i]=0; } }
+    for(int i=0;i<TNS_UNICODE_COUNT;i++){ if(f->characters[i]){ free(f->characters[i]); f->characters[i]=0; } }
+    for(int i=0;i<TNS_MONO_COUNT;i++){ if(f->monocharacters[i]){ free(f->monocharacters[i]); f->monocharacters[i]=0; } }
     f->CurrentX=f->CurrentY=0;
     f->height = LA_RH*(MAIN.FontSize/2.0f+0.5f);
     int GenHeight=LA_RH*MAIN.FontSize;

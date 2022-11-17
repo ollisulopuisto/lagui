@@ -219,7 +219,7 @@ STRUCTURE(laNodeInSocket){
 };
 
 NEED_STRUCTURE(laBaseNodeType);
-NEED_STRUCTURE(laDriverPage);
+NEED_STRUCTURE(laRackPage);
 
 typedef laBaseNodeType* (*laGetBaseNodeTypeF)(char* str);
 
@@ -380,7 +380,6 @@ STRUCTURE(LA){
     //display:
     real FloatingAlpha;
     int SolidShadowLength;
-    int TrackShadowLength;
     int EnableAnimation;
     real AnimationSpeed;
     real PanelAnimationSpeed;
@@ -397,11 +396,12 @@ STRUCTURE(LA){
 
     laListHandle MediaFiles;
 
-    laListHandle InputMappingRacks;
+    laRackPage* CurrentInputMappingPage;
+    laListHandle InputMappingPages;
     laListHandle InputMappingEval;
     int MappingNeedEval,MappingNeedRebuild;
 
-    laDriverPage* CurrentDriverPage;
+    laRackPage* CurrentDriverPage;
     laListHandle DriverPages;
     laListHandle DriverEval;
     int DriverNeedEval,DriverNeedRebuild;
@@ -900,6 +900,11 @@ STRUCTURE(laWidget){
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)
 #define LA_TEXT_ALIGN (LA_TEXT_ALIGN_LEFT|LA_TEXT_ALIGN_CENTER|LA_TEXT_ALIGN_RIGHT|LA_TEXT_ALIGN_AUTO)
 
+#define LA_UI_SOCKET_LABEL_N LA_TEXT_ALIGN_LEFT
+#define LA_UI_SOCKET_LABEL_S LA_TEXT_ALIGN_RIGHT
+#define LA_UI_SOCKET_LABEL_W LA_TEXT_ALIGN_CENTER
+#define LA_UI_SOCKET_LABEL_E LA_TEXT_ALIGN_AUTO
+
 extern laWidget* LA_WIDGET_FIXED_GROUP;
 extern laWidget* LA_WIDGET_TAB;
 extern laWidget* LA_WIDGET_COLLECTION;
@@ -1217,17 +1222,15 @@ laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 #define LA_NODE_TYPE_DRIVER 1
 
 laPropContainer* laget_BaseNodeType(laBaseNode* bn);
-void laRegisterNode(laBaseNodeType* type, laPropContainer* pc, laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, int nodesize);
+void laRegisterNode(laBaseNodeType* type, laPropContainer* pc, laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, int nodesize, char* udf_string);
 void laSetExtraNodeFunctions(laUiDefineFunc AddInputNodes, laUiDefineFunc AddDriverNodes, laGetBaseNodeTypeF GetInputNodeType, laGetBaseNodeTypeF GetDriverNodeType);
 
 #define LA_BASE_NODE_HEADER(uil,c,This)\
-    {laUiItem* _b=laBeginRow(uil,c,0,0);\
-    laShowHeightAdjuster(uil,c,This,"base.__gap",0);\
-    laShowItem(uil,c,This,"base.name")->Expand=1;\
-    laEndRow(uil,_b);}
+    {laSplitColumn(uil,c,0.2);laColumn*c1=laLeftColumn(c,1);c=laRightColumn(c,0);\
+    laShowHeightAdjuster(uil,c1,This,"base.__gap",0);}
 
 #define LA_IDN_REGISTER(a,pc,init,destroy,visit,eval,type)\
-    laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type))
+    laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type),"UDFRES_" #type);
 
 #define LA_SRC_AND_PARENT(socket)\
     ((socket)->Source && (socket)->Source->Parent)
@@ -1248,6 +1251,7 @@ extern laBaseNodeType LA_IDN_SWITCH;
 extern laBaseNodeType LA_IDN_COMBINE;
 extern laBaseNodeType LA_IDN_VALUES;
 extern laBaseNodeType LA_IDN_MATRIX;
+extern laBaseNodeType LA_IDN_MATH;
 
 extern laBaseNodeType TNS_IDN_TRANSFORM;
 extern laBaseNodeType TNS_IDN_MAKE_TRANSFORM;
@@ -1259,7 +1263,21 @@ extern laBaseNodeType TNS_IDN_MAKE_TRANSFORM;
 #define LA_MATRIX_NODE_OP_MUL 0
 #define LA_MATRIX_NODE_OP_INV 1
 
-STRUCTURE(laDriverPage){
+#define LA_MATH_NODE_OP_ADD 0
+#define LA_MATH_NODE_OP_SUB 1
+#define LA_MATH_NODE_OP_MUL 2
+#define LA_MATH_NODE_OP_DIV 3
+#define LA_MATH_NODE_OP_POW 4
+#define LA_MATH_NODE_OP_LOG 5
+#define LA_MATH_NODE_OP_SIN 6
+#define LA_MATH_NODE_OP_COS 7
+#define LA_MATH_NODE_OP_TAN 8
+#define LA_MATH_NODE_OP_ASIN 9
+#define LA_MATH_NODE_OP_ACOS 10
+#define LA_MATH_NODE_OP_ATAN 11
+#define LA_MATH_NODE_OP_ATAN2 12
+
+STRUCTURE(laRackPage){
     laListItem Item;
     laSafeString* Name;
     laListHandle Racks;
@@ -1338,10 +1356,17 @@ STRUCTURE(laMatrixNode){
     tnsMatrix44d Mat;
     int Operation;
 };
+STRUCTURE(laMathNode){
+    laBaseNode Base;
+    laNodeInSocket *InL,*InR;
+    laNodeOutSocket* Out,*OutInt;
+    real Value; int ValueI;
+    real ValueL, ValueR;
+    int Operation;
+};
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
-
 
 void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
@@ -1490,6 +1515,9 @@ laUiType *la_RegisterUiType(const char *Identifer, int ForType, const char *UseO
 
 void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
+
+void laSaveUserPreferences();
+void laEnsureUserPreferences();
 
 int laGetReady();
 void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);

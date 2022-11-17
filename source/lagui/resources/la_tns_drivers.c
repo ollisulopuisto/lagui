@@ -10,7 +10,7 @@ laPropContainer* TNS_PC_IDN_TRANSFORM;
 laPropContainer* TNS_PC_IDN_MAKE_TRANSFORM;
 
 void IDN_TransformInit(tnsTransformNode* n){
-    n->Mat=laCreateInSocket("mat",0); strSafeSet(&n->Base.Name,"Transform");
+    n->Mat=laCreateInSocket("MAT",0); strSafeSet(&n->Base.Name,"Transform");
 }
 void IDN_TransformDestroy(tnsTransformNode* n){
     laDestroyInSocket(n->Mat); strSafeDestroy(&n->Base.Name);
@@ -33,22 +33,21 @@ int IDN_TransformEval(tnsTransformNode* n){
 }
 void tnsui_TransformNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); tnsTransformNode*n=This->EndInstance;
+    LA_BASE_NODE_HEADER(uil,c,This);
     laColumn* cl,*cr; laSplitColumn(uil,c,0.3); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
 
-    LA_BASE_NODE_HEADER(uil,c,This);
-
     laUiItem* b=laBeginRow(uil,cl,0,0);
-    laShowNodeSocket(uil,cl,This,"mat",0);
+    laShowNodeSocket(uil,cl,This,"mat",0)->Flags|=LA_UI_SOCKET_LABEL_E;
     laEndRow(uil,b);
 
     laShowItem(uil,cr,This,"target");
 }
 
 void IDN_MakeTransformInit(tnsMakeTransformNode* n){
-    n->Out=laCreateOutSocket(n,"mat",0); strSafeSet(&n->Base.Name,"Make Transform");
-    n->Loc=laCreateInSocket("loc",0); 
-    n->Rot=laCreateInSocket("rot",0);  n->Angle=laCreateInSocket("angle",0); n->UseRot[2]=1;
-    n->Sca=laCreateInSocket("scale",0);  n->UseSca=1;
+    n->Out=laCreateOutSocket(n,"MAT",0); strSafeSet(&n->Base.Name,"Make Transform");
+    n->Loc=laCreateInSocket("LOC",0); 
+    n->Rot=laCreateInSocket("ROT",0);  n->Angle=laCreateInSocket("ANGLE",0); n->UseRot[2]=1;
+    n->Sca=laCreateInSocket("SCALE",0);  n->UseSca=1;
 }
 void IDN_MakeTransformDestroy(tnsMakeTransformNode* n){
     laDestroyOutSocket(n->Out); strSafeDestroy(&n->Base.Name);
@@ -80,54 +79,44 @@ int IDN_MakeTransformEval(tnsMakeTransformNode* n){
 }
 void tnsui_MakeTransformNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); tnsMakeTransformNode*n=This->EndInstance;
-    laColumn* cl,*cr; laSplitColumn(uil,c,0.3); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
     laUiItem* b2, *rui;
-
     LA_BASE_NODE_HEADER(uil,c,This);
 
     laUiItem* b=laBeginRow(uil,c,0,0);
-    laShowNodeSocket(uil,c,This,"loc",0); laShowLabel(uil,c,"Loc",0,0); b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"loc.source")));{
+    laShowNodeSocket(uil,c,This,"loc",0)->Flags|=LA_UI_SOCKET_LABEL_E; b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"loc.source")));{
         laShowItem(uil,c,This,"use_loc")->Expand=1;
     }laEndCondition(uil,b2);
     laEndRow(uil,b);
 
     b=laBeginRow(uil,c,0,0);
-    laShowNodeSocket(uil,c,This,"rot",0); laShowLabel(uil,c,"Rot",0,0); b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"rot.source")));{
+    laShowNodeSocket(uil,c,This,"rot",0)->Flags|=LA_UI_SOCKET_LABEL_E; b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"rot.source")));{
         laShowItem(uil,c,This,"use_rot")->Expand=1;
     }laEndCondition(uil,b2);
     laEndRow(uil,b);
 
     b=laBeginRow(uil,c,0,0);
-    laShowNodeSocket(uil,c,This,"angle",0); laShowLabel(uil,c,"Angle",0,0); b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"angle.source")));{
+    laShowNodeSocket(uil,c,This,"angle",0)->Flags|=LA_UI_SOCKET_LABEL_E; b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"angle.source")));{
         laShowItem(uil,c,This,"use_angle")->Expand=1;
     }laEndCondition(uil,b2);
     laEndRow(uil,b);
 
     b=laBeginRow(uil,c,0,0);
-    laShowNodeSocket(uil,c,This,"sca",0); laShowLabel(uil,c,"Scale",0,0); b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"sca.source")));{
+    laShowNodeSocket(uil,c,This,"sca",0)->Flags|=LA_UI_SOCKET_LABEL_E; b2=laOnConditionThat(uil,c,laNot(laPropExpression(This,"sca.source")));{
         laShowItem(uil,c,This,"use_sca")->Expand=1;
     }laEndCondition(uil,b2);
     laEndRow(uil,b);
 
     b=laBeginRow(uil,c,0,0);
     laShowSeparator(uil,c)->Expand=1;;
-    laShowNodeSocket(uil,c,This,"out",0);
+    laShowNodeSocket(uil,c,This,"out",0)->Flags|=LA_UI_SOCKET_LABEL_W;
     laEndRow(uil,b);
 }
 
 
 int OPINV_AddDriverPage(laOperator* a, laEvent *e){
-    laDriverPage* dp=memAcquire(sizeof(laDriverPage));
+    laRackPage* dp=memAcquire(sizeof(laRackPage));
     strSafeSet(&dp->Name,"New Page");
     lstAppendItem(&MAIN.DriverPages, dp); MAIN.CurrentDriverPage=dp;
-    laNotifyUsers("la.driver_pages");
-    return LA_FINISHED;
-}
-int OPINV_AddDriverRack(laOperator* a, laEvent *e){
-    laDriverPage* dp=a->This?a->This->EndInstance:0; if(!dp) return LA_FINISHED;
-    laNodeRack* ir=memAcquire(sizeof(laNodeRack)); ir->RackType=LA_RACK_TYPE_DRIVER;
-    strSafeSet(&ir->Name,"New Rack");
-    lstAppendItem(&dp->Racks, ir);
     laNotifyUsers("la.driver_pages");
     return LA_FINISHED;
 }
@@ -157,6 +146,7 @@ int OPINV_AddDriverNode(laOperator* a, laEvent *e){
     elif(strSame(type, "COMBINE")){ la_CreateDriverNode(ir, &LA_IDN_COMBINE); }
     elif(strSame(type, "VALUES")){ la_CreateDriverNode(ir, &LA_IDN_VALUES); }
     elif(strSame(type, "MATRIX")){ la_CreateDriverNode(ir, &LA_IDN_MATRIX); }
+    elif(strSame(type, "MATH")){ la_CreateDriverNode(ir, &LA_IDN_MATH); }
     elif(MAIN.ExtraGetDriverNodeType && (bnt=MAIN.ExtraGetDriverNodeType(type))){ la_CreateDriverNode(ir, bnt); }
 
     return LA_FINISHED;
@@ -174,8 +164,9 @@ void laui_AddDriverNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laCo
     laShowLabel(uil,c,"Visualizations:",0,0);
     laShowItemFull(uil,c,This,"add_node_driver",0,"type=VISUALIZER;text=Visualizer",0,0);
     laShowLabel(uil,c,"Math:",0,0);
-    laShowItemFull(uil,c,This,"add_node_driver",0,"type=MAKE_TRANSFORM;text=Make Transform",0,0);
+    laShowItemFull(uil,c,This,"add_node_driver",0,"type=MATH;text=Math",0,0);
     laShowItemFull(uil,c,This,"add_node_driver",0,"type=MATRIX;text=Matrix",0,0);
+    laShowItemFull(uil,c,This,"add_node_driver",0,"type=MAKE_TRANSFORM;text=Make Transform",0,0);
     laShowLabel(uil,c,"Drivers:",0,0);
     laShowItemFull(uil,c,This,"add_node_driver",0,"type=TRANSFORM;text=Transform Objects",0,0);
 }
@@ -196,7 +187,6 @@ void tns_RegisterNodes(){
     laEnumProp *ep;
 
     laCreateOperatorType("LA_add_driver_page", "New Page", "Add a driver page", 0,0,0,OPINV_AddDriverPage,0,'+',0);
-    laCreateOperatorType("LA_add_driver_rack", "Add Rack", "Add a rack for driver nodes", 0,0,0,OPINV_AddDriverRack,0,'+',0);
     at=laCreateOperatorType("LA_add_driver_node", "Add Node", "Add a input mapper node",0,0,0,OPINV_AddDriverNode,OPMOD_FinishOnData,'+',0);
     at->UiDefine=laui_AddDriverNode;
     laCreateOperatorType("LA_driver_rebuild", "Rebuild Drivers", "Rebuild drivers for evaluation",0,0,0,OPINV_RebuildDrivers,0,L'⭮',0);
@@ -238,7 +228,7 @@ int la_RebuildDriverEval(){
     MAIN.MappingNeedRebuild = 0;
     while(lstPopPointer(&MAIN.DriverEval));
     laListHandle pending={0};
-    for(laDriverPage* dp=MAIN.DriverPages.pFirst;dp;dp=dp->Item.pNext){
+    for(laRackPage* dp=MAIN.DriverPages.pFirst;dp;dp=dp->Item.pNext){
         for(laNodeRack* ir=dp->Racks.pFirst;ir;ir=ir->Item.pNext){
             for(laBaseNode*bn=ir->Nodes.pFirst;bn;bn=bn->Item.pNext){ lstAppendPointer(&pending,bn); bn->Eval=0; }
         }

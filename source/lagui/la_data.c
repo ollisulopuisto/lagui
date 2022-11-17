@@ -2029,8 +2029,8 @@ int laValidateProperties(){
 //==================================[RW]
 
 void la_GetWorkingDirectoryInternal(){
-    char mbuf[2048];
-    getcwd(mbuf,2048);
+    char mbuf[2048]; getcwd(mbuf,2048);
+    int len=strlen(mbuf);if(mbuf[len]!='/'){ mbuf[len]='/'; mbuf[len+1]=0; }
     strSafeSet(&MAIN.WorkingDirectory, mbuf);
 }
 
@@ -3084,14 +3084,14 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                     SubPP.RawThis = pp;
                     SubPS.p = subp;
                     SubPS.UseInstance = Instance;
-                    if (!subp->SubProp){ subp->SubProp = la_ContainerLookup(((laSubProp *)subp)->TargetID); }
-                    if (Parent && subp->PropertyType == LA_PROP_SUB){
+                    if (subp&&!subp->SubProp){ subp->SubProp = la_ContainerLookup(((laSubProp *)subp)->TargetID); }
+                    if (subp&& Parent && subp->PropertyType == LA_PROP_SUB){
                         if (!subp->UDFIsRefer && !IsExceptionNode){
                             ucn = la_AppendUDFContentNode(uci, &SubPP, la_Tell(udf));
                             result = la_ExtractProp(udf, mUDF, &SubPP, ThisDBInst, Mode, ucn);
                         }else{ result = la_ExtractFakeProp(udf);}
                     }else{
-                        result = IsExceptionNode ? result = la_ExtractFakeProp(udf) : la_ExtractProp(udf, mUDF, &SubPP, ThisDBInst, Mode, Parent);
+                        result = (IsExceptionNode||!subp) ? result = la_ExtractFakeProp(udf) : la_ExtractProp(udf, mUDF, &SubPP, ThisDBInst, Mode, Parent);
                     }
                     EStatus = result ? result : EStatus;
                 }
@@ -3111,6 +3111,8 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                     ItemType = (short)la_ReadShort(udf);
 
                     if (Parent) uci = la_AppendUDFContentInstance(Parent, la_Tell(udf));
+
+                    printf("add pc %s\n",pc->Identifier);
 
                     int replaced=0;
                     if (udf){
@@ -3236,7 +3238,7 @@ int la_RematchPointers(int Mode){
 
     la_ExecutePtrSyncCommand(Mode);
 
-    while(uprd=lstPopItem(&MAIN.PostReadNodes)){ uprd->Func(uprd->Instance); free(uprd); }
+    while(uprd=lstPopItem(&MAIN.PostReadNodes)){ uprd->Func(uprd->Instance); memFree(uprd); }
     while(inst=lstPopPointer(&MAIN.RenewHyper2s)){ memMakeHyperData(memGetHead(inst,0)); }
 }
 

@@ -157,6 +157,9 @@ int la_LabelHeight(laUiItem *ui){
     tnsStringGetDimension(ui->Display->Ptr, 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO);
     return rows;
 }
+int la_SocketGetHeight(laUiItem *ui){
+    if(ui->Flags&(LA_UI_SOCKET_LABEL_N|LA_UI_SOCKET_LABEL_S))return 2; return 1;
+}
 
 int la_ValueGetMinWidth(laUiItem *ui){
     return LA_RH*4;
@@ -260,7 +263,7 @@ int la_ColorPickerGetMinWidth(laUiItem *ui){
     return LA_RH * 9;
 }
 int la_SocketGetMinWidth(laUiItem *ui){
-    return LA_RH;
+    if(ui->Flags&(LA_UI_SOCKET_LABEL_W|LA_UI_SOCKET_LABEL_E))return LA_RH*3; return LA_RH;
 }
 
 void la_SingleLineStringDrawSelection(laUiItem *ui, int Begin, int U, laBoxedTheme *bt, uint32_t *str, laStringEdit *se);
@@ -276,10 +279,8 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
 
     tnsUseNoTexture();
     tnsColor4dv(laThemeColor(bt,ui->State));
-    tnsVertex2d(ui->L, ui->U);
-    tnsVertex2d(ui->R, ui->U);
-    tnsVertex2d(ui->R, ui->B);
-    tnsVertex2d(ui->L, ui->B);
+    tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+    tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
     tnsPackAs(GL_TRIANGLE_FAN);
 
     CrossDraw = laGetActiveInstanceStrict(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance) ? 1 : 0;
@@ -1216,24 +1217,30 @@ void la_NodeSocketDraw(laUiItem *ui, int h){
     char* label=0; char* icon;
     laProp* p=ui->PP.LastPs->p; laPropContainer* pc=la_EnsureSubTarget(p,0);
     real* ColorBkg=0,*ColorSocket;
-    if(pc==LA_PC_SOCKET_IN)   { laNodeInSocket*s=ui->PP.EndInstance; ColorSocket=laThemeColor(bt,LA_BT_TEXT);}
-    elif(pc==LA_PC_SOCKET_OUT){ laNodeOutSocket*s=ui->PP.EndInstance; ColorSocket=laThemeColor(bt,LA_BT_TEXT_ACTIVE); ColorBkg=laThemeColor(bt, LA_BT_ACTIVE); }
+    if(pc==LA_PC_SOCKET_IN)   { laNodeInSocket*s=ui->PP.EndInstance; ColorSocket=laThemeColor(bt,LA_BT_TEXT); ColorBkg=laThemeColor(bt, LA_BT_NORMAL); label=s->Label?s->Label->Ptr:""; }
+    elif(pc==LA_PC_SOCKET_OUT){ laNodeOutSocket*s=ui->PP.EndInstance; ColorSocket=laThemeColor(bt,LA_BT_TEXT_ACTIVE); ColorBkg=laThemeColor(bt, LA_BT_ACTIVE); label=s->Label?s->Label->Ptr:""; }
 
     int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
 
-    if(ColorBkg){
-        tnsUseNoTexture();
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsColor4dv(ColorBkg);
-        tnsPackAs(GL_TRIANGLE_FAN);
-    }
+    tnsUseNoTexture();
+    tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+    tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
+    tnsColor4dv(ColorBkg);
+    tnsPackAs(GL_TRIANGLE_FAN);
 
-    tnsDrawStringAuto("⭗", IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, ui->L, ui->R, ui->U, LA_TEXT_ALIGN_CENTER);
+    int tl,tr,tu,sl,sr,su;
+    if(ui->Flags&LA_UI_SOCKET_LABEL_N){ tl=ui->L; tu=ui->U; tr=ui->R; sl=ui->L; sr=ui->R; su=ui->U+LA_RH; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_S){ tl=ui->L; tu=ui->U+LA_RH; tr=ui->R; sl=ui->L; sr=ui->R; su=ui->U; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_W){ tl=ui->L; tu=ui->U; tr=tl+LA_2RH; sl=ui->L+LA_2RH; sr=ui->R; su=ui->U; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_E){ tu=ui->U; tr=ui->R; tl=tr-LA_2RH; sl=ui->L; sr=tl; su=ui->U; }
+    else{ sl=ui->L; su=ui->U; sr=ui->R; label=0; }
+
+    tnsDrawStringAuto("⭗", IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, sl, sr, su, LA_TEXT_ALIGN_CENTER);
+    if(label) tnsDrawStringAuto(label, IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, tl, tr, tu, LA_TEXT_ALIGN_CENTER|LA_TEXT_MONO);
 }
 void la_HeightAdjusterDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
-    tnsDrawStringAuto("◸", laThemeColor(bt,LA_BT_BORDER), ui->L, ui->R, ui->U, LA_TEXT_ALIGN_CENTER);
+    tnsDrawStringAuto("☰", laThemeColor(bt,LA_BT_TEXT), ui->L-1000, ui->R+1000, ui->U, LA_TEXT_ALIGN_CENTER);
 }
 void la_RawPropDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -1518,7 +1525,7 @@ void la_RegisterUiTypesBasic(){
     _LA_UI_SYMBOL = la_RegisterUiType("LA_symbol_default", 0, 0, &_LA_THEME_BUTTON, la_SymbolDraw, la_SymbolGetHeight, 0, 0);
 
     LA_WIDGET_NODE_SOCKET->Type=
-    _LA_UI_NODE_SOCKET = la_RegisterUiType("LA_node_socket_default", 0, "LA_node_socket", &_LA_THEME_SOCKET, la_NodeSocketDraw, 0, la_GeneralUiInit, la_GeneralUiDestroy);
+    _LA_UI_NODE_SOCKET = la_RegisterUiType("LA_node_socket_default", 0, "LA_node_socket", &_LA_THEME_SOCKET, la_NodeSocketDraw, la_SocketGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
     _LA_UI_NODE_SOCKET->GetMinWidth=la_SocketGetMinWidth;
     
     LA_WIDGET_HEIGHT_ADJUSTER->Type=

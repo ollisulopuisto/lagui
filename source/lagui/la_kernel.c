@@ -355,7 +355,6 @@ int laGetReady(){
     //display:
     MAIN.FloatingAlpha = 0.7;
     MAIN.SolidShadowLength = 20;
-    MAIN.TrackShadowLength = 30;
     MAIN.WireColorSlices = 16;
     MAIN.WireThickness = 5;
     MAIN.WireSaggyness = 5;
@@ -370,7 +369,6 @@ int laGetReady(){
     laAddResourceFolder(".");
     laAddResourceFolder("/home/yiming/Documents/sync/Projects/2022/nul5/build");
 
-
     //tns_RegisterResourcesForSoftwareRender();
     la_RegisterGeneralProps();
     la_RegisterInternalTemplates();
@@ -379,7 +377,6 @@ int laGetReady(){
     la_RegisterMainUiTypes();
     la_RegisterModellingOperators();
     la_RegisterInternalProps();
-    //laRegisterInternalNodes();
     la_RegisterWindowKeys();
 
     laFinalizeUiTemplates();
@@ -399,6 +396,8 @@ int laGetReady(){
     la_MakeDummyManagedUDF();
 
     la_RegenerateWireColors();
+
+    laSaveProp("la.input_mapping_pages");
 
     logPrint("Initialization Completed\n");
 }
@@ -442,6 +441,22 @@ void laShutoff(){
 
     glXDestroyContext(MAIN.dpy,MAIN.glc);
 }
+
+void laSaveUserPreferences(){
+    char path[1024]; sprintf(path,"%s%s",MAIN.WorkingDirectory->Ptr,"preferences.udf");
+    laUDF* udf=laPrepareUDF(path);
+    laWriteProp(udf,"la.user_preferences");
+    laPackUDF(udf,0);
+}
+void laEnsureUserPreferences(){
+    char path[1024]; sprintf(path,"%s%s",MAIN.WorkingDirectory->Ptr,"preferences.udf");
+    laUDFRegistry* r=laFindUDFRegistry(path);
+    if(!r){ laSaveUserPreferences(); return; }
+    laUDF* udf=laOpenUDF(r->Path->Ptr,1,0,0); if(!udf){ logPrint("Can't read preferences. Using default settings."); return; }
+    laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE,0);
+    laCloseUDF(udf);
+}
+
 
 //MSG====================================================
 
@@ -4051,10 +4066,16 @@ int la_CalculateRowExpand(laRowInfo* ri, laUiItem* ui_end, int WaitAnimation){
 }
 void la_RecordSocketRuntimePosition(laUiItem* ui){
     laProp* p=ui->PP.LastPs->p; laPropContainer* pc=la_EnsureSubTarget(p,0);
+    int sl,sr,su,sb;
+    if(ui->Flags&LA_UI_SOCKET_LABEL_N){ sl=ui->L; sr=ui->R; su=ui->U+LA_RH; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_S){ sl=ui->L; sr=ui->R; su=ui->U; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_W){ sl=ui->L+LA_2RH; sr=ui->R; su=ui->U; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_E){ sl=ui->L; sr=ui->R-LA_2RH; su=ui->U; }
+    else{ sl=ui->L; su=ui->U; sr=ui->R; } sb=su+LA_RH; 
     if(pc==LA_PC_SOCKET_OUT){
-        laNodeOutSocket* s=ui->PP.EndInstance; s->RuntimeX=(ui->TL+ui->TR)/2; s->RuntimeY=(ui->TU+ui->TB)/2;
+        laNodeOutSocket* s=ui->PP.EndInstance; s->RuntimeX=(sl+sr)/2; s->RuntimeY=(su+sb)/2;
     }else{
-        laNodeInSocket* s=ui->PP.EndInstance;  s->RuntimeX=(ui->TL+ui->TR)/2; s->RuntimeY=(ui->TU+ui->TB)/2;
+        laNodeInSocket* s=ui->PP.EndInstance;  s->RuntimeX=(sl+sr)/2; s->RuntimeY=(su+sb)/2;
     }
 }
 int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast, laPanel *ParentPanel){
