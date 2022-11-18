@@ -514,7 +514,8 @@ void la_3DViewInit(laUiItem *ui){
     e->ParentUi = ui;
 
     tnsVector3d pos={-15, -20, 7};
-    e->ViewingCamera = tnsCreateCamera(0, "VIEWING_CAMERA", rad(50), LA_COLOR3(pos), rad(70), 0, rad(-40), 25);
+    tnsCamera* c= tnsCreateCamera(0, "VIEWING_CAMERA", rad(50), LA_COLOR3(pos), rad(70), 0, rad(-40), 25);
+    memAssignRef(e,&e->ViewingCamera,c);
     tnsVector3d target={0,0,0}; tnsVector3d up={0,0,1};
     tnsLookAt(e->ViewingCamera, target, up);
     e->ViewingCamera->FocusDistance=tnsDist3dv(pos,target);
@@ -537,7 +538,7 @@ void la_3DViewDestroy(laUiItem *ui){
     tnsDelete2DOffscreen(e->OffScr);
     tnsDelete2DOffscreen(e->OffScrShadow);
     
-    tnsDestroyObject(e->ViewingCamera);
+    //XXX: cause breaks tnsDestroyObject(e->ViewingCamera);
 
     memFree(e);
 }

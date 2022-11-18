@@ -936,8 +936,8 @@ laListHandle* hsh16MDoHashLongPtr(laHash16M* hash, long long buckle) {
 	return &hash->Entries[(buckle>>6)&0x00FFFFFF];
 }
 laListHandle* hsh16MDoHashNUID(laHash16M* hash, char * NUID) {
-	u64bit Hash;
-	sscanf(NUID, "%ld", &Hash);
+	u64bit Hash=0;
+    for(char* c=NUID;*c;c++){ Hash=Hash*3+(*c); }
 	return hsh65536DoHashLongPtr(hash, (long)Hash);
 }
 
@@ -1190,8 +1190,8 @@ void memAssignRef(void* This, void** ptr, void* instance){
         laUseDataBlock(instance, 0, 0, ptr, la_ReferencedBlockDeleted, 0)->Additional=This;
         laUseDataBlock(This, 0, 0, instance, la_ReferrerDeleted, 0);
     }else{
-        laStopUsingDataBlock(instance, 0, This);
-        laStopUsingDataBlock(This, 0, instance);
+        laStopUsingDataBlock((*ptr), 0, This);
+        laStopUsingDataBlock(This, 0, (*ptr));
     }
     (*ptr)=instance;
 }

@@ -624,8 +624,8 @@ laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name
 
     return pc;
 }
-void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate){
-    pc->BeforeFree=BeforeFree; pc->UndoTouched=Touched; pc->UDFPropagate=UDFPropagate;
+void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi){
+    pc->BeforeFree=BeforeFree; pc->UndoTouched=Touched; pc->UDFPropagate=UDFPropagate; pc->MenuUiDefine=MenuUi;
     if(!pc->OtherAlloc && UDFPropagate){
         laAddOperatorProperty(pc,"__udf_propagate","Propagate","Propagate UDF to all child nodes", "LA_udf_propagate", 0,0);
     }
@@ -1045,7 +1045,8 @@ laUiDefineFunc* laGetPropertyUiDefine(laPropPack* pp, void* instance){
 }
 
 laPropContainer* la_EnsureSubTarget(laSubProp* sp, void* optional_instance){
-    if(optional_instance&&sp->GetType) return sp->GetType(optional_instance);
+    if(sp->Base.PropertyType!=LA_PROP_SUB){return sp->Base.SubProp;}
+    if(optional_instance && sp->GetType) return sp->GetType(optional_instance);
     if(sp->Base.SubProp){ return sp->Base.SubProp; }
     if(sp->TargetID)sp->Base.SubProp=la_ContainerLookup(sp->TargetID); return sp->Base.SubProp;
 }
@@ -3118,7 +3119,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                     if (udf){
                         RealSize = RealSize ? RealSize : p->SubProp->NodeSize;
                         if (!Parent && !IsExceptionNode){
-                            if (p->UDFIsSingle && p->UDFNoCreate){ Instance = pp->EndInstance; }
+                            if (p->UDFIsSingle && pp->EndInstance){ Instance = pp->EndInstance; }
                             else{
                                 // if overwrite, find the instance here for hyper2, if not hyper 2 then notice can't overwrite.
                                 if (pc->Hyper == 2){
@@ -3725,6 +3726,7 @@ void la_FreeDBProp(laDBProp* dbp){
     }elif(dbp->p->PropertyType==LA_PROP_RAW){
         free(dbp->Data);
     }else{
+        //printf("-data- %x\n",dbp->Data);
         memFree(dbp->Data);
     }
     memFree(dbp);
@@ -3736,21 +3738,23 @@ void la_FreeDBInst(laDBInst* dbi, int no_freeinst){
     if(dbi->OriginalInstance) la_FreeInstance(dbi->OriginalInstance, dbi->pc, no_freeinst);
     memFree(dbi);
 }
-void la_FreeDiffCommand(laDiffCommand* dc, laDiff* d){
+void la_FreeDiffCommand(laDiffCommand* dc, laDiff* d, int FromLeft){
     printf("freedc %s\n",dc->p->Identifier);
     if(dc->p->PropertyType==LA_PROP_SUB && (((laSubProp*)dc->p)->ListHandleOffset||dc->p->UDFNoCreate||dc->p->UDFIsSingle) && (!dc->p->UDFIsRefer)){
         laDiffCommandInst* dci; laDiffCommandSub* dcs=dc;
-        while(dci=lstPopItem(&dcs->AddedInst)){ la_FreeDBInst(dci->DBInst,(dc->p->UDFNoCreate||(!dc->p->OffsetIsPointer))); memFree(dci); }
+        while(dci=lstPopItem(&dcs->AddedInst)){ if(!FromLeft) la_FreeDBInst(dci->DBInst,(dc->p->UDFNoCreate||(!dc->p->OffsetIsPointer))); memFree(dci); }
         while(dci=lstPopItem(&dcs->MovedInst)){ memFree(dci); }
-        while(dci=lstPopItem(&dcs->RemovedInst)){ dci->DBInst->DeletedDiff = 0; memFree(dci); }
+        while(dci=lstPopItem(&dcs->RemovedInst)){ if(FromLeft) la_FreeDBInst(dci->DBInst,(dc->p->UDFNoCreate||(!dc->p->OffsetIsPointer))); memFree(dci); }
     }elif(dc->p->PropertyType==LA_PROP_STRING && ((laStringProp*)dc->p)->IsSafeString){
         strSafeSet(&dc->Data,0);
+    }elif(dc->p->PropertyType==LA_PROP_RAW){
+        free(dc->Data);
     }
     memFree(dc);
 }
-void la_FreeDifference(laDiff* d){
+void la_FreeDifference(laDiff* d, int FromLeft){
     laDiffCommand* dc; laDiffExtraTouched* det;
-    while(dc=lstPopItem(&d->Commands)){ la_FreeDiffCommand(dc,d); }
+    while(dc=lstPopItem(&d->Commands)){ la_FreeDiffCommand(dc,d,FromLeft); }
     while(det=lstPopItem(&d->ExtraTouched)){ memFree(det); }
     if(d->Description&&d->Description->Ptr){printf("%s\n",d->Description->Ptr);}
     strSafeDestroy(&d->Description);
@@ -3761,18 +3765,30 @@ void la_FreeNewerDifferences(){
     for(laDiff* d=MAIN.Differences.pLast;d;d=PrevD){
         PrevD=d->Item.pPrev;
         lstRemoveItem(&MAIN.Differences,d);
-        la_FreeDifference(d);
+        la_FreeDifference(d,0);
         if(MAIN.HeadDifference==d){ MAIN.HeadDifference=PrevD; laPushDifferenceOnly(0,0); break; }
     }
 }
+void la_FreeOlderDifferences(int KeepHowMany){
+    laDiff* endd; int count=0;
+    for(endd=MAIN.HeadDifference;endd;endd=endd->Item.pPrev){
+        if(count>=KeepHowMany) break; count++; 
+    }
+    if(!endd) return; laDiff* d,*NextD;
+    while(d=lstPopItem(&MAIN.Differences)){
+        NextD=MAIN.Differences.pFirst;
+        la_FreeDifference(d,1);
+        if(MAIN.HeadDifference==d){ MAIN.HeadDifference=NextD; laPushDifferenceOnly(0,0); break; }
+        if(d==endd){ break; }
+    }
+}
 void la_FreeAllDifferences(){
-    MAIN.HeadDifference=MAIN.Differences.pFirst;
     la_FreeNewerDifferences();
+    la_FreeOlderDifferences(1); //XXX 0 seems to have problems
 }
 void la_NoLongerRecordUndo(){
     la_FreeAllDifferences();
-    // XXX we need to have la_FreeOlderDifferences() before this that way the DBInst tree is consistent and then we won't have double free.
-    //laDBProp*dbp; while(dbp=lstPopItem(&MAIN.RootDBInst.Props)){ la_FreeDBProp(dbp); }
+    laDBProp*dbp; while(dbp=lstPopItem(&MAIN.RootDBInst.Props)){ la_FreeDBProp(dbp); }
     laDBRecordedProp* p; while(p=lstPopItem(&MAIN.DBRecordedProps)){ strSafeDestroy(&p->OriginalPath); memFree(p); }
     hshFree(&MAIN.DBInstLink);
 }
@@ -3786,7 +3802,7 @@ void la_RelinkDBInst(laDBInst* dbi, void* New_OriginalInstance){
 }
 laDBInst* laAddDBInst(laDBProp* parent, void* inst, laPropContainer* pc, laDiff* Begin){
     laDBInst* dbi=memAcquire(sizeof(laDBInst)); if(!Begin) Begin=MAIN.HeadDifference;
-    dbi->pc=pc; dbi->CreatedDiff = Begin;
+    dbi->pc=pc;
     if(parent){ lstAppendItem(&((laDBSubProp*)parent)->Instances, dbi); }
     la_RelinkDBInst(dbi, inst);
     return dbi;
@@ -4103,7 +4119,7 @@ void la_RestoreRawDBProp(laDBRawProp* dbp, laDiffCommandRaw* dc){
 }
 
 void la_AddUndoPostNode(laDBInst* dbi){
-    if(!dbi->pc->UndoTouched) return;
+    if((!dbi->pc) || (!dbi->pc->UndoTouched)) return;
     for(laDiffPost* dp=MAIN.DiffTouched.pLast;dp;dp=dp->Item.pPrev){ if(dp->instance==dbi->OriginalInstance&&dp->Touched==dbi->pc->UndoTouched) return; }
     laDiffPost* dp=lstAppendPointerSized(&MAIN.DiffTouched, dbi->OriginalInstance, sizeof(laDiffPost));
     dp->Touched=dbi->pc->UndoTouched;

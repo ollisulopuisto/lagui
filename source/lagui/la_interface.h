@@ -221,6 +221,13 @@ STRUCTURE(laNodeInSocket){
 NEED_STRUCTURE(laBaseNodeType);
 NEED_STRUCTURE(laRackPage);
 
+STRUCTURE(laRackPageCollection){
+    laRackPage* CurrentPage;
+    laListHandle Pages;
+    laListHandle Eval;
+    int NeedEval,NeedRebuild;
+};
+
 typedef laBaseNodeType* (*laGetBaseNodeTypeF)(char* str);
 
 STRUCTURE(LA){
@@ -396,15 +403,8 @@ STRUCTURE(LA){
 
     laListHandle MediaFiles;
 
-    laRackPage* CurrentInputMappingPage;
-    laListHandle InputMappingPages;
-    laListHandle InputMappingEval;
-    int MappingNeedEval,MappingNeedRebuild;
-
-    laRackPage* CurrentDriverPage;
-    laListHandle DriverPages;
-    laListHandle DriverEval;
-    int DriverNeedEval,DriverNeedRebuild;
+    laRackPageCollection* InputMapping;
+    laRackPageCollection* Drivers;
 
     laBaseNodeType** NodeTypes; int NodeTypeNext, NodeTypeMax;
     laUiDefineFunc ExtraAddInputNodes;
@@ -1293,6 +1293,7 @@ STRUCTURE(laNodeRack){
     laListItem Item;
     laSafeString* Name;
     laListHandle Nodes;
+    laRackPage* ParentPage;
     int RackType;
 };
 NEED_STRUCTURE(laInputControllerNode);
@@ -1392,6 +1393,7 @@ void laui_IntPropInfo(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, 
 void laui_FloatPropInfo(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColumn *ExtraColumns, int context);
 
 void laui_DefaultPropDetails(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context);
+void laui_DefaultNodeOperationsPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context);
 void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context);
 void laui_StringPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context);
 void laui_IdentifierOnly(laUiList *uil, laPropPack *This, laPropPack *OP_UNUSED, laColumn *Extra, int context);
@@ -1563,7 +1565,7 @@ void laEnsurePanelInBound(laPanel *p,laUiList* uil);
 int laEnclosePanelContent(laPanel *p, laUiList *uil);
 laPanel *laEnableIdlePanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laPropPack *This,
                                int L, int R, int B, int MaxGH, int MaxW, laEvent *e);
-laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laPropPack *This,
+laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laUiDefineFunc FallBackUiDefine, laPropPack *This,
                                int L, int R, int B, int MaxGH, int MaxW, laEvent *e);
 laPanel *laEnableEmptyPropertyPanel(laPanel *Attachment, laOperator *a, int L, int R, int U, int MaxGH, laEvent *e);
 laPanel *laEnableMenuPanel(laPanel *Attachment, laOperator *a, laUiList *MenuRefer, laPropPack *This,

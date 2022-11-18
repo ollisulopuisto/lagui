@@ -337,6 +337,9 @@ int laGetReady(){
 
     arrEnsureLength(&MAIN.NodeTypes,0,&MAIN.NodeTypeMax,sizeof(laBaseNode*));
 
+    MAIN.InputMapping=memAcquire(sizeof(laRackPageCollection));
+    MAIN.Drivers=memAcquire(sizeof(laRackPageCollection));
+
     //XDestroyWindow(MAIN.dpy, win);
 
     MAIN.ColorAccessCorrectGamma = 1;
@@ -397,7 +400,7 @@ int laGetReady(){
 
     la_RegenerateWireColors();
 
-    laSaveProp("la.input_mapping_pages");
+    laSaveProp("la.input_mapping");
 
     logPrint("Initialization Completed\n");
 }
@@ -406,7 +409,7 @@ void laShutoff(){
     strSafeDestroy(&MAIN.WorkingDirectory);
     strSafeDestroy(&MAIN.example_string);
 
-    //la_NoLongerRecordUndo(); XXX: it's not reliable yet, we need to only remove steps that are consistent with current data structure
+    la_NoLongerRecordUndo(); //XXX: it's not reliable yet, we need to only remove steps that are consistent with current data structure
     // (Must undo/redo to desired position or delete from back/front without moving target head. This can be done but this is of lower priority. )
 
     laWindow* wi; while(wi=lstPopItem(&MAIN.Windows)){ la_DestroyWindow(wi); }
@@ -453,6 +456,7 @@ void laEnsureUserPreferences(){
     laUDFRegistry* r=laFindUDFRegistry(path);
     if(!r){ laSaveUserPreferences(); return; }
     laUDF* udf=laOpenUDF(r->Path->Ptr,1,0,0); if(!udf){ logPrint("Can't read preferences. Using default settings."); return; }
+    laClearUDFRegistries(); while(MAIN.ResourceFolders.pFirst){ laRemoveResourceFolder(MAIN.ResourceFolders.pFirst); }
     laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE,0);
     laCloseUDF(udf);
 }
@@ -2267,10 +2271,10 @@ laPanel *laEnableIdlePanel(laPanel *Attachment, laOperator *a, laPropPack *Opera
 
     return p;
 }
-laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laPropPack *This,
+laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laUiDefineFunc FallBackUiDefine, laPropPack *This,
                                int L, int R, int B, int MaxGH, int MaxW, laEvent *e){
     laOperator *ai = a;
-    laPanel *p;
+    laPanel *p; laPropContainer* sub;
     int GX, GY, GW, t = 0;
     int b;
     laUiDefineFunc def = ReplaceUiDefine;
@@ -2278,15 +2282,11 @@ laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *O
 
     if (!def){
         if (This && This->LastPs->p->UiDefine) def = This->LastPs->p->UiDefine;
-        if (!def && This->LastPs->p->SubProp && This->LastPs->p->SubProp->UiDefine) def=This->LastPs->p->SubProp->UiDefine;
-        else def = laui_DefaultPropUiDefine;
+        if ((!def) && (sub=la_EnsureSubTarget(This->LastPs->p,This->EndInstance)) && sub->MenuUiDefine) def=sub->MenuUiDefine;
+        else def = FallBackUiDefine?FallBackUiDefine:laui_DefaultPropUiDefine;
     }
 
-    //laLocalToWindow(0,Attachment, &L, &t);
-    //laLocalToWindow(0,Attachment, &R, &B);
-
-    GX = L;
-    GY = B;
+    GX = L; GY = B;
     GW = (R - L) > MaxW ? MaxW : (R - L);
 
     p = laDesignPropPanel("TMP", GX, GY, GW, MaxGH, def, This, OperatorProps);
@@ -3847,7 +3847,7 @@ void la_DestroyUiList(laUiList *uil, int NoFree, int RemoveUsers, int OnlyRemove
     if (!NoFree) memFree(uil);
 }
 void la_DestroyTabPage(laUiItem *ui, laUiList *Tab, int RemoveUsers){
-    lstRemoveItem(&ui->Subs, Tab);
+    if(ui) lstRemoveItem(&ui->Subs, Tab);
     la_DestroyUiList(Tab, 1, RemoveUsers, 0);
 }
 void la_CreateUiAfter(laUiList *uil, laUiItem *after, laUiDefineFunc Define, laPropPack *Base, laPropPack *This, laColumn **ExtraColums){
@@ -4067,19 +4067,22 @@ int la_CalculateRowExpand(laRowInfo* ri, laUiItem* ui_end, int WaitAnimation){
 void la_RecordSocketRuntimePosition(laUiItem* ui){
     laProp* p=ui->PP.LastPs->p; laPropContainer* pc=la_EnsureSubTarget(p,0);
     int sl,sr,su,sb;
-    if(ui->Flags&LA_UI_SOCKET_LABEL_N){ sl=ui->L; sr=ui->R; su=ui->U+LA_RH; }
-    elif(ui->Flags&LA_UI_SOCKET_LABEL_S){ sl=ui->L; sr=ui->R; su=ui->U; }
-    elif(ui->Flags&LA_UI_SOCKET_LABEL_W){ sl=ui->L+LA_2RH; sr=ui->R; su=ui->U; }
-    elif(ui->Flags&LA_UI_SOCKET_LABEL_E){ sl=ui->L; sr=ui->R-LA_2RH; su=ui->U; }
-    else{ sl=ui->L; su=ui->U; sr=ui->R; } sb=su+LA_RH; 
+    if(ui->Flags&LA_UI_SOCKET_LABEL_N){ sl=ui->TL; sr=ui->TR; su=ui->TU+LA_RH; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_S){ sl=ui->TL; sr=ui->TR; su=ui->TU; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_W){ sl=ui->TL+LA_2RH; sr=ui->TR; su=ui->TU; }
+    elif(ui->Flags&LA_UI_SOCKET_LABEL_E){ sl=ui->TL; sr=ui->TR-LA_2RH; su=ui->TU; }
+    else{ sl=ui->TL; su=ui->TU; sr=ui->TR; } sb=su+LA_RH; 
     if(pc==LA_PC_SOCKET_OUT){
         laNodeOutSocket* s=ui->PP.EndInstance; s->RuntimeX=(sl+sr)/2; s->RuntimeY=(su+sb)/2;
     }else{
         laNodeInSocket* s=ui->PP.EndInstance;  s->RuntimeX=(sl+sr)/2; s->RuntimeY=(su+sb)/2;
     }
 }
+laUiList* la_GiveExistingPage(laListHandle* from, void* instance){
+    for(laUiList* uil=from->pFirst;uil;uil=uil->Item.pNext){ if(uil->Instance == instance){ lstRemoveItem(from,uil); return uil; } }
+}
 int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast, laPanel *ParentPanel){
-    laUiItem *ui;
+    laUiItem *ui; laListHandle TempPages={0}; laUiList* FoundUil;
     laBoxedTheme *bt;
     int Lowest = 0;
     int HyperValue = 0;
@@ -4286,53 +4289,32 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                         ER = tnsInterpolate(ui->TL, ui->TR, (Col + 1) * ElementWidth);
                     }
 
-                    if (!iuil){
-                        la_AddInstancePage(ui, TInstance, 0);
-                        la_CalcUiTopInfluence(&uil->Columns, ui);
-                        if (Template) laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
-                        SubB = la_UpdateUiListRecursive(ui->Page, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) + bt->TM;
-                        ElementB = RowPriority ? (SubB > ElementB ? SubB : ElementB) : SubB;
-
-                        iuil = ui->Page->Item.pNext;
-                    }
-
                     while (iuil && iuil->Instance != TInstance){
-                        while (iuil && iuil->Instance != TInstance){
-                            puil = iuil->Item.pNext;
-                            la_DestroyTabPage(ui, iuil, 0);
-                            iuil = puil;
+                        if(FoundUil=la_GiveExistingPage(&TempPages, TInstance)){
+                            lstInsertItemBefore(&ui->Subs, FoundUil, iuil); puil = FoundUil;
+                        }else{
+                            puil = iuil->Item.pNext; lstRemoveItem(&ui->Subs, iuil); lstAppendItem(&TempPages, iuil);
                         }
-                        if (!iuil){
+                        iuil = puil;
+                    }
+                    if(!iuil){
+                        if(FoundUil=la_GiveExistingPage(&TempPages, TInstance)){ lstAppendItem(&ui->Subs, FoundUil); iuil = FoundUil; }
+                    }
+                    if (!iuil){
                             la_AddInstancePage(ui, TInstance, 0);
                             la_CalcUiTopInfluence(&uil->Columns, ui);
                             if (Template) laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
                             SubB = la_UpdateUiListRecursive(ui->Page, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) + bt->TM;
                             ElementB = RowPriority ? (SubB > ElementB ? SubB : ElementB) : SubB;
-
                             iuil = ui->Page->Item.pNext;
-                            break;
-                        }
-                    }
-
-                    if (iuil && iuil->Instance == TInstance){
+                    }else{
                         la_CalcUiTopInfluence(&uil->Columns, ui);
                         SubB = la_UpdateUiListRecursive(iuil, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) + bt->TM;
                         ElementB = RowPriority ? (SubB > ElementB ? SubB : ElementB) : SubB;
-
                         la_CalcUiItemInfluence(&uil->Columns, ui);
                         iuil = iuil->Item.pNext;
-                        //TInstance = laGetNextInstance(ui->PP.LastPs->p, TInstance, &pi);
-                        //ui->PP.EndInstance = TInstance;
-                        if (!TInstance){
-                            while (iuil){
-                                puil = iuil->Item.pNext;
-                                la_DestroyTabPage(ui, iuil, 0);
-                                iuil = puil;
-                            }
-                            break;
-                        }
-                        //continue;
                     }
+
                     TInstance = laGetNextInstance(ui->PP.LastPs->p, TInstance, &pi);
                     Template = ui->Template?ui->Template:laGetPropertyUiDefine(&ui->PP, TInstance);
                     ui->PP.EndInstance = TInstance;
@@ -4361,11 +4343,8 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     ui->TB = ElementB;
                     MaxB = MaxB < ElementB ? ElementB : MaxB;
                 }
-                while (iuil){
-                    puil = iuil->Item.pNext;
-                    la_DestroyTabPage(ui, iuil, 0);
-                    iuil = puil;
-                }
+                while (iuil){ puil = iuil->Item.pNext; la_DestroyTabPage(ui, iuil, 0); iuil = puil; }
+                while (iuil=lstPopItem(&TempPages)){ la_DestroyTabPage(0, iuil, 0); }
                 ui->PP.EndInstance = laGetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, &pi);
                 ui->TB = MaxB;
                 if(Spread){ ui->TR=ER-Spread*LA_RH; if(ui->TR>MaxR) MaxR=ui->TR; }
@@ -6426,10 +6405,10 @@ void laMainLoop(){
 
         la_UpdateControllerStatus();
 
-        if(MAIN.MappingNeedRebuild){ la_RebuildInputMapping(); }
-        if(MAIN.MappingNeedEval){ la_RunInputMapping(); }
-        if(MAIN.DriverNeedRebuild){ la_RebuildDriverEval(); }
-        if(MAIN.DriverNeedEval){ la_RunDrivers(); }
+        if(MAIN.InputMapping->NeedRebuild){ la_RebuildInputMapping(); }
+        if(MAIN.InputMapping->NeedEval){ la_RunInputMapping(); }
+        if(MAIN.Drivers->NeedRebuild){ la_RebuildDriverEval(); }
+        if(MAIN.Drivers->NeedEval){ la_RunDrivers(); }
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){
             NextW = w->Item.pNext;

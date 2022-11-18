@@ -77,24 +77,26 @@ void laui_DefaultPropDetails(laUiList *uil, laPropPack *This, laPropPack *Extra,
     strSafeDestroy(&s);
 }
 
+void laui_DefaultNodeOperationsPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
+    laColumn *c = laFirstColumn(uil); laColumn* cl,*cr; laSplitColumn(uil,c,0.5); cl=laLeftColumn(c,0);cr=laRightColumn(c,0);
+    laShowItemFull(uil, c, This, "base.name",LA_WIDGET_STRING_PLAIN,0,0,0);
+    laShowItemFull(uil, cl, This, "base.move",0,"direction=left;text=Move Left;icon=🡰;",0,0);
+    laShowItemFull(uil, cr, This, "base.move",0,"text=Move Right;icon=🡲;",0,0);
+    laShowItemFull(uil, c, This, "base.delete",0,0,0,0);
+}
 void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
     laColumn *c;
     laProp *p, *gp;
 
     if (OperatorProps && OperatorProps->LastPs){
-        c = laFirstColumn(uil);
-
-        gp = OperatorProps->LastPs->p;
+        c = laFirstColumn(uil); gp = OperatorProps->LastPs->p;
         for (p = gp->SubProp->Props.pFirst; p; p = p->Item.pNext){
             laShowItem(uil, c, OperatorProps, p->Identifier);
         }
     }
-
     if (!This || !This->LastPs) return;
 
-    c = laFirstColumn(uil);
-
-    gp = This->LastPs->p;
+    c = laFirstColumn(uil); gp = This->LastPs->p;
     for (p = gp->SubProp->Props.pFirst; p; p = p->Item.pNext){
         //la_ShowGeneralPropItem(uil, c, This, gp, p, 0, 0, 0);
         laShowItem(uil, c, This, p->Identifier);
@@ -865,7 +867,7 @@ void laui_FileBrowserFileItem(laUiList *uil, laPropPack *This, laPropPack *OP_UN
     laUiItem *ui;
 
     laSplitColumn(0, c, 0.1);
-    cll = laLeftColumn(c, 30);
+    cll = laLeftColumn(c, 1);
     clr = laRightColumn(c, 0);
     laSplitColumn(0, clr, 0.7);
     clrl = laLeftColumn(clr, 0);
@@ -909,7 +911,7 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
     laUiItem *b;
 
     laSplitColumn(uil, col, 0.25);
-    cl = laLeftColumn(col, 250);
+    cl = laLeftColumn(col, 10);
     cr = laRightColumn(col, 0);
 
     laShowItem(uil, cr, Operator, "path");
@@ -1116,6 +1118,35 @@ void laui_ResourceFolderItem(laUiList *uil, laPropPack *Base, laPropPack *Operat
 
 void laui_LogItem(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){
     laShowItem(uil, ExtraColumns, Base, "content")->Flags|=LA_TEXT_LINE_WRAP|LA_TEXT_USE_NEWLINE|LA_TEXT_MONO;
+}
+
+void laui_NodeRack(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laNodeRack* r=This->EndInstance;
+    laColumn* c=laFirstColumn(uil),*cl, *cr;
+    laShowLabel(uil,c,"\n",0,0);
+    laUiItem* b=laBeginRow(uil,c,0,0);
+    laShowItemFull(uil,c,This,"move",0,"icon=🡰;direction=left;",0,0)->Flags|=LA_UI_FLAGS_ICON;
+    laUiItem* u=laShowItem(uil,c,This,"name"); u->Flags|=LA_UI_FLAGS_NO_DECAL|LA_TEXT_ALIGN_CENTER; u->Expand=1;
+    laShowItemFull(uil,c,This,"move",0,"icon=🡲;direction=right;",0,0)->Flags|=LA_UI_FLAGS_ICON;
+    laEndRow(uil,b);
+    laShowLabel(uil,c,"\n",0,0);
+    laShowItem(uil,c,This,"nodes")->Flags|=LA_UI_FLAGS_NO_DECAL;
+    laShowLabel(uil,c,"\n",0,0);
+    b=laBeginRow(uil,c,0,0);
+    if(r->RackType==LA_RACK_TYPE_INPUT){ laShowItem(uil,c,This,"add_node_input")->Expand=1; }
+    else{ laShowItem(uil,c,This,"add_node_driver")->Expand=1; }
+    laShowItem(uil,c,This,"delete")->Flags|=LA_UI_FLAGS_ICON;
+    laShowItem(uil,c,This,"insert_rack");
+    laEndRow(uil,b);
+    laShowLabel(uil,c,"\n\n\n",0,0);
+}
+void laui_RackPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil);
+    laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
+        laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; gu->HeightCoeff=-3; g->State=LA_UI_ACTIVE;
+        laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
+    }
+    laShowItemFull(uil,c,This,"add_rack",0,context?"type=DRIVER;":0,0,0);
 }
 
 
@@ -1416,56 +1447,34 @@ void laui_GameController(laUiList *uil, laPropPack *This, laPropPack *Extra, laC
 void lauidetached_GameController(laPanel* p){
     la_MakeDetachedProp(p, "la.controllers", "controllers");
 }
-void laui_NodeRack(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laNodeRack* r=This->EndInstance;
-    laColumn* c=laFirstColumn(uil),*cl, *cr;
-    laShowItem(uil,c,This,"name")->Flags|=LA_UI_FLAGS_NO_DECAL|LA_TEXT_ALIGN_CENTER;
-    laShowItem(uil,c,This,"nodes")->Flags|=LA_UI_FLAGS_NO_DECAL;
-    laShowLabel(uil,c,"\n\n\n",0,0);
-    if(r->RackType==LA_RACK_TYPE_INPUT){
-        laShowItem(uil,c,This,"add_node_input");
-    }else{
-        laShowItem(uil,c,This,"add_node_driver");
-    }
-    laShowLabel(uil,c,"\n\n\n",0,0);
-}
-void laui_RackPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn* c=laFirstColumn(uil);
-    laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
-        laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; gu->HeightCoeff=-3; g->State=LA_UI_ACTIVE;
-        laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
-    }
-    laShowItemFull(uil,c,This,"add_rack",0,context?"type=DRIVER;":0,0,0);
-}
 void laui_InputMapper(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil),*cl, *cr;
     laSplitColumn(uil,c,0.6); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
     
     laUiItem* b=laBeginRow(uil,cl,0,0);
-    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(0,"la.input_mapping_pages"));{
-        laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(0,"la.input_mapping_pages"));{
-            laShowItem(uil,cr,0,"la.input_mapping_pages.name")->Expand=1;
+    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(0,"la.input_mapping.pages"));{
+        laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(0,"la.input_mapping.current_page"));{
+            laShowItem(uil,cr,0,"la.input_mapping.current_page.name")->Expand=1;
             laShowItem(uil,c,Extra,"LA_input_mapping_rebuild")->Flags|=LA_UI_FLAGS_ICON;
         }laEndCondition(uil,b3);
     }laEndCondition(uil,b2);
     laShowItem(uil,cl,0,"LA_add_input_mapping_page")->Flags|=LA_UI_FLAGS_ICON;
     laEndRow(uil,b);
-    b2=laOnConditionThat(uil,cr,laPropExpression(0,"la.input_mapping_pages"));{
-        laShowItemFull(uil,cr,0,"la.input_mapping_pages",LA_WIDGET_COLLECTION_SELECTOR,0,0,0);
+    b2=laOnConditionThat(uil,cr,laPropExpression(0,"la.input_mapping.pages"));{
+        laShowItemFull(uil,cr,0,"la.input_mapping.pages",LA_WIDGET_COLLECTION_SELECTOR,0,0,0);
     }laEndCondition(uil,b2);
     
-    laShowItemFull(uil,c,0,"la.input_mapping_pages",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,0);
+    laShowItemFull(uil,c,0,"la.input_mapping.current_page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,0);
 }
-
 void lauidetached_Drivers(laPanel* p){
-    la_MakeDetachedProp(p, "la.driver_pages", "page");
+    la_MakeDetachedProp(p, "la.drivers.pages", "page");
 }
 void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil),*cl, *cr;
     laSplitColumn(uil,c,0.6); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
     
     laUiItem* b=laBeginRow(uil,cl,0,0);
-    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(0,"la.driver_pages"));{
+    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(0,"la.drivers.pages"));{
         laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(Extra,"page"));{
             laShowItem(uil,cr,Extra,"page.name")->Expand=1;
             laShowItem(uil,c,Extra,"LA_driver_rebuild")->Flags|=LA_UI_FLAGS_ICON;
@@ -1473,7 +1482,7 @@ void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
     }laEndCondition(uil,b2);
     laShowItem(uil,cl,0,"LA_add_driver_page")->Flags|=LA_UI_FLAGS_ICON;
     laEndRow(uil,b);
-    b2=laOnConditionThat(uil,cr,laPropExpression(0,"la.driver_pages"));{
+    b2=laOnConditionThat(uil,cr,laPropExpression(0,"la.drivers.pages"));{
         laShowItemFull(uil,cr,Extra,"page",LA_WIDGET_COLLECTION_SELECTOR,0,0,0);
     }laEndCondition(uil,b2);
     

@@ -127,6 +127,7 @@ STRUCTURE(laPropContainer){
     laListHandle Props;
 
     laUiDefineFunc UiDefine;
+    laUiDefineFunc MenuUiDefine;
 
     laListHandle FailedNodes;
     laListHandle TrashBin;
@@ -561,8 +562,6 @@ STRUCTURE(laDBInst){
     void* OriginalInstance;
     laPropContainer* pc;
     laListHandle Props;
-    laDiff* CreatedDiff;
-    laDiff* DeletedDiff;
 };
 STRUCTURE(laDBProp){
     laListItem Item;
@@ -744,7 +743,7 @@ void la_FreePropertyContainer(laPropContainer* pc);
 
 laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name, const char *Description, uint32_t IconID, laUiDefineFunc DefaultUiDefine,
                                         int NodeSize, laContainerPostReadFunc PostRead, laContainerPostReadFunc PostReadIm, int IsHyper);
-void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerUndoTouchedF UndoTouched, laContainerpUDFPropagateF UDFPropagate);
+void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerUndoTouchedF UndoTouched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi);
 const char *la_GetPropertyTypeString(int Type);
 
 NEED_STRUCTURE(laWidget);
