@@ -711,13 +711,14 @@ void* tnsget_MeshObjectFaceRaw(tnsMeshObject* o, int* r_size, int* r_is_copy){
     return arr; 
 }
 void tnsset_MeshObjectFaceRaw(tnsMeshObject* o, int* data, int s){
-    if(!data) return; int totf=data[0]; int i=1;
     if(o->f){
         for(int fi=0;fi<o->totf;fi++){
             if(o->f[fi].loop){ free(o->f[fi].loop); o->f[fi].loop=0; }
         }
         arrFree(&o->f, &o->maxf); o->totf=0; 
     }
+    if(!data) return;
+    int totf=data[0]; int i=1;
     o->f=calloc(1,sizeof(tnsFace)*totf); o->maxf=o->totf=totf;
     for(int fi=0;fi<totf;fi++){
         tnsFace*f=&o->f[fi];

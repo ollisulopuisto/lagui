@@ -750,6 +750,7 @@ NEED_STRUCTURE(laWidget);
 
 laProp *la_CreateProperty(laPropContainer *Container, int Type, const char *Identifier, const char *Name, const char *Description,
                           const char *Prefix, const char *Unit, laWidget* DefaultWidget, u64bit Tag);
+void la_ClearDetachedProp(laPanel* p);
 laProp *la_MakeDetachedProp(laPanel* p, const char *From, const char *Rename);
 laProp *laAddIntProperty(laPropContainer *Container, const char *Identifier, const char *Name, const char *Description, laWidget* DefaultWidget,
                          const char *Prefix, const char *Unit, int Max, int Min, int Step, int DefVal, const int *DefArr,

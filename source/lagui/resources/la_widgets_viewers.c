@@ -538,7 +538,7 @@ void la_3DViewDestroy(laUiItem *ui){
     tnsDelete2DOffscreen(e->OffScr);
     tnsDelete2DOffscreen(e->OffScrShadow);
     
-    //XXX: cause breaks tnsDestroyObject(e->ViewingCamera);
+    tnsDestroyObject(e->ViewingCamera);
 
     memFree(e);
 }

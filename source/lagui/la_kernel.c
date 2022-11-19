@@ -132,9 +132,7 @@ void la_DestroyWindow(laWindow *wnd){
 
     strSafeDestroy(&wnd->Title);
 
-    while (p = lstPopItem(&wnd->Panels)){
-        laDestroySinglePanel(p);
-    }
+    while (p = lstPopItem(&wnd->Panels)){ laDestroySinglePanel(p,1); }
     while (l = lstPopItem(&wnd->Layouts)){
         laDestroyBlocksRecursive(l->FirstBlock);
         strSafeDestroy(&l->ID);
@@ -1614,7 +1612,7 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
         if (!p->AnimationMode){
             lstRemoveItem(&w->FadingPanels, p);
             p->AnimationMode = LA_PANEL_ANIMATION_DESTROY;
-            laDeferredDestroyPanel(p);
+            laDeferredDestroyPanel(p, 0);
         }else
             la_PanelDrawToWindow(p, w);
     }
@@ -1797,9 +1795,7 @@ void laDestroyBlocksRecursive(laBlock *Root){
         laDestroyBlocksRecursive(Root->B1);
         laDestroyBlocksRecursive(Root->B2);
     }else{
-        while (p = lstPopItem(&Root->Panels)){
-            laDestroySinglePanel(p);
-        }
+        while (p = lstPopItem(&Root->Panels)){ laDestroySinglePanel(p, 1); }
     }
     memFree(Root);
 }
@@ -2156,7 +2152,7 @@ laPanel *laDesignOperatorPanel(char *Title, int X, int Y, int W, int H, int MaxW
     return p;
 }
 
-void laDeferredDestroyPanel(laPanel *p){
+void laDeferredDestroyPanel(laPanel *p, int immediate){
     laPanel *ip;
     tnsDelete2DOffscreen(p->OffScr);
     p->OffScr = 0;
@@ -2178,15 +2174,16 @@ void laDeferredDestroyPanel(laPanel *p){
 
     for (ip = p->SubPanels.pFirst; ip; ip = ip->Item.pNext){
         //lstRemoveItem(&p->SubPanels, ip);
-        laDestroySinglePanel(ip);
+        laDestroySinglePanel(ip, immediate);
         laNotifyUsers("la.windows.panels");
     }
 
+    la_ClearDetachedProp(p);
     memFree(p->PropLinkContainer); memFree(p->PropLinkFakeProp);
 
     la_ReturnPanelNode(p);
 }
-void laDestroySinglePanel(laPanel *p){
+void laDestroySinglePanel(laPanel *p, int immediate){
     la_SetPropMathcerContext(p);
 
     if (p->PropLinkPP.LastPs&&p->PropLinkPP.LastPs->p->SubProp->Props.pFirst){
@@ -2213,8 +2210,8 @@ void laDestroySinglePanel(laPanel *p){
         la_StopUiOperatorService(p);
     }
 
-    if (!p->AnimationMode){
-        laDeferredDestroyPanel(p);
+    if ((!p->AnimationMode) || immediate){
+        laDeferredDestroyPanel(p, immediate);
     }else{
         p->LaterDestroy = 1;
     }
@@ -5548,7 +5545,7 @@ void *la_DestroyOperator(laOperator **a, laListHandle *Operators, int OnlyThisOn
     if (laNonFixedPanelExists((*a)->OperatorPanel)){
         la_SetPropMathcerContext((*a)->OperatorPanel);
         MAIN.CurrentPanel = (*a)->OperatorPanel;
-        laDestroySinglePanel((*a)->OperatorPanel);
+        laDestroySinglePanel((*a)->OperatorPanel,0);
     }
     if ((*a)->CreatedThis) FreeMem((*a)->CreatedThis);
 
@@ -6151,9 +6148,7 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
         if (a->State & LA_BLOCK){ Result = a->Type->Modal(a, e); }
 
         //la_PrintOperatorStack();
-
-        if(Result == LA_OPERATOR_CALLS_SHUTOFF){ return 0; }
-
+        
         if (a->Type->ExtraMark & LA_EXTRA_TO_PANEL){
             laLocalToWindow(a, a->ToPanel, &e->x, &e->y);
             e->Localized = 0;
@@ -6185,6 +6180,7 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
         if (Result & LA_FINISH || Result == LA_CANCEL || (a->StopNow && a->Using == 0)){
             if (a->Type->Exit) a->Type->Exit(a, Result);
             la_DestroyOperator(&a, Operators, 0);
+            if(Result == LA_OPERATOR_CALLS_SHUTOFF){ return 0; }
         }
 
         a = NextA;

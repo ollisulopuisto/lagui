@@ -1560,7 +1560,7 @@ laPanel *laDesignPropPanel(char *Title, int X, int Y, int W, int H,
 laPanel *laDesignOperatorPanel(char *Title, int X, int Y, int W, int H, int MaxW, int MaxH, int MinW, int MinH, int SnapL, int SnapR, int SnapT, int SnapB,
                                laUiDefineFunc Define, laPropPack *This, laPropPack *OperatorProps);
 void laDeferedDestroyPanel(laPanel *p);
-void laDestroySinglePanel(laPanel *p);
+void laDestroySinglePanel(laPanel *p, int immediate);
 void laEnsurePanelInBound(laPanel *p,laUiList* uil);
 int laEnclosePanelContent(laPanel *p, laUiList *uil);
 laPanel *laEnableIdlePanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laPropPack *This,

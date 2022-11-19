@@ -1545,6 +1545,11 @@ void tnsDeleteBuiltinShaders(){
 void tnsQuit(){
     tnsQuitFontManager();
 
+    tnsObject*o; 
+    while(o=lstPopItem(&T->World.AllObjects)){ tnsDestroyObject(o); }
+    while(o=lstPopItem(&T->World.RootObjects)){ tnsDestroyRootObject(o); }
+    memFreeRemainingLeftNodes();
+
     tnsDeleteBuiltinShaders();
 
     tnsOffscreen* off; while(off=T->Offscreens.pFirst){ tnsDelete2DOffscreen(off); }
@@ -3480,7 +3485,8 @@ void tnsDestroyObject(tnsObject *o){
     lstRemoveItem(&T->World.AllObjects, o);
 
     if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
-        if(mo->v) arrFree(&mo->v, &mo->maxv); if(mo->e) arrFree(&mo->e, &mo->maxe); if(mo->f) arrFree(&mo->f, &mo->maxf);
+        if(mo->v) arrFree(&mo->v, &mo->maxv); if(mo->e) arrFree(&mo->e, &mo->maxe);
+        if(mo->f){ for(int i=0;i<mo->totf;i++){ free(mo->f[i].loop); } arrFree(&mo->f, &mo->maxf); }
         mo->totv=mo->tote=mo->totf=0;
         tnsInvalidateMeshBatch(o);
     }

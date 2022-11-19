@@ -940,7 +940,7 @@ int OPCHK_BlockHasMorePanels(laPropPack *This, laStringSplitor *Instructions){
 int OPINV_BlockClosePanel(laOperator *a, laEvent *e){
     laPanel*p = a->This?a->This->LastPs->UseInstance:0;
     if(p && p->Mode == LA_PANEL_FLOATING_TOP){
-        laDestroySinglePanel(p);
+        laDestroySinglePanel(p,0);
         return LA_FINISHED;
     }
 
@@ -965,7 +965,7 @@ int OPMOD_BlockClosePanel(laOperator *a, laEvent *e){
         if (!b) b = laDetectBlockRecursive(l->FirstBlock, e->x, e->y);
         if (!b) return LA_CANCELED;
         if (a->ConfirmData->Mode == LA_CONFIRM_OK){
-            laDestroySinglePanel(b->CurrentPanel);
+            laDestroySinglePanel(b->CurrentPanel,1);
             la_RecalcBlockRecursive(b, b->X, b->Y, b->W, b->H);
         }
         return LA_FINISHED;
@@ -1596,13 +1596,13 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
 
     if(p->CloseWhenMovedOut && (!IsClose || (!IsIn && e->Type==LA_TIME_IDLE) || e->Type==LA_L_MOUSE_DOWN||e->Type==LA_R_MOUSE_DOWN)){ 
         la_StopUiOperatorService(p);
-        laDestroySinglePanel(p);
+        laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
     }
     if (e->Type == LA_ESCAPE_DOWN || (e->Type == LA_L_MOUSE_DOWN && !IsIn)){
         laConfirmInt(a, 1, LA_CONFIRM_DATA);
         la_StopUiOperatorService(p);
-        laDestroySinglePanel(p);
+        laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
     }
 
@@ -1660,7 +1660,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
     if (a->ConfirmData){
         laConfirmInt(a, a->ConfirmData->IData, a->ConfirmData->Mode);
         la_StopUiOperatorService(p);
-        laDestroySinglePanel(p);
+        laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
     }
 
@@ -1679,7 +1679,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
     if (e->Type == LA_KEY_DOWN && e->key==LA_KEY_ESCAPE){
         laConfirmInt(a, 0, LA_CONFIRM_CANCEL);
         la_StopUiOperatorService(p);
-        laDestroySinglePanel(p);
+        laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
     }
 
@@ -1689,7 +1689,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
              return LA_RUNNING_PASS;
         }
         la_StopUiOperatorService(p);
-        laDestroySinglePanel(p);
+        laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
     }
 
