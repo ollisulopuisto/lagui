@@ -607,6 +607,8 @@ STRUCTURE(laSocketRecord){
 
 extern laPropContainer* LA_PC_SOCKET_IN;
 extern laPropContainer* LA_PC_SOCKET_OUT;
+extern laPropContainer* LA_PROP_SOCKET_SOURCE;
+extern laPropContainer* LA_PROP_SOCKET_OUT;
 extern laProp* LA_PROP_CONTROLLER;
 
 #define LA_UI_NORMAL  0
@@ -1218,8 +1220,8 @@ int la_RunDrivers();
 laBaseNode* la_CreateDriverNode(laNodeRack* ir, laBaseNodeType* NodeType);
 laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 
-#define LA_NODE_TYPE_INPUT 0
-#define LA_NODE_TYPE_DRIVER 1
+#define LA_NODE_CATEGORY_INPUT (1<<0)
+#define LA_NODE_CATEGORY_DRIVER (1<<1)
 
 laPropContainer* laget_BaseNodeType(laBaseNode* bn);
 void laRegisterNode(laBaseNodeType* type, laPropContainer* pc, laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, int nodesize, char* udf_string);

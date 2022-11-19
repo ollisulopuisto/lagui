@@ -1871,8 +1871,8 @@ void laSetActiveInstance(laProp *sub, void *FromInstance, void *Instance){
         }
         if (sub->OffsetIsPointer && sub->Offset>=0){
             void **a = (void **)((BYTE *)FromInstance + sub->Offset);
-            memAssignRefSafe(sub->Container->Hyper?sp:0,FromInstance, a, Instance);
             laNotifySubPropUsers(sp, FromInstance);
+            memAssignRefSafe(sub->Container->Hyper?sp:0,FromInstance, a, Instance);
         }
     }
     return;
