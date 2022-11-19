@@ -609,8 +609,9 @@ int la_ParentableRecursive(tnsObject* root, tnsObject* parent){
     }return 1;
 }
 void la_MakeParentExecuteRecursive(tnsObject* root, tnsObject* parent, int Unparent, int KeepTransform){
-    for(laListItemPointer* lip=root->ChildObjects.pFirst;lip;lip=lip->pNext){
-        tnsObject* o=lip->p; if((!o) || (!(o->Flags&TNS_OBJECT_FLAGS_SELECTED))) continue;
+    laListItemPointer* NextLip;
+    for(laListItemPointer* lip=root->ChildObjects.pFirst;lip;lip=NextLip){ NextLip=lip->pNext;
+        tnsObject* o=lip->p; if((!o) || (!(o->Flags&TNS_OBJECT_FLAGS_SELECTED)) || (o==parent)) continue;
         if(Unparent) tnsUnparentObject(o, KeepTransform);
         else tnsParentObject(o, parent, KeepTransform);
         la_MakeParentExecuteRecursive(o,parent,Unparent,KeepTransform);
@@ -630,7 +631,7 @@ int OPINV_MakeParent(laOperator *a, laEvent *e){
     if(strSame(keep,"false")){ KeepTransform=0; }
 
     if(!Unparent){ if((!mo) || (!(mo->Flags&TNS_OBJECT_FLAGS_SELECTED))) return LA_FINISHED; 
-        if(!la_ParentableRecursive(root,mo)) laEnableMessagePanel(0,0,"It didn't work","There are loops in parenting",e->x,e->y,0,e); return LA_FINISHED;
+        if(!la_ParentableRecursive(root,mo)){ laEnableMessagePanel(0,0,"It didn't work","There are loops in parenting",e->x,e->y,0,e); return LA_FINISHED; }
     }
 
     if(keep){

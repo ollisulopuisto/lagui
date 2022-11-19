@@ -2573,7 +2573,7 @@ void la_WriteEnumProp(laUDF *udf, laPropPack *pp){
 void la_ReadRawProp(laUDF *udf, laPropPack *pp){
     la_ReadShort(udf);//mark
     int _size=0;
-    void* data=la_ReadRaw(pp,&_size);
+    void* data=la_ReadRaw(udf,&_size);
     if (pp) laSetRaw(pp, data, _size); free(data);
 }
 void la_WriteRawProp(laUDF *udf, laPropPack *pp){
@@ -2695,18 +2695,20 @@ int la_WriteProp(laUDF *udf, laPropPack *pp, int FromThis, int UseInstanceList){
             }
 
             while (inst){
-                laPropContainer* pc=p->SubProp;
-                if (((laSubProp*)p)->GetType){ pc=((laSubProp*)p)->GetType(inst); la_WriteString(udf, pc->Identifier); }
+                laPropContainer* pc=p->SubProp; int need_type=0;
+                if (((laSubProp*)p)->GetType){ pc=((laSubProp*)p)->GetType(inst); need_type=1; }
 
                 if (pc->Hyper == 2){
                     if(UseInstanceList&&inst!=udf->CurrentH2Instance->Instance){
                         inst = laGetNextInstance(p, inst, &pi); pp->EndInstance = inst; continue;}
+                    if(need_type){  la_WriteString(udf, pc->Identifier); }
                     hi = inst;
                     la_WriteShort(udf, LA_UDF_HYPER_ITEM);
                     la_AppendHyperRecord(udf, inst, p->SubProp, la_Tell(udf));
                     la_WriteHyperData(udf, inst);
                     memMarkClean(inst);
                 }else{
+                    if(need_type){  la_WriteString(udf, pc->Identifier); }
                     la_WriteShort(udf, LA_UDF_ITEM);
                 }
                 
@@ -3111,7 +3113,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                         if(!pc){pc=p->SubProp;} RealSize=pc->NodeSize; 
                     }
 
-                    ItemType = (short)la_ReadShort(udf);
+                    ItemType = la_ReadShort(udf);
 
                     if (Parent) uci = la_AppendUDFContentInstance(Parent, la_Tell(udf));
 

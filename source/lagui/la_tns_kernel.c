@@ -3293,8 +3293,8 @@ int tnsCheckParentable(tnsObject* child, tnsObject* parent){
 void tnsParentObject(tnsObject *child, tnsObject *parent, int KeepTransform){
     if (!child || !parent || child->ParentObject==parent || parent->ParentObject==child || parent==child) return;
 
-    if (child->ParentObject) lstRemovePointer(&child->ParentObject->ChildObjects, child);
-    else lstRemovePointer(&child->InRoot->ChildObjects, child);
+    if (child->ParentObject) lstRemovePointerLeave(&child->ParentObject->ChildObjects, child);
+    else lstRemovePointerLeave(&child->InRoot->ChildObjects, child);
 
     lstAppendPointer(&parent->ChildObjects, child);
     memAssignRef(child, &child->ParentObject, parent);
