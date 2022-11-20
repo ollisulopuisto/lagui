@@ -4394,8 +4394,8 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     ui->TB = (ui->Page->HeightCoeff > 0 ? ui->TU + ui->Page->HeightCoeff * LA_RH :
                             (ui->Page->HeightCoeff < 0 ? B + (ui->Page->HeightCoeff+1) * LA_RH : SubB)) + bt->BM;
                     int subh = ui->TB-ui->TU-LA_RH-bt->TM-bt->BM;
-                    if((ui->Page->TR>ui->TR-bt->RM && (!ui->Page->ScrollerShownH)) ||
-                        (ui->Page->TR<=ui->TR-bt->RM  && ui->Page->ScrollerShownH)){
+                    if((ui->Page->TR>ui->TR-(NoDecal?0:bt->RM) && (!ui->Page->ScrollerShownH)) ||
+                        (ui->Page->TR<=ui->TR-(NoDecal?0:bt->RM)  && ui->Page->ScrollerShownH)){
                         ui->Page->ScrollerShownH=!ui->Page->ScrollerShownH;
                     }
                     if(ui->Page->AllowScale){ui->Page->ScrollerShownH=1;}
@@ -4869,14 +4869,14 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
                 ui->Type == _LA_UI_COLLECTION_SINGLE ||
                 ui->Type == _LA_UI_COLLECTION_SELECTOR && (ui->Subs.pFirst || ui->Page)){
                 if (!ui->Page){ ui = ui->Item.pNext; continue; }
-                tnsFlush(); int DoNodes=RegisterNodes;
+                tnsFlush(); int DoNodes=RegisterNodes; int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
                 if(ui->Flags&LA_UI_FLAGS_NODE_CONTAINER){ la_InitSocketRecord(uild, ui->Page); DoNodes=1; }
-                Ret += la_DrawUiListRecursive(uild, ui->Page, ui->L+bt->LM, ui->R-bt->RM, U, B,
+                Ret += la_DrawUiListRecursive(uild, ui->Page, ui->L+(NoDecal?0:bt->LM), ui->R-(NoDecal?0:bt->RM), U, B,
                     (ui->Page->HeightCoeff ? ui->B - ui->Page->U : 10000), ConditionStackLevel, GlobalX, GlobalY, DoNodes);
                 if (ui->Page->ScrollerShownH){ la_DrawUiListScrollerH(ui->Page, ui->Page->PanX,
                     ui->Page->R-ui->Page->L-bt->RM-bt->LM, ui->R-ui->Page->L-bt->RM-bt->LM-(ui->Page->ScrollerShownV?LA_SCROLL_W:0),ui->B); }
                 if (ui->Page->HeightCoeff) la_DrawUiListScrollerV(ui->Page, ui->Page->PanY,
-                    ui->Page->B-ui->Page->U-bt->TM-bt->BM, ui->B-ui->Page->U-bt->TM-bt->BM-(ui->Page->ScrollerShownH?LA_SCROLL_W+bt->RM:0),ui->R);
+                    ui->Page->B-ui->Page->U-(NoDecal?0:bt->TM-bt->BM), ui->B-ui->Page->U-(NoDecal?0:bt->TM-bt->BM)-(ui->Page->ScrollerShownH?LA_SCROLL_W+bt->RM:0),ui->R);
                 if (ui->Page->AllowScale){ la_DrawUiListArrows(ui->Page,ui->L, ui->R, ui->Page->U, ui->B-LA_SCROLL_W-bt->BM*2, laThemeColor(bt, LA_BT_BORDER)); }
             }elif (ui->Type == _LA_UI_COLLECTION){
                 int CanGetState = laCanGetState(ui->PP.LastPs->p);
@@ -5313,25 +5313,6 @@ void la_InitLLVM(){
 
     //   MAIN.llvmContext = LLVMGetGlobalContext();
     //MAIN.llvmModule = LLVMModuleCreateWithNameInContext(LA_NODE_MAIN_MODULE_NAME, MAIN.llvmContext);
-}
-
-//==================================================================================================
-
-laNodeOutSocket* laCreateOutSocket(void* NodeParentOptional, char* label, int DataType){
-    laNodeOutSocket* os=memAcquire(sizeof(laNodeOutSocket));
-    strSafeSet(&os->Label, label); os->DataType = DataType; os->Parent=NodeParentOptional;
-    return os;
-}
-laNodeInSocket* laCreateInSocket(char* label, int DataType){
-    laNodeInSocket* is=memAcquire(sizeof(laNodeInSocket));
-    strSafeSet(&is->Label, label); is->DataType = DataType;
-    return is;
-}
-void laDestroyInSocket(laNodeInSocket* s){
-    strSafeDestroy(&s->Label); memFree(s);
-}
-void laDestroyOutSocket(laNodeOutSocket* s){
-    strSafeDestroy(&s->Label); memFree(s);
 }
 
 //==================================================================================================

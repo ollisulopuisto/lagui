@@ -1133,8 +1133,7 @@ void laui_NodeRack(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     laShowItem(uil,c,This,"nodes")->Flags|=LA_UI_FLAGS_NO_DECAL;
     laShowLabel(uil,c,"\n",0,0);
     b=laBeginRow(uil,c,0,0);
-    if(r->RackType==LA_RACK_TYPE_INPUT){ laShowItem(uil,c,This,"add_node_input")->Expand=1; }
-    else{ laShowItem(uil,c,This,"add_node_driver")->Expand=1; }
+    laShowItemFull(uil,c,This,"add_node",0,(context==LA_RACK_TYPE_DRIVER)?"target=DRIVER;":"target=INPUT;",0,0)->Expand=1;
     laShowItem(uil,c,This,"delete")->Flags|=LA_UI_FLAGS_ICON;
     laShowItem(uil,c,This,"insert_rack");
     laEndRow(uil,b);
@@ -1144,9 +1143,18 @@ void laui_RackPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     laColumn* c=laFirstColumn(uil);
     laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
         laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; gu->HeightCoeff=-3; g->State=LA_UI_ACTIVE;
-        laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
+        laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,context); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
     }
-    laShowItemFull(uil,c,This,"add_rack",0,context?"type=DRIVER;":0,0,0);
+    laShowItemFull(uil,c,This,"add_rack",0,(context==LA_RACK_TYPE_DRIVER)?"type=DRIVER;":0,0,0);
+}
+void laui_NodeCategory(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil); laNodeCategory* nc=This->EndInstance;
+    if(nc->Ui){ nc->Ui(uil,This,Extra,0,context); return; }
+    char buf[256];
+    for(laListItemPointer* lip=nc->NodeTypes.pFirst;lip;lip=lip->pNext){
+        laBaseNodeType* nt=lip->p; sprintf(buf,"feedback=%s;text=%s;icon=%lc;",nt->TypeName,nt->Name,nt->Icon?nt->Icon:' ');
+        laShowItemFull(uil,c,0,"LA_confirm",0,buf,0,0);
+    }
 }
 
 
@@ -1464,10 +1472,10 @@ void laui_InputMapper(laUiList *uil, laPropPack *This, laPropPack *Extra, laColu
         laShowItemFull(uil,cr,0,"la.input_mapping.pages",LA_WIDGET_COLLECTION_SELECTOR,0,0,0);
     }laEndCondition(uil,b2);
     
-    laShowItemFull(uil,c,0,"la.input_mapping.current_page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,0);
+    laShowItemFull(uil,c,0,"la.input_mapping.current_page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,LA_RACK_TYPE_INPUT);
 }
 void lauidetached_Drivers(laPanel* p){
-    la_MakeDetachedProp(p, "la.drivers.pages", "page");
+    la_MakeDetachedProp(p, "la.drivers.current_page", "page");
 }
 void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil),*cl, *cr;
@@ -1486,7 +1494,7 @@ void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
         laShowItemFull(uil,cr,Extra,"page",LA_WIDGET_COLLECTION_SELECTOR,0,0,0);
     }laEndCondition(uil,b2);
     
-    laShowItemFull(uil,c,Extra,"page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,1);
+    laShowItemFull(uil,c,Extra,"page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,LA_RACK_TYPE_DRIVER);
 }
 
 

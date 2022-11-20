@@ -220,6 +220,7 @@ STRUCTURE(laNodeInSocket){
 
 NEED_STRUCTURE(laBaseNodeType);
 NEED_STRUCTURE(laRackPage);
+NEED_STRUCTURE(laNodeCategory);
 
 STRUCTURE(laRackPageCollection){
     laRackPage* CurrentPage;
@@ -405,6 +406,9 @@ STRUCTURE(LA){
 
     laRackPageCollection* InputMapping;
     laRackPageCollection* Drivers;
+    laListHandle NodeCategories;
+    laNodeCategory* CurrentNodeCategory;
+    int FilterNodeCategory;
 
     laBaseNodeType** NodeTypes; int NodeTypeNext, NodeTypeMax;
     laUiDefineFunc ExtraAddInputNodes;
@@ -1220,19 +1224,19 @@ int la_RunDrivers();
 laBaseNode* la_CreateDriverNode(laNodeRack* ir, laBaseNodeType* NodeType);
 laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 
-#define LA_NODE_CATEGORY_INPUT (1<<0)
-#define LA_NODE_CATEGORY_DRIVER (1<<1)
-
 laPropContainer* laget_BaseNodeType(laBaseNode* bn);
-void laRegisterNode(laBaseNodeType* type, laPropContainer* pc, laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, int nodesize, char* udf_string);
-void laSetExtraNodeFunctions(laUiDefineFunc AddInputNodes, laUiDefineFunc AddDriverNodes, laGetBaseNodeTypeF GetInputNodeType, laGetBaseNodeTypeF GetDriverNodeType);
+void laRegisterNode(laBaseNodeType* type, laPropContainer* pc,
+                    laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval,
+                    int nodesize, char* udf_string, char* type_string, char* UiText, int icon);
+
+void latouched_NodeInSocket(void* unused, int hint);
 
 #define LA_BASE_NODE_HEADER(uil,c,This)\
     {laSplitColumn(uil,c,0.2);laColumn*c1=laLeftColumn(c,1);c=laRightColumn(c,0);\
     laShowHeightAdjuster(uil,c1,This,"base.__gap",0);}
 
-#define LA_IDN_REGISTER(a,pc,init,destroy,visit,eval,type)\
-    laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type),"UDFRES_" #type);
+#define LA_IDN_REGISTER(uitext,icon,a,pc,init,destroy,visit,eval,type)\
+    laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type),"UDFRES_" #type, #type, uitext,icon);
 
 #define LA_SRC_AND_PARENT(socket)\
     ((socket)->Source && (socket)->Source->Parent)
@@ -1257,6 +1261,11 @@ extern laBaseNodeType LA_IDN_MATH;
 
 extern laBaseNodeType TNS_IDN_TRANSFORM;
 extern laBaseNodeType TNS_IDN_MAKE_TRANSFORM;
+
+extern laNodeCategory* LA_NODE_CATEGORY_INPUT;
+extern laNodeCategory* LA_NODE_CATEGORY_MATH;
+extern laNodeCategory* LA_NODE_CATEGORY_ROUTE;
+extern laNodeCategory* LA_NODE_CATEGORY_DRIVER;
 
 #define LA_VALUES_NODE_FLOAT 0
 #define LA_VALUES_NODE_INT 1
@@ -1284,13 +1293,9 @@ STRUCTURE(laRackPage){
     laSafeString* Name;
     laListHandle Racks;
 };
-STRUCTURE(laDriverRack){
-    laListItem Item;
-    laSafeString* Name;
-    laListHandle Nodes;
-};
-#define LA_RACK_TYPE_INPUT 0
-#define LA_RACK_TYPE_DRIVER 1
+#define LA_RACK_TYPE_INPUT (1<<0)
+#define LA_RACK_TYPE_DRIVER (1<<1)
+#define LA_RACK_TYPE_ALL (LA_RACK_TYPE_DRIVER|LA_RACK_TYPE_INPUT)
 STRUCTURE(laNodeRack){
     laListItem Item;
     laSafeString* Name;
@@ -1368,6 +1373,14 @@ STRUCTURE(laMathNode){
     int Operation;
 };
 
+STRUCTURE(laNodeCategory){
+    laListItem Item;
+    laSafeString* Name;
+    laListHandle NodeTypes;//lip
+    laUiDefineFunc Ui;
+    int For;
+};
+
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
 
@@ -1432,6 +1445,7 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
 void laui_DataRestorePage(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack *Operator, laColumn *UNUSED, int context);
 void laui_ResourceFolderItem(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context);
 void laui_LogItem(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context);
+void laui_NodeCategory(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context);
 
 int OPINV_UiItem(laOperator *a, laEvent *e);
 int OPEXT_UiItem(laOperator *a, int ExitCode);
@@ -1735,7 +1749,8 @@ laNodeOutSocket* laCreateOutSocket(void* NodeParentOptional, char* label, int Da
 laNodeInSocket* laCreateInSocket(char* label, int DataType);
 void laDestroyInSocket(laNodeInSocket* s);
 void laDestroyOutSocket(laNodeOutSocket* s);
-
+laNodeCategory* laAddNodeCategory(char* Name,laUiDefineFunc* Ui,int ForRackTypes);
+void laNodeCategoryAddNodeTypes(laNodeCategory* nc, ...);
 
 void laFreeKeyMapItem(laKeyMapItem* kmi);
 laKeyMapItem *laAssignNewKey(laKeyMapper *km, char *Path, char *Operation, char SelectBase, int SpecialKeyBits, int EventType, int Key, char *ExtraInstructions);

@@ -879,7 +879,7 @@ int OPMOD_NewPanel(laOperator *a, laEvent *e){
         if (!p){
             p = laCreateTopPanel(MAIN.CurrentWindow, np->SelectedTemplate->Identifier->Ptr, e->x, e->y,400,400,0,0,0,0,0,0,0,0);
         }
-        laShowPanelWithExpandEffect(p); laPopPanel(p);
+        laShowPanelWithExpandEffect(p); laPopPanel(p); free(np);
         return LA_FINISHED;
     }
 

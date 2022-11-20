@@ -354,6 +354,9 @@ STRUCTURE(laBaseNodeType){
     laBaseNodeVisitF   Visit;
     laBaseNodeEvalF    Eval;
     laPropContainer*   pc;
+	char* TypeName;
+	char* Name;
+	int Icon;
     int NodeSize;
 };
 NEED_STRUCTURE(laNodeRack);

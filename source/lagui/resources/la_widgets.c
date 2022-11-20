@@ -2456,19 +2456,6 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
     int at = 0;
     laUiList* ToUil = a->ToPanel->MenuRefer?a->ToPanel->MenuRefer:&a->ToPanel->UI;
 
-    if (a->ConfirmData){
-        if (a->ConfirmData->StrData){
-            laUDF *udf = laPrepareUDF(a->ConfirmData->StrData);
-            laPropPack PP = {0};
-            PP.RawThis = &ui->PP;
-            PP.LastPs = ui->PP.LastPs;
-            PP.EndInstance = uit->Ptr1;
-            laWritePropP(udf, &PP);
-            laPackUDF(udf, 0);
-            return LA_RUNNING;
-        }
-    }
-
     if (!laIsInUiItem(ui, e->x, e->y) /* || e->y>(ui->Subs.pFirst?((laUiList*)ui->Subs.pFirst)->HeightCoeff:10000)*/){
         return LA_FINISHED_PASS;
     }
@@ -2509,11 +2496,13 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
         for (uil = ui->Subs.pFirst; uil; uil = uil->Item.pNext){
             if (a->ConfirmData) return LA_RUNNING;
             if (laIsInBound(e->x, e->y, uil->L, uil->R, uil->U, uil->B)){
-                laRedrawCurrentPanel();
+                laRecalcCurrentPanel();
                 laPropPack PP={0}; la_CopyPropPack(&ui->PP, &PP); //needed because layout can be switched after set active.
                 laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, uil->Instance);
                 laRecordAndPushProp(&PP,0); laMarkPropChanged(&PP);
-                laConfirmInt(a, 0, LA_CONFIRM_DATA);
+                char* cmd; if ((!(cmd = strGetArgumentString(ui->Instructions, "feedback")))||(!strSame(cmd,"NONE"))){
+                    laConfirmInt(a, 0, LA_CONFIRM_DATA);
+                }
                 return LA_RUNNING_PASS;
             }
         }
@@ -2633,17 +2622,17 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
             laNodeInSocket* s=ui->PP.EndInstance;
             uit->Ptr2 = s->Source;
             if(!s->Source){
-                s->ColorId=MAIN.NextWireColor; s->Source=&MAIN.tNodeOut;
+                s->ColorId=MAIN.NextWireColor; s->Source=&MAIN.tNodeOut; latouched_NodeInSocket(0,0);
                 MAIN.tNodeOut.RuntimeX=MAIN.tNodeOut.RuntimeY=MAIN.tNodeOut.RuntimePX=MAIN.tNodeOut.RuntimePY=0;
             }else{
                 MAIN.tNodeIn.Source = s->Source;
                 MAIN.tNodeIn.RuntimeX=MAIN.tNodeIn.RuntimeY=MAIN.tNodeIn.RuntimePX=MAIN.tNodeIn.RuntimePY=0;
                 MAIN.tNodeIn.RuntimePX=-(s->Source->RuntimeX+s->Source->RuntimePX)+(s->RuntimeX+s->RuntimePX);
                 MAIN.tNodeIn.RuntimePY=-(s->Source->RuntimeY+s->Source->RuntimePY)+(s->RuntimeY+s->RuntimePY);
-                s->Source=0; MAIN.tNodeIn.ColorId=s->ColorId;
+                s->Source=0; MAIN.tNodeIn.ColorId=s->ColorId; latouched_NodeInSocket(0,0);
             }
         }
-        elif(pc==LA_PC_SOCKET_OUT){ MAIN.tNodeIn.Source=ui->PP.EndInstance;
+        elif(pc==LA_PC_SOCKET_OUT){ MAIN.tNodeIn.Source=ui->PP.EndInstance; latouched_NodeInSocket(0,0);
             MAIN.tNodeIn.RuntimeX=MAIN.tNodeIn.RuntimeY=MAIN.tNodeIn.RuntimePX=MAIN.tNodeIn.RuntimePY=0;
             MAIN.tNodeIn.ColorId=MAIN.NextWireColor;  }
         uit->LastX = e->x; uit->LastY = e->y;
@@ -2667,14 +2656,14 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
         laUiItem* tui=uit->Ptr1; void* soc=tui?tui->PP.EndInstance:0;
         if(pc == LA_PC_SOCKET_IN){
             if(!uit->Ptr2){ if(!tui){ laNodeInSocket* s=ui->PP.EndInstance; s->Source=0; return LA_RUNNING; }
-                laNodeInSocket* s=ui->PP.EndInstance; s->Source=0; memAssignRef(s,&s->Source,soc);
+                laNodeInSocket* s=ui->PP.EndInstance; s->Source=0; memAssignRef(s,&s->Source,soc); latouched_NodeInSocket(0,0);
                 s->ColorId=MAIN.NextWireColor; laRecordAndPushProp(&ui->PP, 0); laMarkPropChanged(&ui->PP);
             }else{
                 if(!tui){
-                    laNodeInSocket* s=ui->PP.EndInstance; s->Source=uit->Ptr2; memAssignRef(s,&s->Source,0);
+                    laNodeInSocket* s=ui->PP.EndInstance; s->Source=uit->Ptr2; memAssignRef(s,&s->Source,0); latouched_NodeInSocket(0,0);
                     laRecordAndPushProp(&ui->PP, 0); laMarkPropChanged(&ui->PP);
                 }else{
-                    laNodeInSocket* s=soc; if(s->Source){ uit->Ptr2=0; return LA_RUNNING; }
+                    laNodeInSocket* s=soc; if(s->Source){ uit->Ptr2=0; return LA_RUNNING; }  latouched_NodeInSocket(0,0);
                     memAssignRef(s,&s->Source,uit->Ptr2); s->ColorId=((laNodeInSocket*)ui->PP.EndInstance)->ColorId;
                     laRecordDifferences(&ui->PP,0); laRecordDifferences(&tui->PP,0); laPushDifferences("Socket status changed", 0);
                     laMarkPropChanged(&tui->PP); laMarkPropChanged(&ui->PP);
@@ -2683,7 +2672,7 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
         }
         else{
             if(!tui){ return LA_RUNNING; }
-            laNodeInSocket* s=soc; s->Source=0; memAssignRef(s,&s->Source,ui->PP.EndInstance);
+            laNodeInSocket* s=soc; s->Source=0; memAssignRef(s,&s->Source,ui->PP.EndInstance); latouched_NodeInSocket(0,0);
             s->ColorId=MAIN.NextWireColor; laRecordAndPushProp(&tui->PP, 0); laMarkPropChanged(&tui->PP);
         }
         
