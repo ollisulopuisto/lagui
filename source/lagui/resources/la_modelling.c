@@ -3,6 +3,50 @@
 extern LA MAIN;
 extern struct _tnsMain *T;
 
+void la_ReadGLocation(tnsOffscreen* off, int x, int y,float* xyz0){
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, off->FboHandle);
+    glReadBuffer(GL_COLOR_ATTACHMENT2); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glReadPixels(x,y,1,1, GL_RGBA, GL_FLOAT, xyz0);
+}
+int OPINV_SetCursor(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return 0; }
+    laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
+    tnsObject*root=ui?ui->PP.EndInstance:0; if(!root || root->Type!=TNS_OBJECT_ROOT) return 0;
+
+    float pos[4]; la_ReadGLocation(ex->DeferredOffScr, e->x-ui->L,ui->B-e->y,pos);
+    if(pos[0]>-1e20){
+        tnsVectorSet3v(root->GLocation,pos); laNotifyUsers("tns.world"); return LA_FINISHED_PASS;
+    }else
+    {
+        if(!ex->ViewingCamera){ return LA_FINISHED_PASS; }
+        real vv[4], gp[4]; tnsMatrix44d proj; tnsMatrix44d inv;
+        real focus=ex->ViewingCamera->FocusDistance, near=ex->ViewingCamera->ZMin, far=ex->ViewingCamera->ZMax;
+        tnsGetCameraViewProjection(proj,ui->R-ui->L,ui->B-ui->U,ex->ViewingCamera); tnsInverse44d(inv,proj);
+        vv[0]=(real)(e->x-ui->L)/(real)(ui->R-ui->L)*2-1; vv[0]*=focus;
+        vv[1]=(real)(ui->B-e->y)/(real)(ui->B-ui->U)*2-1; vv[1]*=focus;
+        vv[2]=tnsGetRatiod(1/near,1/far,1/focus)*focus;
+        vv[3]=focus;
+        tnsApplyTransform44dTrue(gp, inv, vv);
+        tnsVectorMultiSelf3d(gp,1/gp[3]);
+
+        real vv0[3]={0,0,-1}, vv1[3], ray[3], p0[3]; real t; tnsMatrix44d inv2;
+        tnsSelfTransformValueChanged(ex->ViewingCamera);tnsInverse44d(inv2,ex->ViewingCamera->Base.GlobalTransform);
+        tnsApplyRotation43d(vv1,inv2,vv0); 
+        tnsVectorMulti3d(vv0,vv1,focus);
+        tnsVectorAccum3d(vv0,ex->ViewingCamera->Base.GLocation);
+        tnsVectorMinus3d(ray, gp, ex->ViewingCamera->Base.GLocation);
+        tnsNormalizeSelf3d(ray);
+        if(tnsIntersectPlaneRay(vv1,vv0,ex->ViewingCamera->Base.GLocation,ray,&t)){
+            tnsVectorMultiSelf3d(ray,t); tnsVectorPlus3d(gp,ray,ex->ViewingCamera->Base.GLocation);
+        }
+
+        tnsVectorSet3v(root->GLocation,gp); laNotifyUsers("tns.world"); return LA_FINISHED_PASS;
+    }
+
+    return LA_FINISHED_PASS;
+}
+
+
 int OPCHK_ThereIsActiveObject(laPropPack *This, laStringSplitor *ss){
     if(!This || !This->EndInstance){ return 0; }
     laCanvasExtra* ex=This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
@@ -105,8 +149,7 @@ void la_PadSelectionBuffer(uint8_t* buf, int w, int h, int sx, int sy, int ex, i
     free(pad);
 }
 uint8_t* la_ReadSelection(MSelectData* sd, u8bit* buf, int x, int y, int w, int h){
-    glFlush(); glFinish(); 
-    glGetError();
+    glFlush(); glFinish(); glGetError();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, sd->FBO->FboHandle);
     glReadBuffer(GL_COLOR_ATTACHMENT0);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
@@ -209,14 +252,15 @@ int OPINV_Select(laOperator *a, laEvent *e){
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
     tnsMeshObject* mo=root->Active;
 
+    int is_geo=0;
     if(strSame(strGetArgumentString(a->ExtraInstructionsP, "mode"), "toggle")){
         if(mo && mo->Base.Type==TNS_OBJECT_MESH && mo->Mode==TNS_MESH_EDIT_MODE){
             if(tnsMMeshAnySelected(mo)) tnsMMeshDeselectAll(mo); else tnsMMeshSelectAll(mo);
-            tnsInvalidateMeshBatch(mo);
+            tnsInvalidateMeshBatch(mo); is_geo=1;
         }else{
             if(tnsAnyObjectsSelected(root)) tnsDeselectAllObjects(root); else tnsSelectAllObjects(root);
         }
-        laNotifyUsers("tns.world"); laRecordAndPush(0,"tns.world", "Toggle selection",mo->Mode==TNS_MESH_EDIT_MODE?TNS_HINT_GEOMETRY:TNS_HINT_TRANSFORM);
+        laNotifyUsers("tns.world"); laRecordAndPush(0,"tns.world", "Toggle selection",is_geo?TNS_HINT_GEOMETRY:TNS_HINT_TRANSFORM);
         return LA_FINISHED;
     }
     
@@ -271,6 +315,7 @@ int OPMOD_Select(laOperator *a, laEvent *e){
     int Append=e->SpecialKeyBit&LA_KEY_SHIFT; if(Append) DeselectAll=0;
     int Remove=e->SpecialKeyBit&LA_KEY_ALT; if(Remove) DeselectAll=0;
 
+    int is_geo=0;
     if(se->InSelect && e->Type==LA_L_MOUSE_UP){
         if(mo && mo->Base.Type==TNS_OBJECT_MESH && mo->Mode==TNS_MESH_EDIT_MODE){
             la_DoMeshSelect(mo, 0, ex->SelectMode, DeselectAll, 0, 0);
@@ -280,7 +325,7 @@ int OPMOD_Select(laOperator *a, laEvent *e){
                 la_DoMeshSelect(mo, p, ex->SelectMode, 0, !Remove, 0);
             }
             tnsMMeshEnsureSelection(mo,ex->SelectMode);
-            tnsInvalidateMeshBatch(mo);
+            tnsInvalidateMeshBatch(mo); is_geo=1;
         }else{
             la_DoObjectSelect(se->root, 0, ex, DeselectAll, 0, 0);
             int len; int* ids=la_SelectGetBox(se->sd, ex->ClickedX, ex->ClickedY, e->x-ui->L, e->y-ui->U, &len);
@@ -288,7 +333,7 @@ int OPMOD_Select(laOperator *a, laEvent *e){
                 int id=ids[i]; if(id && id<se->sd->next){ la_DoObjectSelect(se->root, se->sd->Refs[id], ex, 0, !Remove, 0);  }
             }
         }
-        laNotifyUsers("tns.world"); laRecordAndPush(0,"tns.world","Box selection",mo->Mode==TNS_MESH_EDIT_MODE?TNS_HINT_GEOMETRY:TNS_HINT_TRANSFORM);
+        laNotifyUsers("tns.world"); laRecordAndPush(0,"tns.world","Box selection",is_geo?TNS_HINT_GEOMETRY:TNS_HINT_TRANSFORM);
         ex->DrawCursor=0;
         la_FreeSelectData(se->sd);
         laRedrawCurrentPanel();
@@ -1046,7 +1091,7 @@ int OPINV_Make(laOperator *a, laEvent *e){
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
     tnsMeshObject* mo=root->Active;
     
-    if(mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode!=TNS_MESH_EDIT_MODE){ return LA_CANCELED; }
+    if(!mo||mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode!=TNS_MESH_EDIT_MODE){ return LA_CANCELED; }
 
     MMakeData md={0};
     la_GetSelectionIslands(mo,&md,ex->SelectMode);
@@ -1214,6 +1259,7 @@ void la_RegisterModellingOperators(){
     laOperatorType *at;
     laEnumProp *ep;
 
+    laCreateOperatorType("M_set_cursor", "Set Cursor", "Set cursor in the viewport", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_SetCursor, 0, 0, LA_EXTRA_TO_PANEL);
     laCreateOperatorType("M_toggle_edit_mode", "Toggle Edit Mode", "Toggle edit mode of the active object", OPCHK_ThereIsActiveObject, 0, 0, OPINV_ToggleEdit, 0, 0, 0);
     laCreateOperatorType("M_select", "Select", "Select things in the viewport", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Select, OPMOD_Select, 0, LA_EXTRA_TO_PANEL);
     laCreateOperatorType("M_grab", "Grab", "Grab things and move around", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Grab, OPMOD_Transformation, 0, LA_EXTRA_TO_PANEL);

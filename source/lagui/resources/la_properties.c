@@ -484,10 +484,10 @@ void* laget_CurrentRackPage(laRackPageCollection* c){
     return c->CurrentPage;
 }
 
-void *tnsget_TnsMain(void *unused){
+void *tnsget_TnsMain(void *unused,void *unused2){
     return T;
 }
-void *tnsget_World(void *unused){
+void *tnsget_World(void *unused,void *unused2){
     return &T->World;
 }
 void *tnsread_World(void *unused, void *inst){
@@ -1377,7 +1377,7 @@ void la_RegisterInternalProps(){
             laAddEnumItem(ep, "PERSP", "Perspective", "Camera in linear perspective", 0);
             laAddEnumItem(ep, "ORTHO", "Orthographic", "Camera in orthographic view", 0);
         }
-        laAddFloatProperty(p, "fov", "FOV", "Field Of View", 0, 0, "^", rad(160), rad(1), rad(0.1), rad(60), 0, offsetof(tnsCamera, FOV), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, LA_UDF_IS_RAD);
+        laAddFloatProperty(p, "fov", "FOV", "Field Of View", 0, 0, "^", rad(160), rad(1), rad(0.1), rad(60), 0, offsetof(tnsCamera, FOV), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, LA_RAD_ANGLE);
         laAddFloatProperty(p, "depth_range", "Depth Range", "Depth Range To Map From 0 To 1", 0, "Near,Far", 0, 0, 0, 0.1, 0, 0, offsetof(tnsCamera, ZMin), 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0);
         laAddFloatProperty(p, "focus_distance", "Focus Distance", "For Viewing Camera To Determin Zooming Center", 0, 0, 0, 0, 0, 0.1, 100, 0, offsetof(tnsCamera, FocusDistance), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         laAddFloatProperty(p, "orth_scale", "Scale", "Orthographical Camera Scale", 0, 0, "^^", 1000, 0.001, 0.1, 1, 0, offsetof(tnsCamera, OrthScale), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);

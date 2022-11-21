@@ -718,6 +718,8 @@ laProp *la_CreateProperty(laPropContainer *Container, int Type, const char *Iden
     p->UDFIgnore = (Tag & LA_UDF_IGNORE) ? 1 : 0;
     p->UDFOnly = (Tag & LA_UDF_ONLY) ? 1 : 0;
     p->ReadOnly = (Tag & LA_READ_ONLY) ? 1 : 0;
+    p->IsRadAngle = (Tag & LA_RAD_ANGLE)? 1 : 0;
+    if(p->IsRadAngle&&(!p->Unit)) p->Unit="°"; 
 
     return p;
 }
@@ -729,7 +731,6 @@ laProp *la_MakeDetachedProp(laPanel* p, const char *From, const char *Rename){
     laFloatProp *fp;
     laEnumProp *ep;
     laSubProp *sp;
-
 
     laPropPack TempPP = {0};
     int result = 0;

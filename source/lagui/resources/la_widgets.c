@@ -577,6 +577,7 @@ void la_FloatDraw(laUiItem *ui, int h){
     int s, State;
     int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int IsRad=ui->PP.LastPs->p->IsRadAngle;
 
     if (laIsPropertyReadOnly(&ui->PP) && !NoDecal) ui->State = LA_BT_DISABLED;
 
@@ -596,11 +597,10 @@ void la_FloatDraw(laUiItem *ui, int h){
             _L = ui->L + i * Seg; _R=_L+Seg;
         }
 
-        buf[0] = L'\0';
-        strPrintFloatAfter(buf, 48, 3, Data[i]);
+        buf[0] = L'\0'; if(i<8)strcat(buf, &prefix[i]);
+        strPrintFloatAfter(buf, 48, 3, IsRad?deg(Data[i]):Data[i]);
         strAppend(buf, ui->PP.LastPs->p->Unit ? transLate(ui->PP.LastPs->p->Unit) : "");
         buf2[0] = L'\0'; if(Len==1){ strcat(buf2, transLate(ui->PP.LastPs->p->Name)); }
-        if(i<8)strcat(buf2, &prefix[i]);
 
         if (ui->Extra && ui->Extra->On == i + 1){
             Original = ui->State;
@@ -1709,18 +1709,20 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
         ui->Extra->On = (IsVertical ? la_DetectRow(ui, e->y) : la_DetectColumn(ui, e->x, Len)) + 1;
         if (ui->Extra->On > Len) return LA_RUNNING;
         laGetIntArray(&ui->PP, &TmpArr);
-        uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
+        uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
         laRedrawCurrentPanel();
         return LA_RUNNING;
     }
     if (e->Type == LA_MOUSEMOVE && ui->Extra->On){
         if(ui->Extra->Edit){ return LA_RUNNING; }
         int dist=abs(e->x - uit->LastX);
-        if (dist > MAIN.ValuatorThreshold){
-            laGetIntArray(&ui->PP, &TmpArr);
-            uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
-            uit->TargetIndexVali += ((e->x - uit->LastX) > 0 ? 1 : -1) * ip->Step;
-            laSetIntArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexVali);
+        if (dist > MAIN.ValuatorThreshold || uit->Dragging){
+            int min,max,Ranged = laGetIntRange(&ui->PP, &min, &max); real step=ip->Step; if(Ranged){ step=(real)(max-min)/(ui->R-ui->L); }
+            //laGetIntArray(&ui->PP, &TmpArr);
+            //uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
+            int delta=e->x-uit->LastX; if(!uit->Dragging) delta=delta>0?1:-1;
+            uit->TargetIndexValf +=  delta*step;
+            laSetIntArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
             uit->LastX = e->x;
             uit->LastY = e->y;
             uit->Dragging = 1;
@@ -1794,6 +1796,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
     int Len = laGetArrayLength(&ui->PP);
     int IsVertical=(ui->Flags&LA_UI_FLAGS_TRANSPOSE)!=0;
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
+    int IsRad=ui->PP.LastPs->p->IsRadAngle;
 
     if (!laIsInUiItem(ui, e->x, e->y) && !ui->Extra->On){
         ui->State = LA_UI_NORMAL;
@@ -1836,10 +1839,12 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
     if (e->Type == LA_MOUSEMOVE && ui->Extra->On){
         if(uit->Edit){ return LA_RUNNING; }
         int dist=abs(e->x - uit->LastX);
-        if (dist > MAIN.ValuatorThreshold){
-            laGetIntArray(&ui->PP, &TmpArr);
-            uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
-            uit->TargetIndexValf += ((e->x - uit->LastX) > 0 ? 1 : -1) * fp->Step;
+        if (dist > MAIN.ValuatorThreshold || uit->Dragging){
+            real min,max; int Ranged = laGetFloatRange(&ui->PP, &min, &max); real step=fp->Step; if(Ranged){ step=(max-min)/(ui->R-ui->L); }
+            laGetFloatArray(&ui->PP, &TmpArr);
+            uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
+            int delta=e->x-uit->LastX; if(!uit->Dragging) delta=delta>0?1:-1;
+            uit->TargetIndexValf +=  delta*step;
             laSetFloatArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
             uit->LastX = e->x;
             uit->LastY = e->y;
@@ -1863,7 +1868,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
                 uit->On=SelectOn;
                 laGetFloatArray(&ui->PP, &TmpArr);
                 uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
-                strPrintFloatAfter(buf, 32, 5, uit->TargetIndexValf);
+                strPrintFloatAfter(buf, 32, 5, IsRad?deg(uit->TargetIndexValf):uit->TargetIndexValf);
                 strBeginEdit(&uit->Edit,buf);
                 strSelectLineAll(uit->Edit);
             }
@@ -1877,6 +1882,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
         if (e->key == LA_KEY_ENTER && uit->Edit){
             char* buf=strEndEdit(&uit->Edit, 0);
             real Result; sscanf(buf, "%lf", &Result); free(buf);
+            if(IsRad) Result=rad(Result);
             laSetFloatArraySingle(&ui->PP, ui->Extra->On - 1, Result);
             laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             uit->Dragging = 0;

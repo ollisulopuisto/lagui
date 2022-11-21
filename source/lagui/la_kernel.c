@@ -843,11 +843,11 @@ int la_SetUpUiListMatrix(laUiListDraw *uild, laUiList *Target, int _L, int _R, i
         return 0;
     }
 
-    tnsViewportWithScissor(uildi->L, PanelH - uildi->B, uildi->R - uildi->L, uildi->B - uildi->U);
-    tnsOrtho(Target->L + Target->PanX + uildi->DifX,
-             Target->L + Target->PanX + uildi->DifX + (uildi->R - uildi->L),
-             Target->U + Target->PanY + uildi->DifY + (uildi->B - uildi->U),
-             Target->U + Target->PanY + uildi->DifY,
+    tnsViewportWithScissor(uildi->L-1, PanelH - uildi->B-1, uildi->R - uildi->L+2, uildi->B - uildi->U+2);
+    tnsOrtho(Target->L + Target->PanX + uildi->DifX -1,
+             Target->L + Target->PanX + uildi->DifX +1+ (uildi->R - uildi->L),
+             Target->U + Target->PanY + uildi->DifY +1+ (uildi->B - uildi->U),
+             Target->U + Target->PanY + uildi->DifY -1,
              -100, 100);
 
     lstPushItem(&uild->Items, uildi);
@@ -895,11 +895,11 @@ void la_SetUpUiListMatrixInLine(laUiListDraw *uild, int L, int R, int U, int B, 
 void la_RebuildCurrentUiListMatrix(laUiListDraw *uild, laUiList *Target, int LimH, int PanelH){
     laUiListDrawItem *uildi = uild->Items.pFirst;
 
-    tnsViewportWithScissor(uildi->L, PanelH - uildi->B, uildi->R - uildi->L, uildi->B - uildi->U);
-    tnsOrtho(Target->L + Target->PanX + uildi->DifX,
-             Target->L + Target->PanX + uildi->DifX + (uildi->R - uildi->L),
-             Target->U + Target->PanY + uildi->DifY + (uildi->B - uildi->U),
-             Target->U + Target->PanY + uildi->DifY,
+    tnsViewportWithScissor(uildi->L-1, PanelH - uildi->B-1, uildi->R - uildi->L+2, uildi->B - uildi->U+2);
+    tnsOrtho(Target->L + Target->PanX + uildi->DifX -1,
+             Target->L + Target->PanX + uildi->DifX +1 + (uildi->R - uildi->L),
+             Target->U + Target->PanY + uildi->DifY +1 + (uildi->B - uildi->U),
+             Target->U + Target->PanY + uildi->DifY -1,
              -100, 100);
 }
 void la_RestoreLastUiListMatrix(laUiListDraw *uild, int PanelH){
@@ -916,11 +916,11 @@ void la_RestoreLastUiListMatrix(laUiListDraw *uild, int PanelH){
 
     Target = uildi->Target;
 
-    tnsViewportWithScissor(uildi->L, PanelH - uildi->B, uildi->R - uildi->L, uildi->B - uildi->U);
-    tnsOrtho(Target->L + Target->PanX + uildi->DifX,
-             Target->L + Target->PanX + uildi->DifX + (uildi->R - uildi->L),
-             Target->U + Target->PanY + uildi->DifY + (uildi->B - uildi->U),
-             Target->U + Target->PanY + uildi->DifY,
+    tnsViewportWithScissor(uildi->L-1, PanelH - uildi->B-1, uildi->R - uildi->L+2, uildi->B - uildi->U+2);
+    tnsOrtho(Target->L + Target->PanX + uildi->DifX -1,
+             Target->L + Target->PanX + uildi->DifX +1 + (uildi->R - uildi->L),
+             Target->U + Target->PanY + uildi->DifY +1 + (uildi->B - uildi->U),
+             Target->U + Target->PanY + uildi->DifY -1,
              -100, 100);
 }
 void la_SetupUiListLimitMatrix(laUiListDraw *uild, int L, int R, int U, int B, int PanelH){
@@ -3917,6 +3917,7 @@ int la_ResetUiColum(laColumn *c, laColumn *Top, int U, int L, int R, int LR, int
     int rep;
     int sp;
     int rev;
+    int M=_LA_THEME_PANEL->LM+_LA_THEME_PANEL->RM;
 
     if (!c) return 0;
 
@@ -3930,8 +3931,8 @@ int la_ResetUiColum(laColumn *c, laColumn *Top, int U, int L, int R, int LR, int
         c->IR = sp;
         if (repos){
             c->IR = repos;
-        }else if (c->MaxW*LA_RH && c->IR - c->IL > c->MaxW*LA_RH){
-            c->IR = c->IL + c->MaxW*LA_RH;
+        }else if (c->MaxW*LA_RH && c->IR - c->IL > c->MaxW*LA_RH+M){
+            c->IR = c->IL + c->MaxW*LA_RH+M;
             rev = c->IR;
         }
     }else if (LR == 2){
@@ -3939,8 +3940,8 @@ int la_ResetUiColum(laColumn *c, laColumn *Top, int U, int L, int R, int LR, int
         c->IR = R;
         if (repos){
             c->IL = repos;
-        }else if (c->MaxW*LA_RH && c->IR - c->IL > c->MaxW*LA_RH){
-            c->IL = c->IR - c->MaxW*LA_RH;
+        }else if (c->MaxW*LA_RH && c->IR - c->IL > c->MaxW*LA_RH+M){
+            c->IL = c->IR - c->MaxW*LA_RH-M;
             rev = c->IL;
         }
     }else if (LR == 0){
@@ -4302,12 +4303,12 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                             la_AddInstancePage(ui, TInstance, 0);
                             la_CalcUiTopInfluence(&uil->Columns, ui);
                             if (Template) laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
-                            SubB = la_UpdateUiListRecursive(ui->Page, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) + bt->TM;
+                            SubB = la_UpdateUiListRecursive(ui->Page, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) +(NoDecal?0:bt->TM);
                             ElementB = RowPriority ? (SubB > ElementB ? SubB : ElementB) : SubB;
                             iuil = ui->Page->Item.pNext;
                     }else{
                         la_CalcUiTopInfluence(&uil->Columns, ui);
-                        SubB = la_UpdateUiListRecursive(iuil, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) + bt->TM;
+                        SubB = la_UpdateUiListRecursive(iuil, Gap+Begin+(NoDecal?0:bt->TM), EL+(NoDecal?0:bt->LM), ER-(NoDecal?0:bt->RM), B, Fast, ParentPanel) + (NoDecal?0:bt->TM);
                         ElementB = RowPriority ? (SubB > ElementB ? SubB : ElementB) : SubB;
                         la_CalcUiItemInfluence(&uil->Columns, ui);
                         iuil = iuil->Item.pNext;
@@ -4358,7 +4359,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     la_CalcUiTopInfluence(&uil->Columns, ui);
                     laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
                     SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM), B, Fast, ParentPanel);
-                    ui->TB = SubB + bt->BM;
+                    ui->TB = SubB + (NoDecal?0:bt->TM);
                 }else if (ui->Subs.pFirst){
                     if (!TInstance || TInstance != ui->Page->Instance){
                         la_DestroyTabPage(ui, ui->Subs.pFirst, 0);
@@ -4368,12 +4369,12 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                             la_CalcUiTopInfluence(&uil->Columns, ui);
                             laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
                             SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM), B, Fast, ParentPanel);
-                            ui->TB = SubB + bt->BM;
+                            ui->TB = SubB + (NoDecal?0:bt->TM);
                         }else
                             ui->TB = ui->TU + LA_RH + bt->BM;
                     }else{
                         SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM), B, Fast, ParentPanel);
-                        ui->TB = SubB + bt->BM;
+                        ui->TB = SubB + (NoDecal?0:bt->TM);
                     }
                 }
                 if (ui->TB-ui->TU<LA_RH) ui->TB = ui->TU + LA_RH;
@@ -4392,7 +4393,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     SubB = la_UpdateUiListRecursive(ui->Page,
                         ui->TB + (ui->State == LA_UI_ACTIVE ? 0 : LA_RH)+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-scrollw, B, Fast, ParentPanel);
                     ui->TB = (ui->Page->HeightCoeff > 0 ? ui->TU + ui->Page->HeightCoeff * LA_RH :
-                            (ui->Page->HeightCoeff < 0 ? B + (ui->Page->HeightCoeff+1) * LA_RH : SubB)) + bt->BM;
+                            (ui->Page->HeightCoeff < 0 ? B + (ui->Page->HeightCoeff+1) * LA_RH : SubB)) + (NoDecal?0:bt->TM);
                     int subh = ui->TB-ui->TU-LA_RH-bt->TM-bt->BM;
                     if((ui->Page->TR>ui->TR-(NoDecal?0:bt->RM) && (!ui->Page->ScrollerShownH)) ||
                         (ui->Page->TR<=ui->TR-(NoDecal?0:bt->RM)  && ui->Page->ScrollerShownH)){
@@ -4913,7 +4914,7 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
                 if(!(ui->Flags&LA_UI_FLAGS_NO_OVERLAY)){
                     for (sub = ui->Subs.pFirst; sub; sub = sub->Item.pNext){
                         tnsFlush();
-                        Ret += la_DrawUiListRecursive(uild, sub, L, R, U, B, 10000, ConditionStackLevel, GlobalX, GlobalY, RegisterNodes);
+                        Ret += la_DrawUiListRecursive(uild, sub, L-1, R+1, U-1, B+1, 10000, ConditionStackLevel, GlobalX, GlobalY, RegisterNodes);
                     }
                 }
             }

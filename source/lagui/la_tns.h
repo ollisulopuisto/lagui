@@ -79,16 +79,16 @@ struct _tnsCommand
     GLenum Shade;    //0-falt 1-smooth
     GLfloat UniformColor[4];
 
-    short NumVert;
-    short NumIndex;
-    short VertBegin;
-    short VertEnd; //'END'is the next one after the last one.
-    short ColorBegin;
-    short ColorEnd;
-    short TexCoordBegin;
-    short TexCoordEnd;
-    short NormalBegin;
-    short NormalEnd;
+    int NumVert;
+    int NumIndex;
+    int VertBegin;
+    int VertEnd; //'END'is the next one after the last one.
+    int ColorBegin;
+    int ColorEnd;
+    int TexCoordBegin;
+    int TexCoordEnd;
+    int NormalBegin;
+    int NormalEnd;
     GLushort IndexBegin;
     GLushort IndexEnd;
 
@@ -566,6 +566,9 @@ STRUCTURE(tnsMakeTransformNode){
 
 NEED_STRUCTURE(tnsBatch)
 
+#define TNS_ID_TO_COLOR(color, i)\
+    {color[0]=(real)((i & 0x000000FF)>>0)/255.0; color[1]=(real)((i & 0x0000FF00)>>8)/255.0; color[2]=(real)((i & 0x00FF0000)>>16)/255.0;}
+
 #define TNS_MATERIAL_DRAW_MODE_SOLID 0
 #define TNS_MATERIAL_DRAW_MODE_WIRE 1
 
@@ -1036,6 +1039,8 @@ void tnsPrintMatrix44d(tnsMatrix44d l);
 
 int tnsPointInsideTriangle3d(tnsVector3d v, tnsVector3d v0, tnsVector3d v1, tnsVector3d v2);
 
+int tnsIntersectPlaneRay(tnsVector3d n, tnsVector3d p0, tnsVector3d l0, tnsVector3d l, real* t);
+
 void tnsExtractXYZEuler44d(tnsMatrix44d mat, real *x_result, real *y_result, real *z_result);
 void tnsExtractLocation44d(tnsMatrix44d mat, real *x_result, real *y_result, real *z_result);
 void tnsExtractUniformScale44d(tnsMatrix44d mat, real *result);
@@ -1149,6 +1154,7 @@ void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSel
 
 void la_RegisterModellingOperators();
 
+void tnsGetCameraProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
 void tnsGetCameraViewProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
 void tnsApplyCameraView(int W, int H, tnsCamera *Camera);
 void tnsApplyShadowCameraView(tnsLight *Light);
@@ -1159,6 +1165,8 @@ void tnsLookAt(tnsObject *o, tnsVector3d Target, tnsVector3d Up);
 
 void tnsDrawThisObject(tnsObject *o, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode);
 void tnsDrawObjectTree(tnsObject *from, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode);
+void tnsDrawObjectOrigins(tnsObject *from, tnsObject *active, int AllOrigins);
+void tnsDrawCursor(tnsObject* root);
 void tnsDrawScene(int W, int H, tnsObject *root);
 void tnsDrawWorld(int W, int H);
 
@@ -1296,6 +1304,8 @@ void tnsMakeLinerGradient4dv(real *arr, int num_points, real *rgb0, real *rgb1);
 
 void tnsMakeFoucsSquare(int L, int R, int U, int B, int W);
 void tnsDrawFloor(int Size, int Span, int *ShowAxis);
+void tnsDraw2DGrid10(real L, real R, real U, real B, real xmin, real xmax, real ymin, real ymax, real MostDenseW, real MostDenseH,
+                     real* color4, real AlphaFactor, int ShowGrid, int TextAlign);
 
 void tnsMakeIndexUInt(unsigned int *result, int num, ...);
 void tnsMakeBridgedIndex(unsigned int *result, int num, int revert, int begin);

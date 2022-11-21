@@ -190,6 +190,7 @@ STRUCTURE(laProp){
     char UDFIgnore;
     char UDFOnly;
     char UDFIsSingle;
+    char IsRadAngle;
 
     //int           SignalThrow;
     //int           SignalCatch;
@@ -635,7 +636,7 @@ STRUCTURE(laDiffPost){
 #define LA_UDF_VARIABLE_NODE_SIZE (1<<18)
 #define LA_UDF_FIXED_NODE_SIZE (1<<19)
 #define LA_UDF_LOCAL (1<<20)
-#define LA_UDF_IS_RAD (1<<21)
+#define LA_RAD_ANGLE (1<<21)
 #define LA_UDF_PRINT_STATICS (1<<22)
 #define LA_UDF_NUID_SEEK (1<<23)
 #define LA_UDF_NUID_LINK_FILES (1<<24)

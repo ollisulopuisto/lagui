@@ -122,7 +122,8 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     tnsDrawToOffscreen(e->DeferredOffScr,3,TNS_ATTACHMENT_ARRAY_0_1_2);
     tnsViewportWithScissor(0, 0, W, H);
-    tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll();
+    tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll(); float gpos_clear[]={-1e20, -1e20, -1e20, 0};
+    glClearBufferfv(GL_COLOR, 2, gpos_clear);
 
     tnsApplyCameraView(W, H, c);
     tnsPushMatrix();
@@ -133,12 +134,26 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
     glPointSize(6); glLineWidth(3);
     tnsDrawObjectTree(root, 0, 0, e->SelectMode);
-    glPointSize(1); glLineWidth(2);
+    glPointSize(1); glLineWidth(3);
 
-    glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); //glEnable(GL_POLYGON_OFFSET_LINE); glPolygonOffset(1,1);
+    glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); glEnable(GL_POLYGON_OFFSET_LINE); glEnable(GL_POLYGON_OFFSET_POINT); glPolygonOffset(1,1);
     tnsDrawObjectTree(root, root->Active, 1, 0);
     glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glLineWidth(1);
+
+    if (!e->LineDrawingMode && e->ShowFloorGrid){
+        tnsUseNoTexture();
+        real* color=laThemeColor(bt,LA_BT_BORDER); tnsColor4d(LA_COLOR3(color),0.4);
+        tnsDrawFloor(e->GridSize, e->GridSpan, e->ShowAxis);
+        tnsFlush();
+    }
+
+    glDisable(GL_DEPTH_TEST);
+    tnsDrawCursor(root);
+    glPointSize(8);
+    tnsDrawObjectOrigins(root,root->Active,0); tnsFlush();
+    glPointSize(1);
+    glEnable(GL_DEPTH_TEST);
 
     //laInvoke(0,"M_select",e,&ui->ExtraPP,0,0);
 
@@ -147,13 +162,6 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     tnsFlush();
     //glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-
-    if (!e->LineDrawingMode && e->ShowFloorGrid){
-        tnsUseNoTexture();
-        real* color=laThemeColor(bt,LA_BT_BORDER); tnsColor4d(LA_COLOR3(color),0.4);
-        tnsDrawFloor(e->GridSize, e->GridSpan, e->ShowAxis);
-        tnsFlush();
-    }
 
     glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
 
@@ -190,8 +198,10 @@ void la_RootObjectDrawOverlay(laUiItem *ui, int h){
                 tnsPackAs(GL_LINE_LOOP);
             }
             tnsColor4dv(laThemeColor(bt,LA_BT_TEXT));
-            tnsVertex2d(e->OnX, ui->U); tnsVertex2d(e->OnX, ui->B);
-            tnsVertex2d(ui->L, e->OnY); tnsVertex2d(ui->R, e->OnY);
+            int drawx=(e->DrawCursor==LA_CANVAS_CURSOR_CROSS)||(e->DrawCursor==LA_CANVAS_CURSOR_X);
+            int drawy=(e->DrawCursor==LA_CANVAS_CURSOR_CROSS)||(e->DrawCursor==LA_CANVAS_CURSOR_Y);
+            if(drawx) tnsVertex2d(e->OnX, ui->U); tnsVertex2d(e->OnX, ui->B);
+            if(drawy) tnsVertex2d(ui->L, e->OnY); tnsVertex2d(ui->R, e->OnY);
             tnsPackAs(GL_LINES);
         }
     }
@@ -383,19 +393,17 @@ void la_CanvasDrawOverlay(laUiItem *ui, int h){
 
     if(MAIN.CurrentWindow->MaximizedUi!=ui){
         tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
         tnsPackAs(GL_LINE_LOOP);
     }
 
     if (e->DrawCursor){
         tnsColor4dv(laThemeColor(bt,LA_BT_TEXT));
-        tnsVertex2d(e->OnX, ui->U);
-        tnsVertex2d(e->OnX, ui->B);
-        tnsVertex2d(ui->L, e->OnY);
-        tnsVertex2d(ui->R, e->OnY);
+        int drawx=(e->DrawCursor==LA_CANVAS_CURSOR_CROSS)||(e->DrawCursor==LA_CANVAS_CURSOR_X);
+        int drawy=(e->DrawCursor==LA_CANVAS_CURSOR_CROSS)||(e->DrawCursor==LA_CANVAS_CURSOR_Y);
+        if(drawx) tnsVertex2d(e->OnX, ui->U); tnsVertex2d(e->OnX, ui->B);
+        if(drawy) tnsVertex2d(ui->L, e->OnY); tnsVertex2d(ui->R, e->OnY);
         tnsPackAs(GL_LINES);
         tnsFlush();
     }
@@ -1019,6 +1027,7 @@ void la_RegisterUiTypesViewerWidgets(){
     laAssignNewKey(km, 0, "TNS_align_camera_to_view", LA_KM_SEL_UI_EXTRA, LA_KEY_ALT | LA_KEY_SHIFT, LA_R_MOUSE_DOWN, 0, 0);
     laAssignNewKey(km, 0, "TNS_align_view_to_camera", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, '0', 0);
 
+    laAssignNewKey(km, 0, "M_set_cursor", LA_KM_SEL_UI_EXTRA, 0, LA_L_MOUSE_DOWN, 0, 0);
     laAssignNewKey(km, 0, "M_toggle_edit_mode", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, LA_KEY_TAB, 0);
     laAssignNewKey(km, 0, "M_select", LA_KM_SEL_UI_EXTRA, LA_KEY_ALT, LA_R_MOUSE_DOWN, 0, 0);
     laAssignNewKey(km, 0, "M_select", LA_KM_SEL_UI_EXTRA, LA_KEY_SHIFT, LA_R_MOUSE_DOWN, 0, 0);

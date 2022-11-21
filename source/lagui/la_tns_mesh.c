@@ -250,10 +250,7 @@ void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSel
         }
     }else{
         if(T->BindedShader==T->SelectionShader){
-            int i=mo->Base.SelectID; real color[4]={0,0,0,1};
-            color[0]=(real)((i & 0x000000FF)>>0)/255.0;
-            color[1]=(real)((i & 0x0000FF00)>>8)/255.0;
-            color[2]=(real)((i & 0x00FF0000)>>16)/255.0;
+            int i=mo->Base.SelectID; real color[4]={0,0,0,1}; TNS_ID_TO_COLOR(color,i);
             tnsDrawBatch(mo->Batch,"body",color,0);
         }else{
             tnsUseNormal(1);

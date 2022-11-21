@@ -752,6 +752,8 @@ STRUCTURE(laCanvasTemplate){
 #define LA_CANVAS_CURSOR_CROSS 1
 #define LA_CANVAS_CURSOR_BOX   2
 #define LA_CANVAS_CURSOR_ARROW 3
+#define LA_CANVAS_CURSOR_X     4
+#define LA_CANVAS_CURSOR_Y     5
 
 #define LA_CANVAS_SELECT_MODE_VERTS 0
 #define LA_CANVAS_SELECT_MODE_EDGES 1
@@ -759,6 +761,10 @@ STRUCTURE(laCanvasTemplate){
 
 #define LA_CANVAS_SELECT_THROUGH_OFF 0
 #define LA_CANVAS_SELECT_THROUGH_ON  1
+
+void la_CanvasDrawOverlay(laUiItem *ui, int h);
+void la_CanvasInit(laUiItem *ui);
+void la_CanvasDestroy(laUiItem *ui);
 
 STRUCTURE(laCanvasExtra){
     laListItem Item;
