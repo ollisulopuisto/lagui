@@ -726,6 +726,7 @@ STRUCTURE(laMultiStringExtra){
 NEED_STRUCTURE(laCanvasExtra);
 
 typedef void(*laCanvasDrawFunc)(laBoxedTheme* bt, void* DataInstance, laCanvasExtra* Extra);
+typedef int (*laModalFunc)(laOperator *, laEvent *);
 
 STRUCTURE(laCanvasTemplate){
     laListItem Item;
@@ -737,6 +738,7 @@ STRUCTURE(laCanvasTemplate){
     laPropContainer *TargetContainer;
     laPropContainer *ExtraProps;
     laSubProp       *FakeProp;
+    laModalFunc      ExtraModal;
     //float           LimitYScale;
     laUiInitFunc     Init;
     laUiDestroyFunc  Destroy;
@@ -1672,7 +1674,7 @@ laUiItem *laShowSymbol(laUiList *uil, laColumn *c, int SymbolID, int Height);
 laUiItem *laBeginRow(laUiList *uil, laColumn *c, int Expand, int Even);
 laUiItem *laEndRow(laUiList *uil, laUiItem* Begin);
 laUiItem *laMakeGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget);
-laUiItem *laMakeFoldableGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget, int DefaultFolded);
+laUiItem *laMakeFoldableGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget, int DefaultFolded, int ButtonFlags);
 laUiItem *laMakeEmptyGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget);
 void laEndFoldableGroup(laUiList *sub, laUiItem *group);
 laUiItem *laMakeTab(laUiList *uil, laColumn *c, laWidget* Widget);
@@ -1703,7 +1705,7 @@ laUiTemplate *laFindUiTemplate(char *Identifier);
 void la_DestroyUiTemplate(laUiTemplate* uit);
 void la_DestroyCanvasTemplate(laCanvasTemplate* uit);
 laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header);
-laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
+laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
 
 void laGet2DViewRange(laCanvasExtra *e, int *L, int *R, int *U, int *B);
 void laGet2DViewRanged(laCanvasExtra *e, real *L, real *R, real *U, real *B);

@@ -1965,7 +1965,7 @@ void tnsUnbindTexture(){
         if(T->TexColor->GLTexType == GL_TEXTURE_2D){tnsActiveTexture(GL_TEXTURE0);}
         else if(T->TexColor->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){tnsActiveTexture(GL_TEXTURE1);}
         else if(T->TexColor->GLTexType == GL_TEXTURE_3D){tnsActiveTexture(GL_TEXTURE0);}
-        glBindTexture(T->TexColor->GLTexType, 0); T->TexColor=0;
+        glBindTexture(T->TexColor->GLTexType, -1); T->TexColor=0;
     }
 }
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample){
@@ -3128,7 +3128,7 @@ void tnsDrawStringAutoM(char *content, uint32_t* contentU, real Color[4], int L,
     case LA_TEXT_ALIGN_CENTER: LL = L+(R-L-tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO)) / 2; if(LL<L) LL=L; break;
     default:
     case LA_TEXT_ALIGN_LEFT: LL = L; break;
-    case LA_TEXT_ALIGN_RIGHT: LL = R-(tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO)); break;
+    case LA_TEXT_ALIGN_RIGHT: LL = R-(tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO)); if(LL<L) LL=L; break;
     }
     tnsDrawStringM(content, contentU, Color, LL, R, T, Flags);
 }

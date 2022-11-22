@@ -162,7 +162,9 @@ int la_SocketGetHeight(laUiItem *ui){
 }
 
 int la_ValueGetMinWidth(laUiItem *ui){
-    return LA_RH*4;
+    int ExtraW=0;
+    if(ui->Flags&LA_UI_FLAGS_EXPAND){ ExtraW+=tnsStringGetWidth(ui->PP.LastPs->p->Name,0,0);  }
+    return LA_RH*4+ExtraW;
 }
 int la_LabelGetMinWidth(laUiItem *ui){
     laBoxedTheme *bt = *ui->Type->Theme;

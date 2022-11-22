@@ -3179,16 +3179,16 @@ laUiItem *laMakeGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Wi
     
     return ui;
 }
-laUiItem *laMakeFoldableGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget, int DefaultFolded){
+laUiItem *laMakeFoldableGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget, int DefaultFolded, int ButtonFlags){
     laUiItem *SubUi = laMakeGroup(uil, c, Name, Widget?Widget:0);
     laUiList *sub = SubUi->Page;
     laColumn *s = laFirstColumn(sub);
     SubUi->State = LA_UI_ACTIVE;
 
     laUiItem *b1 = laOnConditionToggle(sub, s, 0, 0, 0, 0, 0);
-    strSafePrint(&b1->ExtraInstructions, "text=%s", Name);
+    strSafePrint(&b1->ExtraInstructions, "text=… %s", Name);
     if(!DefaultFolded) b1->State=LA_UI_ACTIVE;
-    b1->Flags|=LA_UI_FLAGS_NO_DECAL;
+    if(ButtonFlags)b1->Flags|=ButtonFlags; else b1->Flags|=LA_UI_FLAGS_NO_DECAL;
     laShowSeparator(sub, s);
     return SubUi;
 }
@@ -3774,10 +3774,10 @@ laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc
     la_UDFAppendSharedTypePointer(Identifier, uit);
     return uit;
 }
-laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy){
+laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy){
     laCanvasTemplate *t = memAcquire(sizeof(laCanvasTemplate));
     strSafeSet(&t->Identifier, Identifier);
-    t->Draw = Func; t->SecondDraw = SecondDraw; t->TargetContainerID = ForContainer;
+    t->Draw = Func; t->SecondDraw = SecondDraw; t->TargetContainerID = ForContainer; t->ExtraModal=ExtraModal;
     t->Init = CustomInit; t->Destroy = CustomDestroy;
     lstAppendItem(&MAIN.View2DTemplates, t);
     la_UDFAppendSharedTypePointer(Identifier, t);
