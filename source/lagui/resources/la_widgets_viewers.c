@@ -791,7 +791,8 @@ int OPMOD_3DViewCameraMove(laOperator *a, laEvent *e){
 }
 
 int OPCHK_Is2DViewExtra(laPropPack *This, laStringSplitor *ss){
-    if (This && (This->LastPs->p->SubProp == _LA_PROP_2D_EXTRA)) return 1;
+    return 1;
+    //if (This && (This->LastPs->p->SubProp == _LA_PROP_2D_EXTRA)) return 1;
     return 0;
 }
 int OPINV_CanvasZoom(laOperator *a, laEvent *e){

@@ -433,7 +433,7 @@ void laShutoff(){
     tnsQuit();
 
     laPropContainer* pc; while(pc=lstPopItem(&MAIN.PropContainers)){ la_FreePropertyContainer(pc); }
-    laPanel* p; while(p=lstPopItem(&MAIN.WastedPanels)){ memFree(p); }
+    //laPanel* p; while(p=lstPopItem(&MAIN.WastedPanels)){ memFree(p); }
 
     strSafeDump();
 
