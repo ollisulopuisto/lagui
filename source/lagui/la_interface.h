@@ -150,8 +150,10 @@ STRUCTURE(laEvent){
     int SpecialKeyBit;
 
     int p1, p2;
-
     uint32_t Input;
+
+    int IsEraser;
+    real Pressure,AngleX,AngleY;
 
     void *Localized;
 
@@ -270,6 +272,10 @@ STRUCTURE(LA){
     Colormap cmap;
     XIM im;
     XIC ic;
+    int xi_opcode;
+    int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY;
+    int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY;
+    int PointerIsEraser;
 
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
