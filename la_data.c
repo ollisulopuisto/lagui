@@ -3,6 +3,12 @@
 
 extern LA MAIN;
 
+const char* LA_UDF_EXTENSION_STRINGS[]={
+    "LA_UDF_EXTENSION_FLOAT32",
+    "LA_UDF_EXTENSION_RAW",
+    "",
+};
+
 int la_IsThisProp(laProp *p, char *id){
     return (!strcmp(p->Identifier, id));
 }

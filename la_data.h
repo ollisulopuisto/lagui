@@ -608,6 +608,11 @@ STRUCTURE(laDiffPost){
 /* Only little endian are supported right now */
 #define LA_UDF_IDENTIFIER "UDF_LE"
 
+#define LA_UDF_EXTENSION_FLOAT32 (1<<0)
+#define LA_UDF_EXTENSION_RAW (1<<1)
+
+#define LA_UDF_EXTENSION_BITS 0
+
 #define LA_UDF_MARK_TIMESTAMP 3
 
 #define LA_UDF_MODE_APPEND 0

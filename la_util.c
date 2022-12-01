@@ -2053,9 +2053,12 @@ void transState(void *UNUSED, int val){
     laRedrawCurrentWindow();
 }
 
-//=========================================================[ Internet ]
+void laOpenInternetLink(char *url){
+    laSafeString* s=0; strSafePrint(&s, "xdg-open %s", url);
+    system(s->Ptr);
+    strSafeDestroy(&s);
 
-void laOpenInternetLink(char *link){
+    //these were windows stuff
     //HKEY hkRoot, hSubKey;
     //char ValueName[256]={0};
     //char DataValue[256]={0};
@@ -2063,33 +2066,8 @@ void laOpenInternetLink(char *link){
     //unsigned long cbDataValue = 256;
     //char ShellChar[512]={0};
     //DWORD dwType;
-//
+    //
     //ShellExecute(0, "open", link, 0, 0, SW_SHOWNORMAL);
-//
+    //
     //return;
-}
-
-//===========================================================[ deprecated ]
-
-void laSendPanic(char *message){
-    printf("Panic: %s\n",message);
-    exit(0);
-}
-
-//===========================================================[ file util ]
-
-char *txtReadFileAsString(char *FileName){
-    FILE *f = fopen(FileName, "r");
-    int length;
-    fseek(f, 0, SEEK_END);
-    length = ftell(f);
-    fseek(f, 0, SEEK_SET);
-
-    char *buffer = CreateNewBuffer(char, length);
-
-    fread(buffer, sizeof(char), length, f);
-
-    fclose(f);
-
-    return buffer;
 }

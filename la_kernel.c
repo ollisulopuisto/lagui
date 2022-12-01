@@ -433,6 +433,8 @@ int laGetReady(){
     laAddResourceFolder(".");
     laAddResourceFolder("/home/yiming/Documents/sync/Projects/2022/nul5/build");
 
+    laSetMenuBarTemplates(laui_DefaultMenuButtons, laui_DefaultMenuExtras, "🧩LaGUI 2022");
+
     //tns_RegisterResourcesForSoftwareRender();
     la_RegisterGeneralProps();
     la_RegisterInternalTemplates();
@@ -1596,6 +1598,9 @@ void la_ClearUnusedFramebuffers(laWindow* w){
     }
 }
 
+void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName){
+    MAIN.MenuButtons=MenuButtons; MAIN.MenuExtras=MenuExtras; MAIN.MenuProgramName=ProgramName;
+}
 void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
     laPanel *p, *NextP;
     laLayout *l = w->CurrentLayout;
@@ -1913,7 +1918,6 @@ void laDockPanel(laWindow* from, laBlock* b, laPanel* p){
 
     laNotifyUsers("la.windows.panels");
 }
-
 void laPopPanel(laPanel *p){
     if (p->Mode == LA_PANEL_FLOATING_PASSIVE){
         lstRemoveItem(&p->Parent->SubPanels, p);
@@ -1924,7 +1928,6 @@ void laPopPanel(laPanel *p){
         laNotifyUsers("la.windows.panels");
     }
 }
-
 void la_EnsurePanelExtras(laPanel *p){
     laUiTemplate* uit=p->PanelTemplate;
 

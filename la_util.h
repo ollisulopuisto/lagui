@@ -370,23 +370,8 @@ STRUCTURE(laBaseNode){
 };
 
 
-
-char * txtReadFileAsString(char * FileName);
-
-
-void laSendPanic(char * message);
-
-#define SEND_PANIC_ERROR(message)\
-    laSendPanic(message)
-
-#define SEND_NORMAL_ERROR(message)
-
-#define SEND_USER_MESSAGE(message)                                                
-    //MessageBox(0,message, "Message here:",0)
-
 #define CreateNew(Type)\
     calloc(sizeof(Type),1)
-
 
 #define CreateNew_Size(size)\
     calloc(size,1)
@@ -647,6 +632,7 @@ void transState(void* UNUSED, int val);
 void transInitTranslation_zh_cn();
 
 
-void laOpenInternetLink(char * link);
+void laOpenInternetLink(char* url);
 
-
+#define SEND_PANIC_ERROR(msg)\
+	{printf(msg); exit(0);}
