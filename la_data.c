@@ -770,6 +770,10 @@ laProp *la_MakeDetachedProp(laPanel* p, const char *From, const char *Rename){
         ep = np;
         ep->Detached = CreateNewBuffer(int, 1);
         ep->Detached[0] = ((laEnumItem *)ep->Items.pFirst)->Index;
+        break;
+    case LA_PROP_SUB:
+        sp=np; sp->GetCategory=((laSubProp*)np)->GetCategory;
+        break;
     }
     lstAppendItem(&p->PropLinkContainer->Props, np);
     la_AssignPropertyGeneralSub(np);
@@ -969,9 +973,9 @@ laProp *laAddSubGroup(laPropContainer *Container, const char *Identifier, const 
     return p;
 }
 
-void laSubGroupExtraFunctions(laProp* p, laSubUIFilterF* UiFilter, laSubUIThemeF* GetTheme, laSubUIGapF GetGap){
+void laSubGroupExtraFunctions(laProp* p, laSubUIFilterF* UiFilter, laSubUIThemeF* GetTheme, laSubUIGapF GetGap, laSubUICategoryF GetCategory){
     laSubProp *sp=p;
-    sp->UiFilter=UiFilter; sp->GetTheme=GetTheme; sp->GetGap=GetGap;
+    sp->UiFilter=UiFilter; sp->GetTheme=GetTheme; sp->GetGap=GetGap; sp->GetCategory=GetCategory;
 }
 void laSubGroupDetachable(laProp *SubProp, laSubTypeDetachedGet DetachedGet, laSubTypeDetachedGetNext DetachedGetNext){
     laSubProp *sp = SubProp;
@@ -1933,6 +1937,7 @@ int laGetFloatRange(laPropPack *pp, real *min, real *max){
 int laCanGetState(laProp *sub){ laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetState) return 1; } return 0; }
 int laCanGetTheme(laProp *sub){ laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetTheme) return 1; } return 0; }
 int laCanGetGap(laProp *sub){ laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetGap) return 1; } return 0; }
+int laCanGetCategory(laProp *sub){ laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetCategory) return 1; } return 0; }
 int laGetUiState(laProp *sub, void *Instance){
     laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetState) return sp->GetState(Instance); } return 0;
 }
@@ -1941,6 +1946,9 @@ laBoxedTheme* laGetUiTheme(laProp *sub, void* parent, void *Instance){
 }
 int laGetUiGap(laProp *sub, void* parent, void *Instance){
     laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetGap) return sp->GetGap(parent,Instance); } return 0;
+}
+void laGetCategory(laProp *sub, void* parent, void *Instance, char* buf, char** buf_ptr){
+    laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetCategory) sp->GetCategory(parent,Instance, buf, buf_ptr); }
 }
 int laSetState(laProp *sub, void *FromInstance, void *Instance, int State){
     laSubProp *sp = sub;

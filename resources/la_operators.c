@@ -850,7 +850,7 @@ void laui_PanelTemplateSelect(laUiList *uil, laPropPack *This, laPropPack *Opera
 
     gp = OperatorProps->LastPs->p;
     
-    laShowItem(uil, c, OperatorProps, "template");
+    laShowItem(uil, c, OperatorProps, "template")->SymbolID=2;
 }
 
 int OPINV_NewLayout(laOperator *a, laEvent *e){
@@ -1838,6 +1838,8 @@ int OPINV_OpenInternetLink(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+void laget_PanelTemplateCategory(void* rack_unused, laUiTemplate* uit, char* copy, char** ptr);
+
 void la_RegisterBuiltinOperators(){
     laPropContainer *pc; laProp *p;
     laOperatorType *at;
@@ -1867,6 +1869,7 @@ void la_RegisterBuiltinOperators(){
                           0, 0, 0, OPINV_NewPanel, OPMOD_NewPanel, L'🞆', LA_ACTUATOR_SYSTEM);
     pc = laDefineOperatorProps(at, 0);
     p = laAddSubGroup(pc, "template", "Template", "Template selection used to create the new panel", "panel_template", 0, 0, laui_TitleOnly, -1, laget_FirstPanelTemplate, laget_NewPanelGetActiveTemplate, laget_ListNext, 0, 0, laset_NewPanelSetTemplate,0,0);
+    laSubGroupExtraFunctions(p,0,0,0,laget_PanelTemplateCategory);
     at->UiDefine=laui_PanelTemplateSelect;
 
     laCreateOperatorType("LA_block_fold_title", "Fold Title", "Fold the tile bar of the block", 0, 0, 0, OPINV_BlockFoldTitle, 0, L'⯅', LA_ACTUATOR_SYSTEM);

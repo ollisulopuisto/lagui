@@ -280,6 +280,8 @@ STRUCTURE(LA){
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
 
+    int InitDone;
+
     int SpecialKeyStates;
     laKeyMapper KeyMap;
 
@@ -313,6 +315,7 @@ STRUCTURE(LA){
     laListHandle Themes;
     laListHandle UiTypes;
     
+    laListHandle InitPanelTemplates;
     laListHandle PanelTemplates;
     laListHandle View2DTemplates;
     laUiDefineFunc MenuButtons;
@@ -847,6 +850,7 @@ STRUCTURE(laUiTemplate){
     laListItem Item;
     laSafeString *Title;
     laSafeString *Identifier;
+    laSafeString *CategoryName;
     laUiDefineFunc          Define;
     laUiDefineFunc          Header;
     laPanelDetachedPropFunc PropFunc;
@@ -1717,7 +1721,7 @@ laUiTemplate *laFindUiTemplate(char *Identifier);
 
 void la_DestroyUiTemplate(laUiTemplate* uit);
 void la_DestroyCanvasTemplate(laCanvasTemplate* uit);
-laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header);
+laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory);
 laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
 
 void laGet2DViewRange(laCanvasExtra *e, int *L, int *R, int *U, int *B);
@@ -1839,8 +1843,6 @@ void laui_DefaultSubWindowMenuBar(laWindow *w);
 void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context);;
 
 int laCopyToClipboard(unsigned char * text);
-
-void laRegisterInternalNodes() ;
 
 extern laUiType *_LA_UI_FIXED_GROUP;
 extern laUiType *_LA_UI_TAB;

@@ -60,6 +60,7 @@ typedef void *(*laSubGetTypeF)(void *);// inst, returns type ref.
 typedef int (*laSubUIFilterF)(void* parent, void* inst); // 1 show, 0 discard.
 typedef void *(*laSubUIThemeF)(void* parent, void* inst); // return a theme, MAIN.CurrentTheme can always be referenced to produce invert.
 typedef int (*laSubUIGapF)(void* parent, void* inst);
+typedef void (*laSubUICategoryF)(void* parent, void* inst, char *copy_result, char** direct_result);
 typedef void* (*laRawGetF)(void *, int* r_size, int* return_is_a_copy);
 typedef int (*laRawGetSizeF)(void *);
 typedef void (*laRawSetF)(void *, void* data, int copy_size);
@@ -341,6 +342,7 @@ STRUCTURE(laSubProp){
     laSubUIFilterF UiFilter;
     laSubUIThemeF GetTheme;
     laSubUIGapF GetGap;
+    laSubUICategoryF GetCategory;
     int ListHandleOffset;
 
     laSubTypeDetachedGet DetachedGet;
@@ -792,7 +794,7 @@ laProp *laAddSubGroup(laPropContainer *Container, const char *Identifier, const 
                       const char *TargetId, laGetNodeTypeFunc GetType, laWidget* DefaultWidget, laUiDefineFunc DefaultUiDef,
                       int OffsetSize, laSubGetInstanceF Get, laSubGetInstanceF GetActive, laSubGetNextF GetNext, laSubSetInstanceF Set,
                       laSubGetStateF GetState, laSubSetStateF SetState, int ListHandleOffset, u64bit Tag);
-void laSubGroupExtraFunctions(laProp* p, laSubUIFilterF* UiFilter, laSubUIThemeF* GetTheme, laSubUIGapF GetGap);
+void laSubGroupExtraFunctions(laProp* p, laSubUIFilterF* UiFilter, laSubUIThemeF* GetTheme, laSubUIGapF GetGap, laSubUICategoryF GetCategory);
 void laSubGroupDetachable(laProp *SubProp, laSubTypeDetachedGet DetachedGet, laSubTypeDetachedGetNext DetachedGetNext);
 
 laProp *laAddOperatorProperty(laPropContainer *Container, const char *Identifier, const char *Name, const char *Description,
@@ -813,9 +815,11 @@ void laAppendInstance(laSubProp *sub, void *FromInstance, void *Instance);
 int laGetUiState(laProp *sub, void *Instance);
 laBoxedTheme* laGetUiTheme(laProp *sub, void* parent, void *Instance);
 int laGetUiGap(laProp *sub, void* parent, void *Instance);
+void laGetCategory(laProp *sub, void* parent, void *Instance, char* buf, char** buf_ptr);
 int laCanGetState(laProp *sub);
 int laCanGetTheme(laProp *sub);
 int laCanGetGap(laProp *sub);
+int laCanGetCategory(laProp *sub);
 int laSetState(laProp *sub, void *FromInstance, void *Instance, int State);
 
 laPropContainer *la_SetGeneralRoot(laPropContainer **GeneralRoot, const char *Identifier, const char *Name, const char *Description);
@@ -829,7 +833,6 @@ void laSetRootInstance(void *root);
 
 void la_RegisterMainUiTypes();
 void la_RegisterMainThemes();
-void la_RegisterInternalTemplates();
 void la_RegisterInternalProps();
 
 void la_PrintPropStructure();

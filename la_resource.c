@@ -203,7 +203,3 @@ void la_RegisterMainThemes(){
         la_RefreshThemeColor(t);
     }
 }
-
-void la_RegisterInternalTemplates(){
-    la_RegisterBuiltinTemplates();
-}
