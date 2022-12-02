@@ -139,6 +139,7 @@ typedef void (*laLayoutBkgDrawFunc)(void *, void *l);
 typedef void (*laPreFrameF)();
 typedef void (*laPreDrawF)();
 typedef void (*laPostFrameF)();
+typedef void (*laCleanupF)();
 
 STRUCTURE(laEvent){
     laListItem Item;
@@ -245,6 +246,7 @@ STRUCTURE(LA){
     laPreFrameF  PreFrame;
     laPreDrawF   PreDraw;
     laPostFrameF PostFrame;
+    laCleanupF Cleanup;
 
     real IdleStart, DelayStart;
     int DelayTriggered;
@@ -1564,6 +1566,7 @@ void laEnsureUserPreferences();
 
 int laGetReady();
 void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);
+void laSetCleanupCallback(laCleanupF Cleanup);
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
 void laFoldBlockTitle(laBlock* b);
@@ -1806,7 +1809,6 @@ int laOperatorExists(const char* ID);
 int laInvokeUi(laOperator *From, char *ID, laEvent *e, void *inst, laListHandle *Locals, int IgnoreLocals);
 int laInvokeUiP(laOperator *From, laOperatorType *at, laEvent *e, void *inst, laListHandle *Locals, int IgnoreLocals);
 int laInvoke(laOperator *From, char *ID, laEvent *e, laPropPack *This, char *args, char *args2);
-int laInvokeCreateThis(laOperator *From, char *ID, laEvent *e, laPropPack *OrigionalThis, void *FromInstance, char *args, char *args2);
 int laInvokeP(laOperator *From, laOperatorType *at, laEvent *e, laPropPack *This, char *args, char *args2);
 int laInvokePCreateThis(laOperator *From, laOperatorType *at, laEvent *e, laPropPack *OrigionalThis, void *FromInstance, char *args, char *args2);
 void laRequestDelayEvent(real Seconds);

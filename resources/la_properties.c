@@ -407,6 +407,9 @@ void *laget_CanvasExtra(laUiItem *ui){
     return 0;
 }
 
+void laget_UnknownPropertyString(laUDF *udf, char *result, char** here){
+    *here="Unknown Property";
+}
 void laget_MainIdentifier(laUDF *udf, char *result, char** here){
     strcpy(result, "MAIN");
 }
@@ -921,6 +924,9 @@ void la_RegisterInternalProps(){
             
             laAddIntProperty(p, "example_int", "Example Integer", "Example integer", 0, 0, 0, 100, 0, 1, 50, 0, offsetof(LA, example_int), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             laAddStringProperty(p, "example_string", "Example String", "Example string", 0, 0, 0, 0, 1, offsetof(LA,example_string), 0, 0, 0, 0, 0);
+            laAddStringProperty(p, "unknown_prop", "Unknown Property", "Placeholder for unknown property, probably due to a wrong property path, or not setting LA_AS_IDENTIFIER in any of the properties.",
+                LA_WIDGET_STRING_PLAIN, 0, 0, 0, 0, 0, 0, laget_UnknownPropertyString, 0, 0, LA_READ_ONLY);
+        
         }
 
         p = laAddPropertyContainer("la_node_category", "Node Category", "Node category", 0, laui_IdentifierOnly, sizeof(laNodeCategory), 0, 0, 1);{

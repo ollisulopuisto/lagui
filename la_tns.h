@@ -972,7 +972,7 @@ void tnsVectorCopy3d(tnsVector3d from, tnsVector3d to);
 void tnsVectorCopy4d(tnsVector4d from, tnsVector4d to);
 void tnsVectorMultiSelf4d(tnsVector4d from, real num);
 void tnsVectorMultiSelf3d(tnsVector3d from, real num);
-void tnsVectorMultiSelf2d(tnsVector3d from, real num);
+void tnsVectorMultiSelf2d(tnsVector2d from, real num);
 void tnsVectorMulti4d(tnsVector4d to, tnsVector4d from, real num);
 void tnsVectorMulti3d(tnsVector3d to, tnsVector3d from, real num);
 void tnsVectorMulti2d(tnsVector2d to, tnsVector2d from, real num);

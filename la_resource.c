@@ -98,7 +98,6 @@ void la_RegisterMainThemes(){
 "hello(){\n"
 "    world!\n"
 "    This is a LaGUI application 🤔\n"
-"    Now with monospace font support :D\n    And when mixing characters, advances would be correct.\n"
 "}");
 
     la_UDFAppendSharedTypePointer("BT Panel", &_LA_THEME_PANEL);

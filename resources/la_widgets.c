@@ -915,7 +915,8 @@ void la_MultiStringDraw(laUiItem *ui, int h){
     while(Count){ Count/=10; NumberWidth+=MonoWidth; }
 
     if (ui->State!=LA_UI_ACTIVE){
-        strSetEditViewRange(ui->Extra->Edit,ui->Extra->HeightCoeff,(ui->R-ui->L-NumberWidth-bt->LM*2-bt->RM)/MonoWidth);
+        strSetEditViewRange(ui->Extra->Edit,
+            ui->Extra->HeightCoeff>0?ui->Extra->HeightCoeff:((ui->B-ui->U)/LA_RH),(ui->R-ui->L-NumberWidth-bt->LM*2-bt->RM)/MonoWidth);
     }
 
     if(!NoDecal){
@@ -1621,8 +1622,6 @@ int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui){
         case LA_KEY_ARRDOWN: strMoveCursorLine(se, 0, Select); return 1;
         }
         break;
-    case LA_MOUSE_WHEEL_DOWN: strMoveView(se, MAIN.ScrollingSpeed, 0); return 1;
-    case LA_MOUSE_WHEEL_UP: strMoveView(se, -MAIN.ScrollingSpeed, 0); return 1;
     case LA_L_MOUSE_DOWN:
     case LA_MOUSEMOVE:
         if(!ui) return 0;
@@ -2349,7 +2348,8 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
 void la_SetMultistringViewRange(laUiItem* ui, laStringEdit* se, laBoxedTheme* bt){
     int NumberWidth=0; int MonoWidth=tnsGetMonoFontAdvance(); int Count=se->TotalLines;
     while(Count){ Count/=10; NumberWidth+=MonoWidth; }
-    strSetEditViewRange(ui->Extra->Edit,ui->Extra->HeightCoeff,(ui->R-ui->L-NumberWidth-bt->LM*2-bt->RM)/MonoWidth);
+    strSetEditViewRange(ui->Extra->Edit,
+        ui->Extra->HeightCoeff>0?ui->Extra->HeightCoeff:((ui->B-ui->U)/LA_RH),(ui->R-ui->L-NumberWidth-bt->LM*2-bt->RM)/MonoWidth);
 }
 int OPMOD_MultiString(laOperator *a, laEvent *e){
     laUiItem *ui = a->Instance;
@@ -2410,6 +2410,9 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
         laRedrawCurrentPanel();
         if (la_ProcessTextEdit(e, se, ui)) return LA_RUNNING;
     }
+
+    if(e->Type==LA_MOUSE_WHEEL_DOWN){ strMoveView(se, MAIN.ScrollingSpeed, 0); laRedrawCurrentPanel(); return LA_RUNNING; }
+    elif(e->Type==LA_MOUSE_WHEEL_UP){ strMoveView(se, -MAIN.ScrollingSpeed, 0); laRedrawCurrentPanel(); return LA_RUNNING; }
 
     if (e->Type == LA_L_MOUSE_DOWN){
         if (ui->State == LA_UI_NORMAL){

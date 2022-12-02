@@ -843,14 +843,8 @@ int laget_NewPanelGetActiveTemplate(laNewPanelData* np, laUiTemplate* uit){
     return np->SelectedTemplate;
 }
 void laui_PanelTemplateSelect(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
-    laColumn *c;
-    laProp *p, *gp;
-
-    c = laFirstColumn(uil);
-
-    gp = OperatorProps->LastPs->p;
-    
-    laShowItem(uil, c, OperatorProps, "template")->SymbolID=2;
+    laColumn *c = laFirstColumn(uil);
+    laUiItem* ui=laShowItem(uil, c, OperatorProps, "template");ui->SymbolID=2; ui->Flags|=LA_UI_FLAGS_NO_DECAL;
 }
 
 int OPINV_NewLayout(laOperator *a, laEvent *e){
