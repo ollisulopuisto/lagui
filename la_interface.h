@@ -277,7 +277,7 @@ STRUCTURE(LA){
     int xi_opcode;
     int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY;
     int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY;
-    int PointerIsEraser;
+    int PointerIsEraser,IsPen;
 
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;

@@ -672,7 +672,7 @@ void la_SaveEvent(Window hwnd, laEvent *e, int use_last_pos){
             e->x = rx; e->y = ry;
         }
     }
-    e->Pressure=MAIN.PointerIsEraser?MAIN.EraserPressure:MAIN.StylusPressure;
+    e->Pressure=MAIN.IsPen?(MAIN.PointerIsEraser?MAIN.EraserPressure:MAIN.StylusPressure):0.5f;
     e->AngleX=MAIN.PointerIsEraser?MAIN.EraserAngleX:MAIN.StylusAngleX;
     e->AngleY=MAIN.PointerIsEraser?MAIN.EraserAngleY:MAIN.StylusAngleY;
 
@@ -6031,15 +6031,29 @@ void laFinalizeOperators(){
 //=================
 
 
-static void la_RegisterRawMotions(XIRawEvent *event)
+static void la_RecordWacomMotions(XIRawEvent *event)
 {
     double *valuator = event->valuators.values;
     int IsStylus=event->deviceid==MAIN.WacomDeviceStylus;
     if(!IsStylus) MAIN.PointerIsEraser = 1; else MAIN.PointerIsEraser = 0;
+    
+
+    //Window root_return, child_return;
+    //int root_x_return, root_y_return;
+    //int win_x_return, win_y_return;
+    //unsigned int mask_return;
+    //int retval = XQueryPointer(MAIN.dpy, RootWindow(MAIN.dpy,0), &root_return, &child_return,
+    //                            &root_x_return, &root_y_return,
+    //                            &win_x_return, &win_y_return,
+    //                            &mask_return);
+    //
+    //printf("root: x %d y %d\n", win_x_return, win_y_return);
 
     if(XIMaskIsSet(event->valuators.mask, 2)){ if(IsStylus) MAIN.StylusPressure=valuator[2]/65536; else MAIN.EraserPressure=valuator[2]/65536; }
     if(XIMaskIsSet(event->valuators.mask, 3)){ if(IsStylus) MAIN.StylusAngleX=valuator[3]; else MAIN.EraserAngleX=valuator[3]; }
     if(XIMaskIsSet(event->valuators.mask, 4)){ if(IsStylus) MAIN.StylusAngleY=valuator[4]; else MAIN.EraserAngleY=valuator[4]; }
+
+    MAIN.IsPen=1;
 }
 
 
@@ -6218,7 +6232,8 @@ int la_ProcessSysMessage(){
         SendIdle=0; MAIN.IdleStart=MAIN.TimeAccum; MAIN.IdleTriggered=0;
 
         if (cookie->type == GenericEvent && cookie->extension == MAIN.xi_opcode && XGetEventData(MAIN.dpy, cookie)){
-            if (cookie->evtype == XI_RawMotion) la_RegisterRawMotions(cookie->data);
+            if (cookie->evtype == XI_RawMotion) la_RecordWacomMotions(cookie->data);
+            XFreeEventData(MAIN.dpy, cookie); continue;
         }
             
         switch(e.type){
@@ -6234,7 +6249,6 @@ int la_ProcessSysMessage(){
             break;
         case ButtonPress:
             type=LA_MOUSEDOWN;
-            printf("down\n");
             if(e.xbutton.button==1){type|=LA_KEY_MOUSE_LEFT;}
             elif(e.xbutton.button==2){type|=LA_KEY_MOUSE_MIDDLE;}
             elif(e.xbutton.button==3){type|=LA_KEY_MOUSE_RIGHT;}
@@ -6310,7 +6324,7 @@ int la_ProcessSysMessage(){
         default:
             break;
         }
-        XFreeEventData(MAIN.dpy, cookie);
+        MAIN.IsPen=0;
     }
 
     for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
