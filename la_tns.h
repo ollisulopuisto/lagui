@@ -4,6 +4,12 @@
 //#include "tinycthread.h"
 #include <float.h>
 
+#ifdef __cplusplus
+extern "C" const char* TNS_SHADER_COLOR_COMMON;
+#else
+extern const char* TNS_SHADER_COLOR_COMMON;
+#endif
+
 #define TNS_PI 3.1415926535897932384626433832795
 #define deg(r) r / TNS_PI * 180.0
 #define rad(d) d *TNS_PI / 180.0
@@ -58,7 +64,7 @@ struct _tnsShader{
     int iTexColor,iTexNormal,iTexGPos;
     int iTexColorMS;
     int iMultiplyColor, StateMultiplyColor;
-    int iTextureMode, StateTextureMode;
+    int iTextureMode, StateTextureMode, iColorMode;
     int iSampleAmount, StateSampleAmount;
 
     int uViewDir,uViewPos,uFOV;
@@ -980,14 +986,18 @@ real tnsDirectionToRad(tnsVector2d Dir);
 void tnsConvert44df(tnsMatrix44d from, tnsMatrix44f to);
 int tnsTrangleLineBoundBoxTest(tnsRenderTriangle *rt, tnsRenderLine *rl);
 
+#define tnsVectorSet2(to, x,y)\
+    {(to)[0]=x;(to)[1]=y;}
 #define tnsVectorSet3(to, x,y,z)\
     {(to)[0]=x;(to)[1]=y;(to)[2]=z;}
 #define tnsVectorSet4(to, x,y,z,w)\
     {(to)[0]=x;(to)[1]=y;(to)[2]=z;(to)[3]=w;}
+#define tnsVectorSet2v(to, from)\
+    tnsVectorSet2(to,(from)[0],(from)[1])
 #define tnsVectorSet3v(to, from)\
-    tnsVectorSet3(to,from[0],from[1],from[2])
+    tnsVectorSet3(to,(from)[0],(from)[1],(from)[2])
 #define tnsVectorSet4v(to, from)\
-    tnsVectorSet4(to,from[0],from[1],from[2],from[3])
+    tnsVectorSet4(to,(from)[0],(from)[1],(from)[2],(from)[3])
 
 real tnsDistIdv2(real x1, real y1, real x2, real y2);
 real tnsDist3dv(tnsVector3d l, tnsVector3d r);
@@ -1205,6 +1215,7 @@ void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);
 void tnsUnbindTexture();
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample);
+void tnsUniformColorMode(tnsShader* s, int mode);
 void tnsUniformUseMultiplyColor(tnsShader* s, int enable);
 void tnsUseMaskTexture(tnsTexture *t);
 void tnsUseTexture(tnsTexture *t);
@@ -1293,7 +1304,7 @@ void tnsMakeQuad2d(real *arr, real x1, real y1, real x2, real y2, real x3, real 
 void tnsMakeQuadT2d(real *arr, real x1, real y1, real x2, real y2, real x3, real y3, real x4, real y4);
 void tnsMakeQuad3d(real *arr, real x1, real y1, real z1, real x2, real y2, real z2, real x3, real y3, real z3, real x4, real y4, real z4);
 void tnsMakeQuad4d(real *arr, real x1, real y1, real z1, real w1, real x2, real y2, real z2, real w2, real x3, real y3, real z3, real w3, real x4, real y4, real z4, real w4);
-void tnsMakeCircle2d(real *arr, int slices, real ctrX, real ctrY, real r);
+void tnsMakeCircle2d(real *arr, int slices, real ctrX, real ctrY, real r, int jump);
 void tnsMakeArc2d(real *arr, int slices, real ctrX, real ctrY, real r, real rad_begin, real rad_end);
 void tnsMakeRing2d(real *arr, int *index, int slices, real ctrX, real ctrY, real r1, real r2);
 
@@ -1320,8 +1331,8 @@ void tnsSingleLogToLinear(real *a, real gamma);
 void tnsLinearToLog(real *rgb, real gamma);
 void tnsLogToLinear(real *rgb, real gamma);
 void tnsRgbToLuminance(real *rgb);
-void tnsHCYtoRGB(real *hcy, real *rgb);
-void tnsRGBtoHCY(real *rgb, real *hcy);
+void tnsHCY2RGB(real *hcy, real *rgb);
+void tnsRGB2HCY(real *rgb, real *hcy);
 
 tnsLineStrip *tnsCreateLineStrip();
 tnsLineStripPoint *tnsAppendPoint(tnsLineStrip *ls, real X, real Y, real Z);

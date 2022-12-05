@@ -403,8 +403,8 @@ int laGetReady(){
 
     //XDestroyWindow(MAIN.dpy, win);
 
-    MAIN.ColorAccessCorrectGamma = 1;
-    MAIN.Gamma = 1;//2.2; ...?
+    //MAIN.ColorAccessCorrectGamma = 1;
+    MAIN.Gamma = //2.2; //...?
 
     //interactions:
     MAIN.TopFramerate = 60;
@@ -830,12 +830,12 @@ real* laAccentColor(int which){
 }
 void la_RefreshBoxedThemeColor(laBoxedTheme* bt){
     real hcy[3];
-    tnsRGBtoHCY(MAIN.CurrentTheme->Color,hcy);
-    hcy[2]=bt->NormalY; tnsHCYtoRGB(hcy, bt->Normal); bt->Normal[3]=bt->Alpha;
-    hcy[2]=bt->ActiveY; tnsHCYtoRGB(hcy, bt->Active); bt->Active[3]=bt->Alpha;
-    hcy[2]=bt->BorderY; tnsHCYtoRGB(hcy, bt->Border); bt->Border[3]=1;
-    hcy[2]=bt->TextY;   tnsHCYtoRGB(hcy, bt->Text); bt->Text[3]=1;
-    hcy[2]=bt->TextActiveY; tnsHCYtoRGB(hcy, bt->TextActive); bt->TextActive[3]=1;
+    tnsRGB2HCY(MAIN.CurrentTheme->Color,hcy);
+    hcy[2]=bt->NormalY; tnsHCY2RGB(hcy, bt->Normal); bt->Normal[3]=bt->Alpha;
+    hcy[2]=bt->ActiveY; tnsHCY2RGB(hcy, bt->Active); bt->Active[3]=bt->Alpha;
+    hcy[2]=bt->BorderY; tnsHCY2RGB(hcy, bt->Border); bt->Border[3]=1;
+    hcy[2]=bt->TextY;   tnsHCY2RGB(hcy, bt->Text); bt->Text[3]=1;
+    hcy[2]=bt->TextActiveY; tnsHCY2RGB(hcy, bt->TextActive); bt->TextActive[3]=1;
     int *tm=&bt->LM,*tp=&bt->LP;
     for(int i=0;i<4;i++){
         tm[i]=bt->Margins[i]*LA_RH*MAIN.MarginSize;
@@ -846,24 +846,24 @@ void la_RefreshThemeColorSelf(laTheme* th){
     tnsVectorCopy3d(th->AccentColor, th->CursorColor);   th->CursorColor[3]=th->CursorAlpha;
     tnsVectorCopy3d(th->AccentColor, th->SelectionColor);th->SelectionColor[3]=th->SelectionAlpha;
     real hcy[3], usehcy[3];
-    tnsRGBtoHCY(th->Color,hcy); tnsVectorCopy3d(hcy,usehcy);
-    usehcy[2]=th->VertexBrightness; tnsHCYtoRGB(usehcy, th->VertexColor); th->VertexColor[3]=th->VertexTransparency;
-    usehcy[2]=th->EdgeBrightness;   tnsHCYtoRGB(usehcy, th->EdgeColor);   th->EdgeColor[3]=th->EdgeTransparency;
+    tnsRGB2HCY(th->Color,hcy); tnsVectorCopy3d(hcy,usehcy);
+    usehcy[2]=th->VertexBrightness; tnsHCY2RGB(usehcy, th->VertexColor); th->VertexColor[3]=th->VertexTransparency;
+    usehcy[2]=th->EdgeBrightness;   tnsHCY2RGB(usehcy, th->EdgeColor);   th->EdgeColor[3]=th->EdgeTransparency;
     tnsVectorCopy3d(th->AccentColor, th->SVertexColor); th->SVertexColor[3]=th->SelectedVertexTransparency;
     tnsVectorCopy3d(th->AccentColor, th->SEdgeColor); th->SEdgeColor[3]=th->SelectedEdgeTransparency;
     tnsVectorCopy3d(th->AccentColor, th->SFaceColor); th->SFaceColor[3]=th->SelectedFaceTransparency;
 }
 void la_RefreshThemeColor(laTheme* th){
     real hcy[3], usehcy[3], normalhcy[3];
-    tnsRGBtoHCY(th->Color,hcy);
+    tnsRGB2HCY(th->Color,hcy);
     la_RefreshThemeColorSelf(th);
     for(laBoxedTheme* bt = th->BoxedThemes.pFirst;bt;bt=bt->Item.pNext){
         la_RefreshBoxedThemeColor(bt);
         (*bt->BackRef) = bt;
-        tnsRGBtoHCY(bt->Text, usehcy); usehcy[1]*=th->InactiveSaturation;
-        tnsHCYtoRGB(usehcy, bt->TextInactive); bt->TextInactive[3]=th->InactiveMix;
-        tnsRGBtoHCY(bt->Normal, normalhcy); normalhcy[1]*=th->InactiveSaturation;
-        tnsHCYtoRGB(normalhcy, bt->Inactive); bt->Inactive[3]=bt->Alpha*th->InactiveMix;
+        tnsRGB2HCY(bt->Text, usehcy); usehcy[1]*=th->InactiveSaturation;
+        tnsHCY2RGB(usehcy, bt->TextInactive); bt->TextInactive[3]=th->InactiveMix;
+        tnsRGB2HCY(bt->Normal, normalhcy); normalhcy[1]*=th->InactiveSaturation;
+        tnsHCY2RGB(normalhcy, bt->Inactive); bt->Inactive[3]=bt->Alpha*th->InactiveMix;
     }
 }
 
@@ -4772,7 +4772,7 @@ void la_RegenerateWireColors(){
     real hcy[]={0.0,0.8,0.6}; hcy[1]=t->WireSaturation; hcy[2]=t->WireBrightness;
     for(int i=0;i<MAIN.WireColorSlices;i++){
         hcy[0]=(real)i/(real)MAIN.WireColorSlices;
-        tnsHCYtoRGB(hcy, &MAIN.WireColorCache[i*4]); MAIN.WireColorCache[i*4+3]=t->WireTransparency;
+        tnsHCY2RGB(hcy, &MAIN.WireColorCache[i*4]); MAIN.WireColorCache[i*4+3]=t->WireTransparency;
     }
 }
 void la_SendWireVerts(real x1, real y1, real x2, real y2, real circle_r){

@@ -555,6 +555,8 @@ NEED_STRUCTURE(laSubProp);
 void memAssignRef(void* This, void** ptr, void* instance);
 void memAssignRefSafe(laSubProp* sp, void* This, void** ptr, void* instance);
 
+char * strSub(char *input, char *substring, char *replace);
+
 int strGetStringTerminateBy(char * content, char terminator, char * Out);
 int strHeadOfStringMatch(char * Str, char * SubStr);
 int strSkipSegmet(char ** pivot, char * content);

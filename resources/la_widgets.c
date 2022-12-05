@@ -1,6 +1,7 @@
 #include "../la_5.h"
 
 extern LA MAIN;
+extern tnsMain* T;
 
 laWidget _LA_WIDGET_FIXED_GROUP={0};
 laWidget _LA_WIDGET_TAB={0};
@@ -666,7 +667,6 @@ void la_FloatArrayColorDraw(laUiItem *ui, int h){
     int Len, i, Y = ui->U;
 
     laGetFloatArray(&ui->PP, Data);
-    tnsLogToLinear(Data, MAIN.Gamma);
     Len = laGetArrayLength(&ui->PP);
 
     tnsUseNoTexture();
@@ -1041,8 +1041,8 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     ;
     real r = (ui->B - ui->U - bt->TP - bt->BP) / 2;
     int i = 0;
-    real colors[296]; //4*74
-    real verts[148];
+    real colors[584]={0}; //4*72*2+4*2
+    real verts[292]={0}; //72*2*2+2*2
     real hcy[3] = {0, 1, 1};
     real step = 1.0 / 72.0f;
     real RealColor[4] = {0};
@@ -1053,60 +1053,50 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
 
     laGetFloatArray(&ui->PP, RealColor);
 
-    if (MAIN.ColorAccessCorrectGamma) {
-        tnsLogToLinear(RealColor, MAIN.Gamma);
-    }
-
-    tnsRGBtoHCY(RealColor, hcy);
-
-    //if (MAIN.ColorAccessCorrectGamma) {
-    //    tnsSingleLinearToLog(&hcy[2], MAIN.Gamma);
-    //}
-
-    //tnsSingleLinearToLog(&hcy[1], 2.2);
+    tnsRGB2HCY(RealColor, hcy);
 
     PickerPos[0] = c + cos(hcy[0] * TNS_PI * 2) * hcy[1] * r;
     PickerPos[1] = ui->U + r + sin(hcy[0] * TNS_PI * 2) * hcy[1] * r;
 
-    hcy[1] = 1;
     hcy[0] = 0;
+    hcy[1] = 1;
 
     for (i; i < 72; i += 1){
-        int beg = 4 + i * 4;
-        hcy[0] += step;
-        tnsHCYtoRGB(hcy, &colors[beg]);
-        //tnsLinearToLog(&colors[beg], MAIN.Gamma);
-        colors[beg + 3] = 1;
+        int beg = i * 8;
+        hcy[0]+=step; tnsVectorSet3v(&colors[beg],hcy); colors[beg+3]=1;
+        tnsVectorSet4v(&colors[beg+4],&colors[beg]); colors[beg+5]=0;
     }
-    
+
+    tnsFlush();
+
     tnsUseNoTexture();
-    colors[0] = colors[1] = colors[2] = hcy[2];
-    colors[3] = 1;
-    colors[292] = colors[4];
-    colors[293] = colors[5];
-    colors[294] = colors[6];
-    colors[295] = colors[7];
-    tnsColorArray4d(colors, 74);
-    tnsMakeCircle2d(&verts[2], 72, c, ui->U + r, r);
-    verts[0] = c;
-    verts[1] = ui->U + r;
-    verts[146] = verts[2];
-    verts[147] = verts[3];
-    tnsVertexArray2d(verts, 74);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    tnsVectorSet4(&colors[576],1,1,hcy[2],1);
+    tnsVectorSet4(&colors[580],1,0,hcy[2],1);
+    tnsColorArray4d(colors, 146);
+    tnsMakeCircle2d(verts, 72, c, ui->U + r, r, 1);
+    for(int i=0;i<73;i++){ tnsVectorSet2(&verts[2+i*4],c,ui->U + r); }
+    tnsVectorSet4v(&verts[288],&verts[0]);
+    tnsVectorSet4v(&verts[290],&verts[2]);
+    tnsVertexArray2d(verts, 146);
+    tnsPackAs(GL_TRIANGLE_STRIP);
+
+    tnsUniformColorMode(T->immShader,1);
+    tnsFlush();
+    tnsUniformColorMode(T->immShader,0);
 
     tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-    tnsVertexArray2d(&verts[4], 72);
+    tnsMakeCircle2d(verts, 72, c, ui->U + r, r, 0);
+    tnsVertexArray2d(verts, 72);
     tnsPackAs(GL_LINE_LOOP);
 
     tnsColor4dv(RealColor);
-    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 8);
+    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 8,0);
     tnsVertexArray2d(verts, 16);
     tnsPackAs(GL_TRIANGLE_FAN);
     tnsColor4d(1, 1, 1, 1);
     tnsVertexArray2d(verts, 16);
     tnsPackAs(GL_LINE_LOOP);
-    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 7);
+    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 7,0);
     tnsColor4d(0.1, 0.1, 0.1, 1);
     tnsVertexArray2d(verts, 16);
     tnsPackAs(GL_LINE_LOOP);
@@ -1397,7 +1387,7 @@ void la_ValueMeter2DDraw(laUiItem *ui, int h){
     tnsPackAs(GL_LINES);
 
     real circle[48];
-    tnsMakeCircle2d(circle,24,CL,CU,LA_RH2);
+    tnsMakeCircle2d(circle,24,CL,CU,LA_RH2,0);
     tnsVertexArray2d(circle,24);
     tnsPackAs(GL_LINE_LOOP);
 
@@ -2015,8 +2005,7 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
 
     if (e->Type & LA_MOUSE_EVENT && es->Dragging){
         laGetFloatArray(&ui->PP, Color);
-        tnsLogToLinear(Color, MAIN.Gamma);
-        tnsRGBtoHCY(Color, hcy);
+        tnsRGB2HCY(Color, hcy);
         if (es->Dragging==1){
             abso = fabs(atan((real)dy / (real)dx));
             hcy[0] = abso / TNS_PI / 2;
@@ -2030,20 +2019,11 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
                 }
             }
             hcy[1] = dist / r; TNS_CLAMP(hcy[1],0,1);
-            //printf("hcy[1] = %d -> ",hcy[1]);
-            //if (MAIN.ColorAccessCorrectGamma) {
-            //tnsSingleLogToLinear(&hcy[1], 2.2);
-            //}
-            //printf("%d\n", hcy[1]);
         }else if (dist < r + LA_RH * 2 && dx > 0){
             abso = -atan((real)dy / (real)dx) / TNS_PI * 2 + 0.5;
             hcy[2] = abso; TNS_CLAMP(hcy[2],0,1);
-            //if (MAIN.ColorAccessCorrectGamma) {
-            //    tnsSingleLogToLinear(&hcy[2], MAIN.Gamma);
-            //}
         }
-        tnsHCYtoRGB(hcy, Color);
-        tnsLinearToLog(Color, MAIN.Gamma);
+        tnsHCY2RGB(hcy, Color);
         laSetFloatArrayAllArray(&ui->PP, Color);
         laRedrawCurrentPanel();
         return LA_RUNNING;
