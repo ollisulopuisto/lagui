@@ -521,7 +521,7 @@ void la_IntDraw(laUiItem *ui, int h){
         int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
         if(IsVertical){
             Seg = ui->R - ui->L;
-            _U = ui->U + i * LA_RH; _B = _U+Seg * LA_RH;
+            _U = ui->U + i * LA_RH; _B = _U+LA_RH;
         }else{
             Seg = (ui->R - ui->L) / Len;
             _L = ui->L + i * Seg; _R=_L+Seg;
