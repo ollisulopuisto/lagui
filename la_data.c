@@ -1319,11 +1319,6 @@ int laGetIntArray(laPropPack *pp, int *result){
 }
 int laSetFloatArraySingle(laPropPack *pp, int index, real n){
     laFloatProp *p = pp->LastPs->p;
-    //if (pp->LastPs->p->Tag&LA_COLOR_DATA) {
-    //	if (MAIN.ColorAccessCorrectGamma && index!=3) {
-    //		tnsSingleLogToLinear(&n, MAIN.Gamma);
-    //	}
-    //}
     if (p->Max != p->Min){
         n = n > p->Max ? p->Max : (n < p->Min ? p->Min : n);
     }
@@ -1357,11 +1352,6 @@ int laSetFloatArraySingle(laPropPack *pp, int index, real n){
 }
 int laSetFloatArrayAll(laPropPack *pp, real n){
     laFloatProp *p = pp->LastPs->p;
-    //if (pp->LastPs->p->Tag&LA_COLOR_DATA) {
-    //	if (MAIN.ColorAccessCorrectGamma) {
-    //		tnsSingleLogToLinear(&n, MAIN.Gamma);
-    //	}
-    //}
     if (p->Max != p->Min){
         n = n > p->Max ? p->Max : (n < p->Min ? p->Min : n);
     }
@@ -1392,11 +1382,6 @@ int laSetFloatArrayAll(laPropPack *pp, real n){
     return 0;
 }
 int laReadFloatArrayAllArray(laPropPack *pp, real *arr){
-    //if (pp->LastPs->p->Tag&LA_COLOR_DATA) {
-    //	if (MAIN.ColorAccessCorrectGamma) {
-    //		tnsLogToLinear(arr, MAIN.Gamma);
-    //	}
-    //}
     if (((laFloatProp *)pp->LastPs->p)->Base.DetachedPP.LastPs){
         int i = 0, len = laGetArrayLength(pp);
         for (i; i < len; i++){
@@ -1423,11 +1408,6 @@ int laReadFloatArrayAllArray(laPropPack *pp, real *arr){
     return 0;
 }
 int laSetFloatArrayAllArray(laPropPack *pp, real *arr){
-    //if (pp->LastPs->p->Tag&LA_COLOR_DATA) {
-    //	if (MAIN.ColorAccessCorrectGamma) {
-    //		tnsLogToLinear(arr, MAIN.Gamma);
-    //	}
-    //}
     if (((laFloatProp *)pp->LastPs->p)->Base.DetachedPP.LastPs){
         int i = 0, len = laGetArrayLength(pp);
         for (i; i < len; i++){
@@ -1471,18 +1451,8 @@ int laGetFloatArray(laPropPack *pp, real *result){
                 memcpy(result, src, len * sizeof(real));
             }else{ *result=0; }
             return 1;
-            //if (pp->LastPs->p->Tag&LA_COLOR_DATA) {
-            //	if (MAIN.ColorAccessCorrectGamma) {
-            //		tnsLinearToLog(result,MAIN.Gamma);
-            //	}
-            //}
         }else{
             ((laFloatProp *)pp->LastPs->p)->GetAll(pp->LastPs->UseInstance, result);
-            //if (pp->LastPs->p->Tag&LA_COLOR_DATA) {
-            //	if (MAIN.ColorAccessCorrectGamma) {
-            //		tnsLinearToLog(result, MAIN.Gamma);
-            //	}
-            //}
             return 1;
         }
     }

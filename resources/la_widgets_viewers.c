@@ -383,11 +383,10 @@ void la_CanvasDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     if (ui->CanvasTemplate && ui->CanvasTemplate->Draw) ui->CanvasTemplate->Draw(bt, ui->PP.EndInstance, ui);
 }
-void la_CanvasDrawOverlay(laUiItem *ui, int h){
+
+void la_CanvasDefaultOverlay(laUiItem* ui, int h){
     laCanvasExtra *e = ui->Extra;
     laBoxedTheme *bt = (*ui->Type->Theme);
-
-    tnsDraw2DTextureDirectly(e->OffScr->pColor[0], ui->L, ui->U, ui->R - ui->L, ui->B - ui->U);
 
     tnsUseNoTexture();
 
@@ -420,6 +419,14 @@ void la_CanvasDrawOverlay(laUiItem *ui, int h){
         tnsDrawStringAuto("◿",laThemeColor(bt,LA_BT_BORDER),ui->R-LA_RH, ui->R, ui->B-bt->BM-LA_RH, LA_TEXT_ALIGN_CENTER);
 
     tnsFlush();
+}
+void la_CanvasDrawOverlay(laUiItem *ui, int h){
+    laCanvasExtra *e = ui->Extra;
+    laBoxedTheme *bt = (*ui->Type->Theme);
+
+    tnsDraw2DTextureDirectly(e->OffScr->pColor[0], ui->L, ui->U, ui->R - ui->L, ui->B - ui->U);
+
+    la_CanvasDefaultOverlay(ui, h);
 }
 
 int la_AnimateUiListRecursive(laUiList *uil);

@@ -153,7 +153,8 @@ void main(){\n\
         vec3 oNormal=fNormal; if(view<0){ oNormal=-fNormal; }\n\
         outNormal = oNormal;\n\
     }\n\
-    if(ColorMode!=0){ color.rgb=okhsl_to_srgb(color.rgb); }\n\
+    if(ColorMode==1){ color.rgb=okhsl_to_srgb(color.rgb); }\n\
+    else if(ColorMode==2){ color.rgb=to_log_srgb(color.rgb); }\n\
     outColor = color;\n\
     outGPos = fGPos;\n\
 }";
@@ -479,6 +480,7 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iTexColorMS = glGetUniformLocation(program, "TexColorMS");
     tns->iMultiplyColor = glGetUniformLocation(program, "MultiplyColor");
     tns->iTextureMode = glGetUniformLocation(program, "TextureMode");
+    tns->iColorMode = glGetUniformLocation(program, "ColorMode");
     tns->iSampleAmount = glGetUniformLocation(program, "SampleAmount");
     tns->iUseNormal = glGetUniformLocation(program, "UseNormal");
     if(tns->iTexColor>=0){glUniform1i(tns->iTexColor, 0);}
@@ -3810,44 +3812,28 @@ tnsMaterial *tnsFindMaterial(char *name){
 
 extern LA MAIN;
 
-void tnsSingleLinearToLog(real *a, real gamma){
-    if (*a < 0) *a = 0;
-    *a = powf(*a, gamma);
-}
-void tnsSingleLogToLinear(real *a, real gamma){
-    if (*a < 0) *a = 0;
-    *a = powf(*a, 1.0f / gamma);
-}
-void tnsLinearToLog(real *rgb, real gamma){
-    if (rgb[0] < 0) rgb[0] = 0;
-    if (rgb[1] < 0) rgb[1] = 0;
-    if (rgb[2] < 0) rgb[2] = 0;
-    rgb[0] = pow(rgb[0], gamma);
-    rgb[1] = pow(rgb[1], gamma);
-    rgb[2] = pow(rgb[2], gamma);
-}
-void tnsLogToLinear(real *rgb, real gamma){
-    if (rgb[0] < 0) rgb[0] = 0;
-    if (rgb[1] < 0) rgb[1] = 0;
-    if (rgb[2] < 0) rgb[2] = 0;
-    rgb[0] = pow(rgb[0], 1.0f / gamma);
-    rgb[1] = pow(rgb[1], 1.0f / gamma);
-    rgb[2] = pow(rgb[2], 1.0f / gamma);
-}
-void tnsRgbToLuminance(real *rgb){
-    real l;
-    if (rgb[0] < 0) rgb[0] = 0;
-    if (rgb[1] < 0) rgb[1] = 0;
-    if (rgb[2] < 0) rgb[2] = 0;
-    l = rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
-    rgb[0] = rgb[1] = rgb[2] = l;
-}
 
-real _srgb_transfer_function(real a){
+static real _srgb_transfer_function(real a){
 	return .0031308f >= a ? 12.92f * a : 1.055f * powf(a, .4166666666666667f) - .055f;
 }
-real _srgb_transfer_function_inv(real a){
+static real _srgb_transfer_function_inv(real a){
 	return .04045f < a ? powf((a + .055f) / 1.055f, 2.4f) : a / 12.92f;
+}
+void tns2LogsRGBSingle(real* a){
+    *a=_srgb_transfer_function(*a);
+}
+void tns2LinearsRGBSingle(real* a){
+    *a=_srgb_transfer_function_inv(*a);
+}
+void tns2LogsRGB(real* srgb){
+    srgb[0]=_srgb_transfer_function(srgb[0]);
+    srgb[1]=_srgb_transfer_function(srgb[1]);
+    srgb[2]=_srgb_transfer_function(srgb[2]);
+}
+void tns2LinearsRGB(real* srgb){
+    srgb[0]=_srgb_transfer_function_inv(srgb[0]);
+    srgb[1]=_srgb_transfer_function_inv(srgb[1]);
+    srgb[2]=_srgb_transfer_function_inv(srgb[2]);
 }
 void tnsRGB2OKLAB(real* rgb, real* oklab){
     real l = 0.4122214708f * rgb[0] + 0.5363325363f * rgb[1] + 0.0514459929f * rgb[2];
@@ -3871,7 +3857,7 @@ void tnsOKLAB2RGB(real* oklab, real* rgb){
     rgb[1]=-1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s;
     rgb[2]=-0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s;
 }
-real _compute_max_saturation(real a, real b){
+static real _compute_max_saturation(real a, real b){
 	real k0, k1, k2, k3, k4, wl, wm, ws;
 	if (-1.88170328f * a - 0.80936493f * b > 1){
 		k0 = +1.19086277f; k1 = +1.76576728f; k2 = +0.59662641f; k3 = +0.75515197f; k4 = +0.56771245f;
@@ -3915,7 +3901,7 @@ real _compute_max_saturation(real a, real b){
 
 	return S;
 }
-void _find_cusp(real a, real b, real *l, real *c)
+static void _find_cusp(real a, real b, real *l, real *c)
 {
 	real S_cusp = _compute_max_saturation(a, b);
     real oklab[3]={1, S_cusp * a, S_cusp * b}; real rgb_at_max[3];
@@ -3924,7 +3910,7 @@ void _find_cusp(real a, real b, real *l, real *c)
 	real C_cusp = L_cusp * S_cusp;
 	*l=L_cusp; *c=C_cusp;
 }
-real _find_gamut_intersection(real a, real b, real L1, real C1, real L0, real cusp_L, real cusp_C)
+static real _find_gamut_intersection(real a, real b, real L1, real C1, real L0, real cusp_L, real cusp_C)
 {
 	real t;
 	if (((L1 - L0) * cusp_C - (cusp_L - L0) * C1) <= 0.f) {
@@ -3993,19 +3979,19 @@ real _find_gamut_intersection(real a, real b, real L1, real C1, real L0, real cu
 
 	return t;
 }
-real _toe(real x) {
+static real _toe(real x) {
 	const real k_1 = 0.206f; const real k_2 = 0.03f; const real k_3 = (1.f + k_1) / (1.f + k_2);
 	return 0.5f * (k_3 * x - k_1 + sqrt((k_3 * x - k_1) * (k_3 * x - k_1) + 4 * k_2 * k_3 * x));
 }
-real _toe_inv(real x) {
+static real _toe_inv(real x) {
 	const real k_1 = 0.206f; const real k_2 = 0.03f; const real k_3 = (1.f + k_1) / (1.f + k_2);
 	return (x * x + k_1 * x) / (k_3 * (x + k_2));
 }
-void _to_ST(real cusp_L, real cusp_C, real* _s, real* _t) {
+static void _to_ST(real cusp_L, real cusp_C, real* _s, real* _t) {
 	real L = cusp_L; real C = cusp_C;
 	*_s=C / L; *_t=C / (1 - L);
 }
-void _get_ST_mid(real a_, real b_, real *s,real *t){
+static void _get_ST_mid(real a_, real b_, real *s,real *t){
 	*s = 0.11516993f + 1.f / (
 		+7.44778970f + 4.15901240f * b_
 		+ a_ * (-2.19557347f + 1.75198401f * b_
@@ -4021,7 +4007,7 @@ void _get_ST_mid(real a_, real b_, real *s,real *t){
 					)))
 		);
 }
-void _get_Cs(real L, real a_, real b_,real *rC_0, real *rC_mid, real *rC_max){
+static void _get_Cs(real L, real a_, real b_,real *rC_0, real *rC_mid, real *rC_max){
 	real cusp_L,cusp_C; _find_cusp(a_, b_,&cusp_L,&cusp_C);
 
 	real C_max = _find_gamut_intersection(a_, b_, L, 1, L,cusp_L,cusp_C);

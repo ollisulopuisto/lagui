@@ -669,6 +669,8 @@ void la_FloatArrayColorDraw(laUiItem *ui, int h){
     laGetFloatArray(&ui->PP, Data);
     Len = laGetArrayLength(&ui->PP);
 
+    if(ui->PP.LastPs->p->Tag&LA_PROP_IS_LINEAR_SRGB){ tns2LogsRGB(Data); }
+
     tnsUseNoTexture();
     tnsColor4d(Data[0], Data[1], Data[2], /*Len>3?Data[4]:*/ 1);
     tnsVertex2d(ui->L, Y);
@@ -1045,13 +1047,15 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     real verts[292]={0}; //72*2*2+2*2
     real hcy[3] = {0, 1, 1};
     real step = 1.0 / 72.0f;
-    real RealColor[4] = {0};
+    real RealColor[4] = {0,0,0,1};
     real PickerPos[2];
     real pi_4;
     GLuint index[26];
     real v, cv, sv;
 
     laGetFloatArray(&ui->PP, RealColor);
+
+    if(ui->PP.LastPs->p->Tag&LA_PROP_IS_LINEAR_SRGB){ tns2LogsRGB(RealColor); }
 
     tnsRGB2HCY(RealColor, hcy);
 
@@ -1089,18 +1093,6 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     tnsVertexArray2d(verts, 72);
     tnsPackAs(GL_LINE_LOOP);
 
-    tnsColor4dv(RealColor);
-    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 8,0);
-    tnsVertexArray2d(verts, 16);
-    tnsPackAs(GL_TRIANGLE_FAN);
-    tnsColor4d(1, 1, 1, 1);
-    tnsVertexArray2d(verts, 16);
-    tnsPackAs(GL_LINE_LOOP);
-    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 7,0);
-    tnsColor4d(0.1, 0.1, 0.1, 1);
-    tnsVertexArray2d(verts, 16);
-    tnsPackAs(GL_LINE_LOOP);
-
     pi_4 = TNS_PI / 4;
 
     tnsMakeArc2d(&verts[26], 12, c, ui->U + r, r + bt->LM + h, pi_4, -pi_4);
@@ -1129,6 +1121,18 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     tnsColor4d(1, 1, 1, 1);
     tnsVertexArray2d(verts, 2);
     tnsPackAs(GL_LINES);
+
+    tnsColor4dv(RealColor);
+    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 8,0);
+    tnsVertexArray2d(verts, 16);
+    tnsPackAs(GL_TRIANGLE_FAN);
+    tnsColor4d(1, 1, 1, 1);
+    tnsVertexArray2d(verts, 16);
+    tnsPackAs(GL_LINE_LOOP);
+    tnsMakeCircle2d(verts, 16, PickerPos[0], PickerPos[1], 7,0);
+    tnsColor4d(0.1, 0.1, 0.1, 1);
+    tnsVertexArray2d(verts, 16);
+    tnsPackAs(GL_LINE_LOOP);
 
     if(ui->Extra->HeightCoeff>=0)
         tnsDrawStringAuto("◿",laThemeColor(bt,LA_BT_BORDER),ui->R-LA_RH, ui->R, ui->B-bt->BM-LA_RH, LA_TEXT_ALIGN_CENTER);
@@ -2005,6 +2009,7 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
 
     if (e->Type & LA_MOUSE_EVENT && es->Dragging){
         laGetFloatArray(&ui->PP, Color);
+        if(ui->PP.LastPs->p->Tag&LA_PROP_IS_LINEAR_SRGB){ tns2LogsRGB(Color); }
         tnsRGB2HCY(Color, hcy);
         if (es->Dragging==1){
             abso = fabs(atan((real)dy / (real)dx));
@@ -2024,6 +2029,7 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
             hcy[2] = abso; TNS_CLAMP(hcy[2],0,1);
         }
         tnsHCY2RGB(hcy, Color);
+        if(ui->PP.LastPs->p->Tag&LA_PROP_IS_LINEAR_SRGB){ tns2LinearsRGB(Color); }
         laSetFloatArrayAllArray(&ui->PP, Color);
         laRedrawCurrentPanel();
         return LA_RUNNING;

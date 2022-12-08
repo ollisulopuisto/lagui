@@ -1326,11 +1326,12 @@ void tnsMakeBridgedIndex(unsigned int *result, int num, int revert, int begin);
 void DrawWireRect2dp(real x, real y, real x2, real y2);
 void tnsViewportWithScissor(int x, int y, int w, int h);
 
-void tnsSingleLinearToLog(real *a, real gamma);
-void tnsSingleLogToLinear(real *a, real gamma);
-void tnsLinearToLog(real *rgb, real gamma);
-void tnsLogToLinear(real *rgb, real gamma);
-void tnsRgbToLuminance(real *rgb);
+void tns2LogsRGBSingle(real* a);
+void tns2LinearsRGBSingle(real* a);
+void tns2LogsRGB(real* srgb);
+void tns2LinearsRGB(real* srgb);
+void tnsRGB2OKLAB(real* rgb, real* oklab);
+void tnsOKLAB2RGB(real* oklab, real* rgb);
 void tnsHCY2RGB(real *hcy, real *rgb);
 void tnsRGB2HCY(real *rgb, real *hcy);
 
