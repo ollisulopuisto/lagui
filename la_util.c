@@ -136,12 +136,12 @@ int arrEnsureLength(void** head, int next, int* max, size_t ElementSize){
     int UseMax=*max; int nocopy=(!UseMax);
     if(next>=UseMax){
         if(!UseMax){ UseMax=50; }
-        int AllocMax=next>(UseMax*2)?next:(UseMax*2);
+        int AllocMax=next>(UseMax*2)?(next+16):(UseMax*2);
         void* data = CreateNew_Size(ElementSize* AllocMax);
         if(((*head) || next)&&(!nocopy)){ memcpy(data, *head, ElementSize*UseMax); }
         if(*head) free(*head);
         *head=data;
-        *max= AllocMax;
+        *max=AllocMax;
         return 1;
     }
     return 0;

@@ -630,8 +630,8 @@ laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name
 
     return pc;
 }
-void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi){
-    pc->BeforeFree=BeforeFree; pc->UndoTouched=Touched; pc->UDFPropagate=UDFPropagate; pc->MenuUiDefine=MenuUi;
+void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerResetF Reset, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi){
+    pc->BeforeFree=BeforeFree; pc->Reset=Reset; pc->UndoTouched=Touched; pc->UDFPropagate=UDFPropagate; pc->MenuUiDefine=MenuUi;
     if(!pc->OtherAlloc && UDFPropagate){
         laAddOperatorProperty(pc,"__udf_propagate","Propagate","Propagate UDF to all child nodes", "LA_udf_propagate", 0,0);
     }
@@ -3386,7 +3386,7 @@ void laClearSaveProp(){
 int la_ScanForModifiedRecursive(laPropPack* pp, int ReturnIfAnyMod, int ReturnIfAnyEmpty, int* rempty, int RegisterToUDF){
     int result=0;
     laProp* p=pp->LastPs->p; laPropIterator pi={0};
-    if(p->PropertyType!=LA_PROP_SUB || p->UDFIsRefer || p->UDFIgnore) return 0;
+    if(p->PropertyType!=LA_PROP_SUB || p->UDFIsRefer || p->UDFIgnore || p->UDFOnly) return 0;
     la_EnsureSubTarget(p, 0); //if(p->SubProp && p->SubProp->Hyper!=2) return 0;
     void* inst = laGetInstance(p, pp->LastPs->UseInstance, &pi);
     while(inst){
@@ -3946,7 +3946,7 @@ int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, 
             laPropContainer* spc=p->SubProp; if(((laSubProp*)p)->GetType){spc=((laSubProp*)p)->GetType(lip->p);}
             laDBInst* newdbi=laAddDBInst(0, lip->p, spc, diff); dt->p=newdbi;
             for (subp = spc->Props.pFirst; subp; subp = subp->Item.pNext){
-                if (subp->UDFIgnore) continue;
+                if (subp->UDFIgnore || subp->UDFOnly) continue;
                 if (subp->PropertyType == LA_PROP_OPERATOR) continue;
                 laPropStep SubPS = {0}; laPropPack SubPP = {0}; laPropIterator pi={0};
                 SubPP.RawThis = pp; SubPS.p = subp; SubPS.UseInstance = lip->p; SubPP.LastPs=&SubPS;
@@ -3995,7 +3995,7 @@ int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, 
         dpi=dbi->Props.pFirst;
         for (subp = spc->Props.pFirst; subp; subp = subp->Item.pNext){
             if (subp->PropertyType == LA_PROP_OPERATOR) continue;
-            if(subp->UDFIgnore){ continue; }
+            if (subp->UDFIgnore || subp->UDFOnly) continue;
 
             if((!dpi)||dpi->p!=subp) printf("Prop doesn't match\n");
 
@@ -4051,7 +4051,7 @@ int laIterateDB(laDBInst* parent, laPropPack* pp, laDiff* diff, laDBProp* dp){
                 
                 for (subp = spc->Props.pFirst; subp; subp = subp->Item.pNext){
                     if (subp->PropertyType == LA_PROP_OPERATOR) continue;
-                    if(subp->UDFIgnore){ continue; }
+                    if (subp->UDFIgnore || subp->UDFOnly) continue;
 
                     if(diff && ((!dpi)||dpi->p!=subp)){
                          printf("Prop doesn't match\n");}
@@ -4154,7 +4154,7 @@ void la_FreeInstance(void* inst, laPropContainer* pc, int no_free){
     }
     if(!no_free && !pc->OtherAlloc) memFree(inst);
 }
-void la_ResetInstance(void* inst, laPropContainer* pc){ memset(inst,0,pc->NodeSize); }
+void la_ResetInstance(void* inst, laPropContainer* pc){ if(pc->Reset) pc->Reset(inst); else memset(inst,0,pc->NodeSize); }
 
 laListHandle* la_GetOriginalListHandle(laDiffCommandSub* dcs){
     laProp*p =dcs->Base.p;

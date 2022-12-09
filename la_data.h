@@ -68,6 +68,7 @@ typedef void (*laRawSetF)(void *, void* data, int copy_size);
 typedef void (*laContainerPostReadFunc)(void *);
 typedef laPropContainer* (*laGetNodeTypeFunc)(void *);
 typedef void (*laContainerBeforeFreeF)(void *);
+typedef void (*laContainerResetF)(void *);
 typedef void (*laContainerUndoTouchedF)(void *, u64bit hint);
 typedef void (*laContainerpUDFPropagateF)(void *, void* udf, int Force);
 
@@ -116,8 +117,9 @@ STRUCTURE(laPropContainer){
 
     int NodeSize;
 
-    laContainerBeforeFreeF BeforeFree;
+    laContainerBeforeFreeF  BeforeFree;
     laContainerUndoTouchedF UndoTouched;
+    laContainerResetF       Reset;
     laContainerpUDFPropagateF UDFPropagate;
     laContainerPostReadFunc PostRead;
     laContainerPostReadFunc PostReadIm;
@@ -752,7 +754,7 @@ void la_FreePropertyContainer(laPropContainer* pc);
 
 laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name, const char *Description, uint32_t IconID, laUiDefineFunc DefaultUiDefine,
                                         int NodeSize, laContainerPostReadFunc PostRead, laContainerPostReadFunc PostReadIm, int IsHyper);
-void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerUndoTouchedF UndoTouched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi);
+void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerResetF Reset, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi);
 const char *la_GetPropertyTypeString(int Type);
 
 NEED_STRUCTURE(laWidget);
