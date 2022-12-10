@@ -106,6 +106,12 @@ typedef void (*laPanelDetachedPropFunc)(void *panel);
 NEED_STRUCTURE(laCanvasTemplate);
 NEED_STRUCTURE(laKeyMapper);
 
+
+STRUCTURE(laSaverDummy){
+    laListItem Item;
+    real pad;
+};
+
 STRUCTURE(laPropContainer){
     laListItem Item;
 
@@ -138,6 +144,8 @@ STRUCTURE(laPropContainer){
     laListHandle LocalUsers;
 
     int validated;
+    laProp* SaverDummy;
+
 };
 
 NEED_STRUCTURE(laUiType);
@@ -194,6 +202,7 @@ STRUCTURE(laProp){
     char UDFIgnore;
     char UDFOnly;
     char UDFIsSingle;
+    char UDFSingleManageable;
     char IsRadAngle;
 
     //int           SignalThrow;
@@ -733,6 +742,7 @@ void* laGetRaw(laPropPack *pp, int* r_size, int* return_is_a_copy);
 int laSetRaw(laPropPack *pp, void* data, int _size);
 
 void laMarkPropChanged(laPropPack* pp);
+void laMarkMemChanged(void* memuser);
 
 void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Value);
 
@@ -752,8 +762,12 @@ void laThrowToTrashBin(void* Data, char *ContainerString);
 void la_FreeProperty(laProp* p);
 void la_FreePropertyContainer(laPropContainer* pc);
 
+laSaverDummy* laGetSaverDummy(void* instance, laSubProp* p);
+void laPurgeSaverDummy(void* instance, laSubProp* p);
+
 laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name, const char *Description, uint32_t IconID, laUiDefineFunc DefaultUiDefine,
                                         int NodeSize, laContainerPostReadFunc PostRead, laContainerPostReadFunc PostReadIm, int IsHyper);
+laProp* laPropContainerManageable(laPropContainer* pc, int offset_of_dummy_list);
 void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerResetF Reset, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi);
 const char *la_GetPropertyTypeString(int Type);
 

@@ -307,6 +307,10 @@ STRUCTURE(LA){
     laPropContainer *ContainerOperator;
     laPropContainer *ContainerCollection;
 
+    laPropContainer *_CONTAINER_SETTING;
+    laProp          *_PROP_SETTING;
+    laPropContainer *_CONTAINER_SETTING_PROPAGATE_TO;
+    void            *_CONTAINER_SETTING_INSTANCE;
     laListHandle PropContainers;
     laRoot DataRoot;
     laPanel *PropMatcherContextP;
@@ -345,7 +349,11 @@ STRUCTURE(LA){
     laListHandle ManagedUDFs;
     laListHandle ManagedSaveProps;
     laManagedUDF* DummyManageUDF;
+    laManagedUDF* DummyManageUDFSingle;
+    laManagedUDF* DummyManageUDFSingleForce;
     int          ManagerDefaultView;
+    int          SetUDFPending;
+    laPropContainer* SaverDummyContainer;
 
     laListHandle DBInstPendingAcquireDBP;
     laListHandle DBInstPendingAcquireDiffCMD;

@@ -2757,9 +2757,10 @@ int tnsInvalidateFontCache(){
         FT_Set_Char_Size(f->ftfacemono, 0, (GenHeight << 6)*f->MonoScale, 96, 96); FT_Glyph glyph;
         if (FT_Load_Char(f->ftfacemono, 'a', FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP)||
             FT_Get_Glyph(f->ftfacemono->glyph, &glyph)){ SEND_PANIC_ERROR("Monospace font doesn't contain character 'a'"); }
-        f->MonoAdvance=f->ftfacemono->glyph->advance.x/64.0;
+        f->MonoAdvance=(real)f->ftfacemono->glyph->advance.x/64.0;
         if(glyph) FT_Done_Glyph(glyph);
     }
+    glClearTexImage(f->TexBuffer.GLTexHandle, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
 }
 tnsFontSingleCharacter *tfntFetchCharTextureIDW(uint32_t ch, int UseMono);
 void tnsLoadSystemFontMono(char* mono){
@@ -2782,7 +2783,7 @@ void tnsLoadSystemFontMono(char* mono){
         logPrint("Monospace font scale: %.2f\n",f->MonoScale); FT_Glyph glyph;
         if (FT_Load_Char(f->ftfacemono, 'a', FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP)||
             FT_Get_Glyph(f->ftfacemono->glyph, &glyph)){ SEND_PANIC_ERROR("Monospace font doesn't contain character 'a'"); }
-        f->MonoAdvance=f->ftfacemono->glyph->advance.x/64.0;
+        f->MonoAdvance=(real)f->ftfacemono->glyph->advance.x/64.0;
         if(glyph) FT_Done_Glyph(glyph);
     }
 };
@@ -2839,17 +2840,17 @@ int tnsLoadVectorGraphPackage(const char *name, unsigned int size){
 };
 
 int tfntBufferWidthEnough(int total_width, int current_width, int this_width){
-    return (current_width + this_width < total_width);
+    return (current_width + this_width +1 < total_width);
 }
 
 void tfntApplyCharacterBufferOffset(tnsFont *f, tnsFontSingleCharacter *fsc){
     if (!tfntBufferWidthEnough(TNS_FONT_BUFFER_W, f->CurrentX, fsc->width)){
-        f->CurrentY += f->height+1;
+        f->CurrentY += (f->height+1);
         f->CurrentX = 0;
     }
     fsc->bufferx = f->CurrentX;
     fsc->buffery = f->CurrentY;
-    f->CurrentX += fsc->width;
+    f->CurrentX += (fsc->width+1);
 }
 
 tnsFontSingleCharacter *tfntFetchVectorGraphTextureIDW(uint32_t ID){
@@ -2976,7 +2977,7 @@ tnsFontSingleCharacter *tfntFetchCharTextureIDW(uint32_t ch, int UseMono){
     h = bm.rows;
     fsc->width = w;
     fsc->height = h;
-    fsc->advx = face->glyph->advance.x / 64.0f;
+    fsc->advx = (real)face->glyph->advance.x / 64.0f;
     fsc->advy = face->size->metrics.y_ppem;
     fsc->deltax = bitmap_glyph->left;
     fsc->deltay = bitmap_glyph->top - h;
@@ -2995,8 +2996,6 @@ tnsFontSingleCharacter *tfntFetchCharTextureIDW(uint32_t ch, int UseMono){
         }
     }
 
-    //glPixelStorei(GL_UNPACK_LSB_FIRST, GL_FALSE);
-    //glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexSubImage2D(GL_TEXTURE_2D, 0, fsc->bufferx, fsc->buffery, w, h, GL_RED, GL_UNSIGNED_BYTE, buf);
 
@@ -3028,7 +3027,7 @@ int tnsUseFont(char *name){
 };
 
 int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono){
-    int sx = 0, sy = FM->UsingFont->height, MA=FM->UsingFont->MonoAdvance;
+    real sx = 0; int sy = FM->UsingFont->height; real MA=FM->UsingFont->MonoAdvance;
     int i, rows=1, advance=1;
     int C = 0;
     int len = contentU?strlenU(contentU):(content?strlen(content):0);
@@ -3048,7 +3047,7 @@ int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLim
             continue;
         }else{
             fsc = tfntFetchCharacterW(UC, UseMono);
-            int dx=fsc->advx; if(UseMono){ dx/=MA; if(dx<1) dx=1; if(dx>1)dx=2; dx*=MA; }
+            real dx=fsc->advx; if(UseMono){ dx/=MA; if(dx<1.01) dx=1; if(dx>1.01)dx=2; dx*=MA; }
             if(sx+dx > WLimit){ sx = 0; sy += LA_RH; rows++; }
             sx += dx;
             C += 1;
@@ -3058,7 +3057,7 @@ int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLim
     if(sx==0 && rows>1){rows--;}
     if(sx>MaxSX) MaxSX=sx;
     if(Rows) (*Rows)=rows;
-    return MaxSX;
+    return MaxSX+1;
 }
 int tnsStringGetWidth(char *content, int Count, int UseMono){
     return tnsStringGetDimension(content, 0, Count, 0, 0, UseMono);
@@ -3067,8 +3066,8 @@ int tnsStringGetWidthU(uint32_t *contentU, int Count, int UseMono){
     return tnsStringGetDimension(0, contentU, Count, 0, 0, UseMono);
 }
 void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags){
-    int sx = L, sy = (LA_RH!=LA_RH0)?(((((real)FM->UsingFont->height/LA_RH0-0.5)/MAIN.UiScale)+0.5)*LA_RH + T):(FM->UsingFont->height+T);
-    int MA=FM->UsingFont->MonoAdvance;
+    real sx = L; int sy = (LA_RH!=LA_RH0)?(((((real)FM->UsingFont->height/LA_RH0-0.5)/MAIN.UiScale)+0.5)*LA_RH + T):(FM->UsingFont->height+T);
+    real MA=FM->UsingFont->MonoAdvance;
     int i,advance=1;
     int len = contentU?strlenU(contentU):strlen(content);
     real xo, yo, xl, yl;
@@ -3085,14 +3084,14 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
     for (i = 0; i < len && UC; i+=advance){
         UC = contentU?contentU[i]:laToUnicode(&content[i], &advance);
         tnsFontSingleCharacter *fsc;
-        int cx, cy;
+        real cx, cy;
 
         if (UC == L'\n'){ if(!OneLine){sx = L; sy += LA_RH; continue;}else{ UC=' '; } }
 
         fsc = tfntFetchCharacterW(UC, Flags&LA_TEXT_MONO);
 
-        int dx=fsc->advx; if(UseMono){ dx/=MA; if(dx<1) dx=1; if(dx>1)dx=2; dx*=MA; }
-        if (sx + dx > R){
+        real dx=fsc->advx; if(UseMono){ dx/=MA; if(dx<1.01) dx=1; if(dx>1.01)dx=2; dx*=MA; }
+        if (sx + dx > R+1){
             if(Flags&LA_TEXT_LINE_WRAP){
                 sx=L; sy+=LA_RH;
             }else{

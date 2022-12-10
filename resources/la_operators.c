@@ -463,6 +463,8 @@ int OPMOD_ManagedSave(laOperator *a, laEvent *e){
 }
 
 int OPINV_ManagedSaveNewFile(laOperator *a, laEvent *e){
+    if(MAIN.SetUDFPending) return LA_FINISHED;
+    MAIN.SetUDFPending=1;
     a->CustomData = memAcquireSimple(sizeof(laUDFPreviewExtra));
     laInvoke(a, "LA_file_dialog", e, 0, 0, 0);
     return LA_RUNNING;
@@ -471,7 +473,7 @@ int OPMOD_ManagedSaveNewFile(laOperator *a, laEvent *e){
     laUDFPreviewExtra *upe = a->CustomData;
 
     if (a->ConfirmData){
-        if(a->ConfirmData->Mode==LA_CONFIRM_CANCEL){ return LA_FINISHED; }
+        if(a->ConfirmData->Mode==LA_CONFIRM_CANCEL){ MAIN.SetUDFPending=0; return LA_FINISHED; }
         if(a->ConfirmData->Mode==LA_CONFIRM_OK){
             if(a->ConfirmData->StrData){
                 char* path=a->ConfirmData->StrData;
@@ -485,6 +487,7 @@ int OPMOD_ManagedSaveNewFile(laOperator *a, laEvent *e){
                 la_MakeDummyManagedUDF();
                 laNotifyUsers("la.managed_udfs"); laNotifyUsers("la.managed_props");
             }
+            MAIN.SetUDFPending=0;
             return LA_FINISHED;
         }
         return LA_RUNNING;

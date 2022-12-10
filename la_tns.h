@@ -344,7 +344,7 @@ struct _tnsFontSingleCharacter
     int Generated;
     short width;
     short height;
-    short advx;
+    real  advx;
     short advy;
     short deltax;
     short deltay;
@@ -373,7 +373,7 @@ struct _tnsFont
     FT_Face ftfacemono;
     int NumFaces;/* excludes mono. */
     real MonoScale;
-    int MonoAdvance;
+    real MonoAdvance;
 
     real size;
     unsigned int height;

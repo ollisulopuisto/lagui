@@ -1032,6 +1032,13 @@ void laui_ManagedPropInstance(laUiList *uil, laPropPack *Base, laPropPack *Opera
     laSplitColumn(uil,cr,0.6); laColumn *crl=laLeftColumn(cr, 30); laColumn *crr=laRightColumn(cr,0);
 
     laPropContainer* pc=la_EnsureSubTarget(Base->LastPs->p, Base->EndInstance);
+
+
+    if(pc->UDFPropagate){
+        char buf[128]; sprintf(buf,"Assign all \"%s\" into:",pc->Name);
+        laShowLabel(uil,crl,buf,0,0)->Flags|=LA_TEXT_ALIGN_RIGHT;
+        laShowItem(uil,crr,Base,"__single_udf_propagate");
+    }
     
     if(pc->OtherAlloc || Base->LastPs->p->UDFIsSingle){
         //laShowLabel(uil,cr,"(Item not allocated by memAcquire)",0,0)->Expand=1;
@@ -1056,7 +1063,7 @@ void laui_ManagedPropInstance(laUiList *uil, laPropPack *Base, laPropPack *Opera
                 laShowItem(uil,crr,Base,"__file");
             }
         }else{
-            laShowItem(uil,crl,Base,"identifier")->Flags|=LA_UI_FLAGS_PLAIN;
+            //laShowItem(uil,crl,Base,"identifier")->Flags|=LA_UI_FLAGS_PLAIN;
         }
     }
     for(laProp*p=pc->Props.pFirst;p;p=p->Item.pNext){
@@ -1064,12 +1071,20 @@ void laui_ManagedPropInstance(laUiList *uil, laPropPack *Base, laPropPack *Opera
         la_EnsureSubTarget(p,0); 
         if(p->SubProp &&p->SubProp->Hyper!=2 &&(!p->UDFIsSingle)) continue;
         if(p->UDFNoCreate) continue;
+        if(p==pc->SaverDummy){
+            laShowItem(uil,cl,Base,"__single_saver_dummy.__modified");
+            laShowItem(uil,crl,Base,"identifier")->Flags|=LA_UI_FLAGS_PLAIN;
+            laShowItem(uil,crr,Base,"__single_saver_dummy.__file");
+            continue;
+        }
         char buf[128]; sprintf(buf,"🞄 %s",p->Identifier);
         laUiItem* b=laOnConditionToggle(uil,c,0,0,0,0,0);{ strSafePrint(&b->ExtraInstructions,"text=🞄 %s;",p->Identifier);
             b->Flags|=LA_UI_FLAGS_NO_DECAL|LA_TEXT_ALIGN_LEFT; b->State=LA_BT_ACTIVE;
             laShowItemFull(uil,cr,Base,p->Identifier,0, 0,laui_ManagedPropInstance,0)->Flags|=LA_UI_FLAGS_NO_DECAL|LA_UI_COLLECTION_NO_HIGHLIGHT;
         }laEndCondition(uil,b);
     }
+
+    laShowSeparator(uil,c);
 }
 void laui_ManagedProp(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){
     laColumn *c=laFirstColumn(uil);
