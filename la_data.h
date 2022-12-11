@@ -516,9 +516,21 @@ STRUCTURE(laUDFContentInstance){
     laListHandle Children;
 };
 
+
+typedef void (*laDiffCommandUndoF)(void* Data);
+typedef void (*laDiffCommandRedoF)(void* Data);
+typedef void (*laDiffCommandFreeF)(void* Data, int FromOlder);
+STRUCTURE(laDiffCommandCustom){
+    laListItem Item;
+    void* Data;
+    laDiffCommandUndoF Undo;
+    laDiffCommandRedoF Redo;
+    laDiffCommandFreeF Free;
+};
 STRUCTURE(laDiff){
     laListItem Item;
     laListHandle Commands;
+    laListHandle CustomCommands;
     laListHandle ExtraTouched;
     laSafeString* Description;
     u64bit Hint;
@@ -526,7 +538,7 @@ STRUCTURE(laDiff){
 STRUCTURE(laDiffExtraTouched){
     laListItem Item;
     laDBInst* dbi;//ref, not owner
-};
+};;
 STRUCTURE(laDiffCommand){
     laListItem Item;
     laDBInst* Instance;
@@ -906,12 +918,15 @@ void la_ClearUDFRegistryAndFolders();
 
 //================== undo
 
+void laFreeOlderDifferences(int KeepHowMany);
+void laFreeNewerDifferences();
 
 void laPrintDBInstInfo();
 void la_NoLongerRecordUndo();
 
 void laAddRootDBInst(char* path);
 void laPushDifferences(char* Description, u64bit hint);
+void laRecordCustomDifferences(void* Data, laDiffCommandUndoF Undo, laDiffCommandRedoF Redo, laDiffCommandFreeF Free);
 int laRecordDifferences(laPropPack* base, char* path);
 int laRecordInstanceDifferences(void* instance, const char* container);
 void laRecordAndPush(laPropPack* base, char* path, char* description, uint64_t hint);
