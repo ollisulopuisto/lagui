@@ -234,6 +234,8 @@ STRUCTURE(laRackPageCollection){
 
 typedef laBaseNodeType* (*laGetBaseNodeTypeF)(char* str);
 
+NEED_STRUCTURE(laConfirmData);
+
 STRUCTURE(LA){
     laListItem Hyper;
 
@@ -242,6 +244,8 @@ STRUCTURE(LA){
 
     laListHandle Windows;
     laListHandle WastedPanels;
+
+    laConfirmData *InvokeConfirmData;
     
     laPreFrameF  PreFrame;
     laPreDrawF   PreDraw;
@@ -1547,6 +1551,9 @@ STRUCTURE(laFileBrowser){
     laListHandle Disks;
 
     int SelectFolder;
+    int WarnFileExists;
+    int StatusWaitingWarning;
+    char UseFormat[64];
 };
 
 STRUCTURE(laUDFPreviewExtra){

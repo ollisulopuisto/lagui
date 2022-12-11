@@ -2206,12 +2206,16 @@ int OPMOD_Button(laOperator *a, laEvent *e){
             }
         }
 
-        if (str = strGetArgumentString(ui->Instructions, "feedback")){
-            if (strSame(str, "CONFIRM")) laConfirmInt(a, 0, LA_CONFIRM_OK);
-            elif (strSame(str, "CANCEL")) laConfirmInt(a, 0, LA_CONFIRM_CANCEL);
-            else { laConfirmString(a, str, LA_CONFIRM_CUSTOM_STRING); }
-        }elif(!(ui->Flags&LA_UI_FLAGS_NO_CONFIRM)){
-            laConfirmInt(a, 0, LA_CONFIRM_OK);
+        if(MAIN.InvokeConfirmData){
+            a->ConfirmData=MAIN.InvokeConfirmData; laConfirmSameDataIfAny(a); a->ConfirmData=0;
+        }else{
+            if (str = strGetArgumentString(ui->Instructions, "feedback")){
+                if (strSame(str, "CONFIRM")) laConfirmInt(a, 0, LA_CONFIRM_OK);
+                elif (strSame(str, "CANCEL")) laConfirmInt(a, 0, LA_CONFIRM_CANCEL);
+                else { laConfirmString(a, str, LA_CONFIRM_CUSTOM_STRING); }
+            }elif(!(ui->Flags&LA_UI_FLAGS_NO_CONFIRM)){
+                laConfirmInt(a, 0, LA_CONFIRM_OK);
+            }
         }
 
         laRedrawCurrentPanel();

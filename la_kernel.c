@@ -1686,7 +1686,7 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
     }
 
     for (p = w->FadingPanels.pLast; p; p = NextP){
-        NextP = p->Item.pNext;
+        NextP = p->Item.pPrev;
         if (!p->AnimationMode){
             lstRemoveItem(&w->FadingPanels, p);
             p->AnimationMode = LA_PANEL_ANIMATION_DESTROY;
@@ -5723,6 +5723,7 @@ int laInvokeP(laOperator *From, laOperatorType *at, laEvent *e, laPropPack *This
 
     if (rev & LA_FINISH){
         a->StopNow = 1;  if(From)From->Child=0;
+        laConfirmSameDataIfAny(a); la_DestroyConfirmData(&MAIN.InvokeConfirmData); MAIN.InvokeConfirmData=a->NextConfirmData;
     }
 
     if (!a->StopNow && (rev&LA_BLOCK || rev&LA_PASS_ON)){
@@ -5787,6 +5788,7 @@ int laInvokePCreateThis(laOperator *From, laOperatorType *at, laEvent *e, laProp
 
     if (rev & LA_FINISH){
         a->StopNow = 1; if(From)From->Child=0;
+        laConfirmSameDataIfAny(a); la_DestroyConfirmData(&MAIN.InvokeConfirmData); MAIN.InvokeConfirmData=a->NextConfirmData;
     }
 
     if (!a->StopNow && (rev&LA_BLOCK || rev&LA_PASS_ON)){
@@ -5905,6 +5907,7 @@ void la_StopAllOperators(){
 }
 
 void la_DestroyConfirmData(laConfirmData **cd){
+    if((!cd)||!(*cd)) return;
     if ((*cd)->CustomData) (*cd)->Destroy((*cd)->CustomData);
     if ((*cd)->StrData) free((*cd)->StrData);
     FreeMem((*cd));
