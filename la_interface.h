@@ -637,6 +637,7 @@ STRUCTURE(laSocketRecord){
 
 extern laPropContainer* LA_PC_SOCKET_IN;
 extern laPropContainer* LA_PC_SOCKET_OUT;
+extern laPropContainer* LA_PC_MAPPER;
 extern laPropContainer* LA_PROP_SOCKET_SOURCE;
 extern laPropContainer* LA_PROP_SOCKET_OUT;
 extern laProp* LA_PROP_CONTROLLER;
@@ -987,6 +988,7 @@ extern laWidget* LA_WIDGET_SYMBOL;
 extern laWidget *LA_WIDGET_NODE_SOCKET;
 extern laWidget *LA_WIDGET_HEIGHT_ADJUSTER;
 extern laWidget *LA_WIDGET_RAW;
+extern laWidget *LA_WIDGET_MAPPER;
 
 #define LA_CONDITION_TRUE 1
 #define LA_CONDITION_FALSE 2
@@ -1410,6 +1412,23 @@ STRUCTURE(laMathNode){
     real ValueL, ValueR;
     int Operation;
 };
+STRUCTURE(laValueMapperPoint){
+    laListItem Item;
+    real x,y;
+};
+STRUCTURE(laValueMapper){
+    real pad;
+    laListHandle Points;
+    real InRange[2],OutRange[2];
+};
+STRUCTURE(laMapperNode){
+    laBaseNode Base;
+    laNodeInSocket *In; /* *InMin,*InMax,*OutMin,*OutMax */
+    laNodeOutSocket* Out;
+    real rIn,rOut;
+    laValueMapper* Mapper;
+    int Clamp;
+};
 
 STRUCTURE(laNodeCategory){
     laListItem Item;
@@ -1421,6 +1440,10 @@ STRUCTURE(laNodeCategory){
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
+
+laValueMapper* laValueMapperInit();
+laValueMapper* laValueMapperDestroy(laValueMapper* vm);
+real laValueMapperEvaluate(laValueMapper* vm, real x);
 
 void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
@@ -1897,6 +1920,7 @@ extern laUiType *_LA_UI_COLUMN_VIEWER;
 extern laUiType *_LA_UI_NODE_SOCKET;
 extern laUiType *_LA_UI_HEIGHT_ADJUSTER;
 extern laUiType *_LA_UI_RAW;
+extern laUiType *_LA_UI_MAPPER;
  
 extern laUiDescriptor _LA_UI_DESCRIPTOR_REF_UI;
 extern laUiDescriptor _LA_UI_DESCRIPTOR_REF_UIE;

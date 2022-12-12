@@ -42,6 +42,7 @@ laWidget _LA_WIDGET_SYMBOL={0};
 laWidget _LA_WIDGET_NODE_SOCKET={0};
 laWidget _LA_WIDGET_HEIGHT_ADJUSTER={0};
 laWidget _LA_WIDGET_RAW={0};
+laWidget _LA_WIDGET_MAPPER={0};
 
 laWidget *LA_WIDGET_FIXED_GROUP=&_LA_WIDGET_FIXED_GROUP;
 laWidget *LA_WIDGET_TAB=&_LA_WIDGET_TAB;
@@ -82,6 +83,7 @@ laWidget *LA_WIDGET_SYMBOL=&_LA_WIDGET_SYMBOL;
 laWidget *LA_WIDGET_NODE_SOCKET=&_LA_WIDGET_NODE_SOCKET;
 laWidget *LA_WIDGET_HEIGHT_ADJUSTER=&_LA_WIDGET_HEIGHT_ADJUSTER;
 laWidget *LA_WIDGET_RAW=&_LA_WIDGET_RAW;
+laWidget *LA_WIDGET_MAPPER=&_LA_WIDGET_MAPPER;
 
 //============================================== [Draw]
 
@@ -1271,6 +1273,41 @@ void la_RawPropDraw(laUiItem *ui, int h){
     //char* buf[128]; sprintf(buf,"%d bytes of raw data at 0x%0x", s, data);
     tnsDrawStringAuto("RAW DATA", laThemeColor(bt,LA_BT_TEXT), ui->L, ui->R, ui->U, ui->Flags|LA_TEXT_MONO);
 }
+void la_MapperDraw(laUiItem *ui, int h){
+    laBoxedTheme *bt = (*ui->Type->Theme);
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+
+    if(!NoDecal){
+        tnsUseNoTexture();
+        tnsColor4dv(laThemeColor(bt, LA_BT_NORMAL));
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
+        tnsPackAs(GL_TRIANGLE_FAN);
+
+        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
+        tnsPackAs(GL_LINE_LOOP);
+    }
+
+    laPropContainer* pc=la_EnsureSubTarget(ui->PP.LastPs->p,ui->PP.EndInstance);
+    if(!pc || pc!=LA_PC_MAPPER || !ui->PP.EndInstance){
+        tnsDrawStringAuto("Property is not a la_value_mapper.",0,ui->L+bt->LM,ui->R-bt->RM,bt->TM,LA_TEXT_LINE_WRAP); return;
+    }
+
+    laValueMapper* vm=ui->PP.EndInstance; int any=0;
+
+    tnsColor4dv(laAccentColor(LA_BT_TEXT));
+    for(laValueMapperPoint* vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
+        tnsVertex2d(tnsInterpolate(ui->L,ui->R,vmp->x),tnsInterpolate(ui->B,ui->U,vmp->y)); any++;
+    } tnsPackAs(GL_LINE_STRIP);
+
+    for(laValueMapperPoint* vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
+        tnsVertex2d(tnsInterpolate(ui->L,ui->R,vmp->x),tnsInterpolate(ui->B,ui->U,vmp->y));
+    } tnsPackAs(GL_POINTS);
+
+    if(any){ glLineWidth(2); glPointSize(5); tnsFlush(); glPointSize(1); glLineWidth(1); }
+}
 
 void la_ValueMeterDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -1558,6 +1595,9 @@ void la_RegisterUiTypesBasic(){
     LA_WIDGET_RAW->Type=
     _LA_UI_RAW = la_RegisterUiType("LA_raw_prop_default", 0, 0, &_LA_THEME_COLLECTION_GROUP, la_RawPropDraw, 0, 0, 0);
     _LA_UI_RAW->ForType = LA_PROP_RAW;
+
+    LA_WIDGET_MAPPER->Type=
+    _LA_UI_MAPPER = la_RegisterUiType("LA_mapper_default", 0, "LA_value_mapper", &_LA_THEME_COLLECTION_GROUP, la_MapperDraw, la_ColorPickerGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
 
     _LA_UI_ROW_BEGIN.Theme=&_LA_THEME_BUTTON;
     _LA_UI_ROW_END.Theme=&_LA_THEME_BUTTON;
@@ -2738,6 +2778,106 @@ int OPMOD_HeightAdjuster(laOperator *a, laEvent *e){
     return LA_RUNNING_PASS;
 }
 
+void la_ValueMapperSortPoint(laValueMapper* vm){
+    laValueMapperPoint* vmp,*ivmp; laListHandle temp={0}; int Inserted=0;
+    while(vmp=lstPopItem(&vm->Points)){
+        Inserted=0;
+        for(ivmp=temp.pLast;ivmp;ivmp=ivmp->Item.pPrev){
+            if(ivmp->x<vmp->x){ lstInsertItemAfter(&temp,vmp,ivmp); Inserted=1; break; }
+        }
+        if(!Inserted){ lstPushItem(&temp,vmp); }
+    }
+    vm->Points.pFirst=temp.pFirst; vm->Points.pLast=temp.pLast;
+}
+laValueMapperPoint* la_ValueMapperCreatePoint(laValueMapper* vm, real x, real y){
+    laValueMapperPoint* vmp=memAcquire(sizeof(laValueMapperPoint));
+    vmp->x=x;vmp->y=y; lstAppendItem(&vm->Points,vmp);
+    la_ValueMapperSortPoint(vm);
+    return vmp;
+}
+laValueMapperPoint* la_ValueMapperGetPoint(laValueMapper* vm, real x, real y){
+    laValueMapperPoint* vmp=0,*ClosestVMP=0; real MinD=FLT_MAX;
+    if(x<0||x>1||y>1||y<0) return 0;
+    const real thres=0.1;
+    for(vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
+        if(vmp->x>x+thres || vmp->x<x-thres || vmp->y>y+thres || vmp->y<y-thres) continue;
+        real d=tnsDistIdv2(x,y,vmp->x,vmp->y);
+        if(d<MinD){ ClosestVMP=vmp; MinD=d; }
+    }
+    vmp=ClosestVMP;
+    if(!vmp){ vmp=la_ValueMapperCreatePoint(vm,x,y); }
+    return vmp;
+}
+void la_ValueMapperEnsureValidPoints(laValueMapper* vm){
+    if(!vm->Points.pFirst){ la_ValueMapperCreatePoint(vm,0,0); }
+    if(vm->Points.pFirst==vm->Points.pLast){ la_ValueMapperCreatePoint(vm,1,1); }
+}
+laValueMapper* laValueMapperInit(){
+    laValueMapper* vm=memAcquire(sizeof(laValueMapper));
+    vm->InRange[0]=0; vm->InRange[1]=1; vm->OutRange[0]=0; vm->OutRange[1]=1;
+    la_ValueMapperEnsureValidPoints(vm);
+    return vm;
+}
+laValueMapper* laValueMapperDestroy(laValueMapper* vm){
+    laValueMapperPoint* vmp;
+    while(vmp=lstPopItem(&vm->Points)){ memLeave(vmp); }
+    memLeave(vm);
+}
+real laValueMapperEvaluate(laValueMapper* vm, real x){
+    if(fabs(vm->InRange[1]-vm->InRange[0])<1e-7) return 0;
+    laValueMapperPoint* vmp,*NextVMP;
+    real ey=0;
+    for(vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
+        NextVMP=vmp->Item.pNext;
+        if(NextVMP && (!(vmp->x<=x && NextVMP->x>x))) continue;
+        if(!NextVMP){ NextVMP=vmp; vmp=vmp->Item.pPrev; if(!vmp) return 0; }
+        if(fabs(vmp->x-NextVMP->x)<1e-7){ ey=vmp->y; break; }
+        real ratio=tnsGetRatiod(vmp->x,NextVMP->x,x);
+        ey=tnsInterpolate(vmp->y,NextVMP->y,ratio); break;
+    }
+    return tnsInterpolate(vm->OutRange[0],vm->OutRange[1],ey);
+}
+int OPMOD_ValueMapper(laOperator *a, laEvent *e){
+    laUiItem *ui = a->Instance;
+    laBoxedTheme *bt = (*ui->Type->Theme);
+    laGeneralUiExtraData *uit = a->CustomData;
+    int w=ui->R-ui->L, h=ui->B-ui->U;
+    real x=(real)(e->x-ui->L)/w,y=(real)(ui->B-e->y)/h;
+    int ClickedVal=0;
+
+    if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y))){ return LA_FINISHED_PASS; }
+
+    laValueMapper* vm=ui->PP.EndInstance;
+
+    if (e->Type == LA_L_MOUSE_DOWN){
+        uit->Dragging=1; uit->LastX=e->x; uit->LastY=e->y;
+        return LA_RUNNING;
+    }
+    if (uit->Dragging && e->Type == LA_MOUSEMOVE){
+        laValueMapperPoint* vmp=uit->Ptr1;
+        if(uit->Dragging==1 && tnsDistIdv2(e->x,e->y,uit->LastX,uit->LastY)>LA_RH/2){ 
+            uit->Ptr1=la_ValueMapperGetPoint(vm,x,y); if(!uit->Ptr1){ uit->Dragging=0; return LA_RUNNING; }
+            uit->Dragging=2; 
+        }
+        elif(uit->Dragging==2){
+            if(x<0&&x>-0.05){ x=0; } if(x>1&&x<1.05){ x=1; } TNS_CLAMP(y,0,1);
+            vmp->x=x; vmp->y=y; la_ValueMapperSortPoint(vm);
+            laNotifyUsersPP(&ui->PP); laRedrawCurrentPanel(); laMarkPropChanged(&ui->PP);
+        }
+        return LA_RUNNING;
+    }
+    if (uit->Dragging && (e->Type == LA_L_MOUSE_UP || e->Type == LA_R_MOUSE_UP || e->key == LA_KEY_ESCAPE)){
+        uit->Dragging=0; laValueMapperPoint* vmp=uit->Ptr1;
+        if(vmp->x>1||vmp->x<0) {
+            lstRemoveItem(&vm->Points,vmp); la_ValueMapperEnsureValidPoints(vm);
+            laNotifyUsersPP(&ui->PP); laRedrawCurrentPanel(); laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
+        }
+        return LA_RUNNING_PASS;
+    }
+
+    return LA_RUNNING_PASS;
+}
+
 void la_RegisterUiOperatorsBasic(){
     laPropContainer *pc, *p;
     laOperatorType *at;
@@ -2778,5 +2918,7 @@ void la_RegisterUiOperatorsBasic(){
                         0, 0, OPEXT_UiItem, OPINV_UiItem, OPMOD_NodeSocket, L'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_height_adjuster", "Height Adjuster Operator", "Drag to adjust heights of an instance",
                         0, 0, OPEXT_UiItem, OPINV_UiItem, OPMOD_HeightAdjuster, L'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
+    laCreateOperatorType("LA_value_mapper", "Value mapper Operator", "Drag to set value mapping from input to output",
+                        0, 0, OPEXT_UiItem, OPINV_UiItem, OPMOD_ValueMapper, L'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
 }
 

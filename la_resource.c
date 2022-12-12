@@ -36,6 +36,7 @@ laUiType *_LA_UI_COLUMN_VIEWER;
 laUiType *_LA_UI_NODE_SOCKET;
 laUiType *_LA_UI_HEIGHT_ADJUSTER;
 laUiType *_LA_UI_RAW;
+laUiType *_LA_UI_MAPPER;
 
 laUiDefineFunc _LA_SUBPROP_DONT_CARE;
 

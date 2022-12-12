@@ -200,7 +200,7 @@ void lstPushItem(laListHandle* Handle, void* Item){
 
 };
 void* lstPopItem(laListHandle* Handle){
-	void* popitem;
+	laListItem* popitem;
 	laListItem* next;
 	if (!Handle->pFirst) return 0;
 
@@ -214,6 +214,8 @@ void* lstPopItem(laListHandle* Handle){
 		Handle->pFirst = next;
 		if (next) next->pPrev = 0;
 	};
+
+    popitem->pNext=popitem->pPrev=0;
 
 	return popitem;
 };
