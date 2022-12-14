@@ -377,8 +377,8 @@ STRUCTURE(LA){
     void *ToPanel;
 
     int NextX, NextY, NextW, NextH;
-    laNodeInSocket tNodeIn;
-    laNodeOutSocket tNodeOut;
+    laNodeInSocket* tNodeIn;
+    laNodeOutSocket* tNodeOut;
 
 
     laAuthorInfo Author;
@@ -1327,6 +1327,17 @@ extern laNodeCategory* LA_NODE_CATEGORY_DRIVER;
 #define LA_MATH_NODE_OP_ATAN 11
 #define LA_MATH_NODE_OP_ATAN2 12
 
+#define LA_VECTOR_MATH_OP_ADD 0
+#define LA_VECTOR_MATH_OP_SUB 1
+#define LA_VECTOR_MATH_OP_MUL 2
+#define LA_VECTOR_MATH_OP_DIV 3
+#define LA_VECTOR_MATH_OP_POW 4
+#define LA_VECTOR_MATH_OP_LOG 5
+#define LA_VECTOR_MATH_OP_DOT 6
+#define LA_VECTOR_MATH_OP_CROSS 7
+#define LA_VECTOR_MATH_OP_LEN 8
+#define LA_VECTOR_MATH_OP_NORMALIZE 9
+
 STRUCTURE(laRackPage){
     laListItem Item;
     laSafeString* Name;
@@ -1428,6 +1439,18 @@ STRUCTURE(laMapperNode){
     real rIn,rOut;
     laValueMapper* Mapper;
     int Clamp;
+};
+STRUCTURE(laRandomNode){
+    laBaseNode Base;
+    laNodeOutSocket* Out; real rOut;
+    real Min,Max;
+};
+STRUCTURE(laVectorMathNode){
+    laBaseNode Base;
+    laNodeInSocket *InL,*InR;
+    laNodeOutSocket* Out;
+    real rOut[4];
+    int Operation;
 };
 
 STRUCTURE(laNodeCategory){
