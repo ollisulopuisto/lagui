@@ -553,9 +553,9 @@ void laui_MapperNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColum
 
 void IDN_RandomInit(laRandomNode* n, int NoCreate){
     if(!NoCreate){
-        strSafeSet(&n->Base.Name,"Random"); n->Out=laCreateOutSocket(n,"RAND",LA_PROP_FLOAT);
+        strSafeSet(&n->Base.Name,"Random"); n->Out=laCreateOutSocket(n,"RAND",LA_PROP_FLOAT); n->Min=0; n->Max=1;
     }
-    n->Out->Data=&n->rOut; n->Min=0; n->Max=1;
+    n->Out->Data=&n->rOut;
 }
 void IDN_RandomDestroy(laRandomNode* n){
     strSafeDestroy(&n->Base.Name); laDestroyOutSocket(n->Out);
