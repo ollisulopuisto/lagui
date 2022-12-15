@@ -21,6 +21,7 @@ set(LAGUI_SHARED_LIBS
     ${GLEW_LIBRARIES}
     ${OPENGL_LIBRARY}
     ${FREETYPE_LIBRARIES}
+    ${X11_Xfixes_LIB}
     #${PNG_LIBRARY}
     m X11 Xi
     lagui

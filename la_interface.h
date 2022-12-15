@@ -1894,6 +1894,10 @@ int la_GenericTopPanelProcessing(laOperator* a, laEvent* e);
 
 int OPMOD_FinishOnData(laOperator* a, laEvent* e);
 
+
+void laHideCursor();
+void laShowCursor();
+
 int la_UiOperatorExists(void *inst);
 int laOperatorExistsT(laOperatorType* at);
 int laOperatorExists(const char* ID);
