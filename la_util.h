@@ -340,10 +340,8 @@ STRUCTURE(laTranslationMatch) {
 	char * Target;
 	char * Replacement;
 };
-
-
 NEED_STRUCTURE(laBaseNode);
-typedef void (*laBaseNodeInitF)(laBaseNode*);
+typedef void (*laBaseNodeInitF)(laBaseNode*, int NoCreate);
 typedef void (*laBaseNodeDestroyF)(laBaseNode*);
 typedef int (*laBaseNodeVisitF)(laBaseNode*, laListHandle*);
 typedef int (*laBaseNodeEvalF)(laBaseNode*);
@@ -365,8 +363,7 @@ STRUCTURE(laBaseNode){
     laSafeString* Name;
     laBaseNodeType* Type;
     laNodeRack* InRack;
-    int Gap;
-    int Eval;
+    int Gap; int Eval; int InitDone;
 };
 
 

@@ -2460,9 +2460,12 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
         laRedrawCurrentPanel();
         if (la_ProcessTextEdit(e, se, ui)) return LA_RUNNING;
     }
-
-    if(e->Type==LA_MOUSE_WHEEL_DOWN){ strMoveView(se, MAIN.ScrollingSpeed, 0); laRedrawCurrentPanel(); return LA_RUNNING; }
-    elif(e->Type==LA_MOUSE_WHEEL_UP){ strMoveView(se, -MAIN.ScrollingSpeed, 0); laRedrawCurrentPanel(); return LA_RUNNING; }
+    
+    int NoInactiveScroll=ui->Flags&LA_UI_FLAGS_NO_SCROLL_INACTIVE;
+    if((!NoInactiveScroll) || (ui->State==LA_UI_ACTIVE)){
+        if(e->Type==LA_MOUSE_WHEEL_DOWN){ strMoveView(se, MAIN.ScrollingSpeed, 0); laRedrawCurrentPanel(); return LA_RUNNING; }
+        elif(e->Type==LA_MOUSE_WHEEL_UP){ strMoveView(se, -MAIN.ScrollingSpeed, 0); laRedrawCurrentPanel(); return LA_RUNNING; }
+    }
 
     if (e->Type == LA_L_MOUSE_DOWN){
         if (ui->State == LA_UI_NORMAL){
@@ -2825,6 +2828,7 @@ laValueMapper* laValueMapperDestroy(laValueMapper* vm){
 }
 real laValueMapperEvaluate(laValueMapper* vm, real x){
     if(fabs(vm->InRange[1]-vm->InRange[0])<1e-7) return 0;
+    x=tnsGetRatiod(vm->InRange[0],vm->InRange[1],x);
     laValueMapperPoint* vmp,*NextVMP;
     real ey=0;
     for(vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){

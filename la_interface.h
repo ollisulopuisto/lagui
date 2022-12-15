@@ -208,8 +208,8 @@ STRUCTURE(laLogEntry){
 NEED_STRUCTURE(laManagedUDF);
 
 STRUCTURE(laNodeOutSocket){
-    void* Parent;
     void* Data;
+    void* Parent;
     laSafeString* Label;
     int DataType, ArrLen;
     int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
@@ -939,10 +939,12 @@ STRUCTURE(laWidget){
 #define LA_UI_FLAGS_NODE_CONTAINER (1<<22)
 #define LA_UI_COLLECTION_NO_HIGHLIGHT LA_TEXT_ALIGN_LEFT
 #define LA_TEXT_ONE_LINE       (1<<23)
+#define LA_UI_FLAGS_NO_SCROLL_INACTIVE (1<<24)
 
 #define LA_UI_FLAGS_INT_ICON  (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT|LA_UI_FLAGS_ICON)
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)
 #define LA_TEXT_ALIGN (LA_TEXT_ALIGN_LEFT|LA_TEXT_ALIGN_CENTER|LA_TEXT_ALIGN_RIGHT|LA_TEXT_ALIGN_AUTO)
+
 
 #define LA_UI_SOCKET_LABEL_N LA_TEXT_ALIGN_LEFT
 #define LA_UI_SOCKET_LABEL_S LA_TEXT_ALIGN_RIGHT
@@ -1305,6 +1307,8 @@ extern laNodeCategory* LA_NODE_CATEGORY_INPUT;
 extern laNodeCategory* LA_NODE_CATEGORY_MATH;
 extern laNodeCategory* LA_NODE_CATEGORY_ROUTE;
 extern laNodeCategory* LA_NODE_CATEGORY_DRIVER;
+extern laNodeCategory* LA_NODE_CATEGORY_AUX;
+extern laNodeCategory* LA_NODE_CATEGORY_COLOR;
 
 #define LA_VALUES_NODE_FLOAT 0
 #define LA_VALUES_NODE_INT 1
@@ -1326,6 +1330,7 @@ extern laNodeCategory* LA_NODE_CATEGORY_DRIVER;
 #define LA_MATH_NODE_OP_ACOS 10
 #define LA_MATH_NODE_OP_ATAN 11
 #define LA_MATH_NODE_OP_ATAN2 12
+#define LA_MATH_NODE_OP_MOD 13
 
 #define LA_VECTOR_MATH_OP_ADD 0
 #define LA_VECTOR_MATH_OP_SUB 1
@@ -1451,6 +1456,27 @@ STRUCTURE(laVectorMathNode){
     laNodeOutSocket* Out;
     real rOut[4];
     int Operation;
+};
+STRUCTURE(laCommentNode){
+    laBaseNode Base;
+    laSafeString* Content;
+};
+STRUCTURE(laRGB2OKHSLNode){
+    laBaseNode Base;
+    laNodeInSocket *In;
+    laNodeOutSocket* OutH;
+    laNodeOutSocket* OutS;
+    laNodeOutSocket* OutL;
+    real RGB[3];
+    real rOut[3];
+};
+STRUCTURE(laOKHSL2RGBNode){
+    laBaseNode Base;
+    laNodeInSocket *InH;
+    laNodeInSocket *InS;
+    laNodeInSocket *InL;
+    laNodeOutSocket* Out;
+    real rOut[3];
 };
 
 STRUCTURE(laNodeCategory){

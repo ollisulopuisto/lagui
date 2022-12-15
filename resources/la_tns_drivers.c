@@ -9,7 +9,8 @@ laBaseNodeType TNS_IDN_MAKE_TRANSFORM;
 laPropContainer* TNS_PC_IDN_TRANSFORM;
 laPropContainer* TNS_PC_IDN_MAKE_TRANSFORM;
 
-void IDN_TransformInit(tnsTransformNode* n){
+void IDN_TransformInit(tnsTransformNode* n, int NoCreate){
+    if(NoCreate){return;}
     n->Mat=laCreateInSocket("MAT",0); strSafeSet(&n->Base.Name,"Transform");
 }
 void IDN_TransformDestroy(tnsTransformNode* n){
@@ -43,7 +44,8 @@ void tnsui_TransformNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laC
     laShowItem(uil,cr,This,"target");
 }
 
-void IDN_MakeTransformInit(tnsMakeTransformNode* n){
+void IDN_MakeTransformInit(tnsMakeTransformNode* n, int NoCreate){
+    if(NoCreate){return;}
     n->Out=laCreateOutSocket(n,"MAT",0); strSafeSet(&n->Base.Name,"Make Transform");
     n->Loc=laCreateInSocket("LOC",0); 
     n->Rot=laCreateInSocket("ROT",0);  n->Angle=laCreateInSocket("ANGLE",0); n->UseRot[2]=1;
@@ -171,7 +173,7 @@ void laDriverRequestEval(){ MAIN.Drivers->NeedEval=1; }
 int la_RunDrivers(){
     MAIN.Drivers->NeedEval = 0;
     for(laListItemPointer*lip=MAIN.Drivers->Eval.pFirst;lip;lip=lip->pNext){
-        laBaseNode* n=lip->p; n->Type->Eval(n);
+        laBaseNode* n=lip->p; if(!n->InitDone){ n->Type->Init(n,1); n->InitDone=1; } n->Type->Eval(n);
     }
     return 1;
 }
