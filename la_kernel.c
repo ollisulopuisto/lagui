@@ -6257,6 +6257,7 @@ int la_ProcessSysMessage(){
             break;
         case MotionNotify:
             la_SendMouseEvent(e.xmotion.window, LA_MOUSEMOVE, e.xmotion.x,e.xmotion.y);
+            MAIN.IsPen=0;
             break;
         case ButtonPress:
             type=LA_MOUSEDOWN;
@@ -6266,6 +6267,7 @@ int la_ProcessSysMessage(){
             elif(e.xbutton.button==4){type=LA_MOUSEUP|LA_KEY_MOUSE_SCROLL;}
             elif(e.xbutton.button==5){type=LA_MOUSEDOWN|LA_KEY_MOUSE_SCROLL;}
             la_SendMouseEvent(e.xbutton.window, type, e.xbutton.x,e.xbutton.y);
+            MAIN.IsPen=0;
             break;
         case ButtonRelease:
             type=LA_MOUSEUP;
@@ -6273,6 +6275,7 @@ int la_ProcessSysMessage(){
             elif(e.xbutton.button==2){type|=LA_KEY_MOUSE_MIDDLE;}
             elif(e.xbutton.button==3){type|=LA_KEY_MOUSE_RIGHT;}
             la_SendMouseEvent(e.xbutton.window, type, e.xbutton.x,e.xbutton.y);
+            MAIN.IsPen=0;
             break;
         case KeyPress:
                 InputCount=Xutf8LookupString(MAIN.ic, (XKeyPressedEvent*)&e, MAIN.InputBuf, MAIN.InputBufMax, &InputKeysym, &InputStatus);
@@ -6335,7 +6338,6 @@ int la_ProcessSysMessage(){
         default:
             break;
         }
-        MAIN.IsPen=0;
     }
 
     for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){

@@ -1332,6 +1332,9 @@ void tns2LogsRGB(real* srgb);
 void tns2LinearsRGB(real* srgb);
 void tnsRGB2OKLAB(real* rgb, real* oklab);
 void tnsOKLAB2RGB(real* oklab, real* rgb);
+
+void tnsHCY2RGBLinear(real *hcy, real *rgb);
+void tnsRGB2HCYLinear(real *rgb, real *hcy);
 void tnsHCY2RGB(real *hcy, real *rgb);
 void tnsRGB2HCY(real *rgb, real *hcy);
 

@@ -678,7 +678,7 @@ int IDN_RGB2OKHSLVisit(laRGB2OKHSLNode* n, laListHandle* l){
 int IDN_RGB2OKHSLEval(laRGB2OKHSLNode* n){
     real* in=n->RGB;
     if(LA_SRC_AND_PARENT(n->In) && (n->In->Source->DataType==(LA_PROP_FLOAT|LA_PROP_ARRAY) && n->In->Source->ArrLen>=3)){ in=n->In->Source->Data; }
-    tnsRGB2HCY(in, n->rOut);
+    tnsRGB2HCYLinear(in, n->rOut);
     return 1;
 }
 void laui_RGB2OKHSLNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
@@ -721,7 +721,7 @@ int IDN_OKHSL2RGBEval(laOKHSL2RGBNode* n){
     if(LA_SRC_AND_PARENT(n->InH) && (n->InH->Source->DataType&LA_PROP_FLOAT)){ in[0]=*((real*)n->InH->Source->Data); }
     if(LA_SRC_AND_PARENT(n->InS) && (n->InS->Source->DataType&LA_PROP_FLOAT)){ in[1]=*((real*)n->InS->Source->Data); }
     if(LA_SRC_AND_PARENT(n->InL) && (n->InL->Source->DataType&LA_PROP_FLOAT)){ in[2]=*((real*)n->InL->Source->Data); }
-    tnsHCY2RGB(in, n->rOut);
+    tnsHCY2RGBLinear(in, n->rOut);
     return 1;
 }
 void laui_OKHSL2RGBNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
