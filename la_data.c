@@ -4482,4 +4482,8 @@ void laRecordEverythingAndPush(){
     for(laDBRecordedProp* rp=MAIN.DBRecordedProps.pFirst;rp;rp=rp->Item.pNext){
         laRecordAndPushProp(0, rp->OriginalPath->Ptr);
     }
+    if(MAIN.PushEverything){ MAIN.PushEverything(); }
+}
+void laSetDiffCallback(laDiffPushEverythingF PushEverything){
+    MAIN.PushEverything=PushEverything;
 }

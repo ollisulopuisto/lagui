@@ -384,6 +384,8 @@ STRUCTURE(LA){
     laListHandle DBRecordedProps;
     laHash65536* DBInstLink;
 
+    laDiffPushEverythingF PushEverything;
+
     real FontSize;
     real MarginSize;
     int UiRowHeight;
