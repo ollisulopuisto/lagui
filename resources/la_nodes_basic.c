@@ -692,9 +692,10 @@ void laui_RGB2OKHSLNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laCo
         laShowItem(uil,c,This,"color");
     }laEndCondition(uil,b2);
     laShowSeparator(uil,c)->Expand=1;
-    laShowItem(uil,c,This,"out_h")->Flags|=LA_UI_SOCKET_LABEL_W;
-    laShowItem(uil,c,This,"out_s")->Flags|=LA_UI_SOCKET_LABEL_W;
-    laShowItem(uil,c,This,"out_l")->Flags|=LA_UI_SOCKET_LABEL_W;
+    laShowLabel(uil,c,"OKHSL",0,0);
+    laShowItem(uil,c,This,"out_h");
+    laShowItem(uil,c,This,"out_s");
+    laShowItem(uil,c,This,"out_l");
     laEndRow(uil,b);
 }
 
@@ -734,9 +735,10 @@ void laui_OKHSL2RGBNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laCo
     LA_BASE_NODE_HEADER(uil,c,This);
 
     b=laBeginRow(uil,c,0,0);
-    laShowItem(uil,c,This,"in_h")->Flags|=LA_UI_SOCKET_LABEL_E;
-    laShowItem(uil,c,This,"in_s")->Flags|=LA_UI_SOCKET_LABEL_E;
-    laShowItem(uil,c,This,"in_l")->Flags|=LA_UI_SOCKET_LABEL_E;
+    laShowItem(uil,c,This,"in_h");
+    laShowItem(uil,c,This,"in_s");
+    laShowItem(uil,c,This,"in_l");
+    laShowLabel(uil,c,"OKHSL",0,0);
     laShowSeparator(uil,c)->Expand=1; laShowNodeSocket(uil,c,This,"out",0)->Flags|=LA_UI_SOCKET_LABEL_W; 
     laEndRow(uil,b);
 }
