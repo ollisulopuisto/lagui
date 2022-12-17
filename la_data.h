@@ -202,6 +202,7 @@ STRUCTURE(laProp){
     char UDFIgnore;
     char UDFOnly;
     char UDFIsSingle;
+    char UDFHideInSave;
     char UDFSingleManageable;
     char IsRadAngle;
 
@@ -674,6 +675,7 @@ STRUCTURE(laDiffPost){
 #define LA_AS_IDENTIFIER (1<<25)
 #define LA_UDF_USE_LINK_NODE (1<<26)
 #define LA_READ_ONLY (1<<27)
+#define LA_HIDE_IN_SAVE (1<<28)
 
 STRUCTURE(laThreadNotifier){
     laListItem Item;
@@ -685,6 +687,8 @@ laPropContainer *laDefineRoot();
 NEED_STRUCTURE(laOperatorType)
 NEED_STRUCTURE(laOperator)
 NEED_STRUCTURE(laEvent)
+
+void laset_InstanceUID(void* instance, char* buf);
 
 void *laget_ListNext(laListItem *Item, void *UNUSED);
 void *laget_ListPrev(laListItem *Item, void *UNUSED);
@@ -755,6 +759,7 @@ int laSetRaw(laPropPack *pp, void* data, int _size);
 
 void laMarkPropChanged(laPropPack* pp);
 void laMarkMemChanged(void* memuser);
+void laMarkMemClean(void* memuser);
 
 void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Value);
 

@@ -567,7 +567,7 @@ void strReplaceCharacter(char * Str, char Find, char Replace);
 void strToUpperCase(char * Str);
 void strToLowerCase(char * Str);
 
-laStringSplitor* strSplitPath(char * path);
+laStringSplitor *strSplitPath(char *path,char terminator);
 int strMakeInstructions(laStringSplitor** result,char * content);
 laStringPart* strGetArgument(laStringSplitor* ss, char * content);
 char * strGetArgumentString(laStringSplitor* ss, char * content);

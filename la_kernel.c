@@ -67,7 +67,7 @@ static void la_RegisterWacomEventMasks(Display *display, int deviceid)
 	logPrint("    Device Name: '%s' (%d)\n", dev->name, dev->deviceid);
 	//la_PrintWacomValuators(display, dev->classes, dev->num_classes);
 }
-static void la_ScanWacomDevices(Display *display, int deviceid){
+void la_ScanWacomDevices(Display *display, int deviceid){
     XIDeviceInfo *info, *dev;
     int ndevices;
     int i; char * word;
@@ -283,6 +283,10 @@ void logClear(){
 
 //=======================
 
+void laSetFontFolderPath(char* absolute){
+    strcpy(MAIN.SysFontDir,absolute); int len=strlen(MAIN.SysFontDir);
+    if(MAIN.SysFontDir[len-1]!='/'){ MAIN.SysFontDir[len]='/'; MAIN.SysFontDir[len+1]=0; }
+}
 int laGetReady(){
     Window root, win;
     GLint att[] = {GLX_RGBA, GLX_DEPTH_SIZE, 24, GLX_DOUBLEBUFFER, None};
@@ -391,15 +395,16 @@ int laGetReady(){
     tnsInitBuiltinShaders();
 
     tnsSetuptnsFontManager();
-    tnsLoadSystemFont(4,
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/home/yiming/.local/share/fonts/NotoEmoji-Regular.ttf",
-        "/home/yiming/.local/share/fonts/NotoSansSymbols-Regular.ttf",
-        "/home/yiming/.local/share/fonts/NotoSansSymbols2-Regular.ttf"
-        //"/home/yiming/.local/share/fonts/NotoMusic-Regular.ttf",
-        //"/home/yiming/.local/share/fonts/NotoSansEgyptianHieroglyphs-Regular.ttf"
-        );
-    tnsLoadSystemFontMono("/home/yiming/.local/share/fonts/NotoSansMono-Regular.ttf");
+#define LOAD_FONT(font)\
+    if(!tnsLoadSystemFont(MAIN.SysFontDir, font)) printf("Can't load font \"" font "\"\n");
+
+    LOAD_FONT("NotoSansCJK-Regular.ttc");
+    LOAD_FONT("NotoEmoji-Regular.ttf");
+    LOAD_FONT("NotoSansSymbols-Regular.ttf");
+    LOAD_FONT("NotoSansSymbols2-Regular.ttf");
+    //LOAD_FONT("NotoMusic-Regular.ttf");
+    //LOAD_FONT("NotoSansEgyptianHieroglyphs-Regular.ttf);
+    if(!tnsLoadSystemFontMono(MAIN.SysFontDir, "NotoSansMono-Regular.ttf")) printf("Can't load font \"NotoSansMono-Regular.ttf\"\n");;
 
     arrEnsureLength(&MAIN.InputBuf,0,&MAIN.InputBufMax,sizeof(char));
     arrEnsureLength(&MAIN.InputBufU,0,&MAIN.InputBufUMax,sizeof(uint32_t));
@@ -442,6 +447,8 @@ int laGetReady(){
     laAddResourceFolder("/home/yiming/Documents/sync/Projects/2022/nul5/build");
 
     laSetMenuBarTemplates(laui_DefaultMenuButtons, laui_DefaultMenuExtras, "🧩LaGUI 2022");
+
+    laAddExtraExtension(LA_FILETYPE_UDF,"udf",0);
 
     //tns_RegisterResourcesForSoftwareRender();
     la_RegisterGeneralProps();
@@ -523,6 +530,9 @@ void laSaveUserPreferences(){
     char path[1024]; sprintf(path,"%s%s",MAIN.WorkingDirectory->Ptr,"preferences.udf");
     laUDF* udf=laPrepareUDF(path);
     laWriteProp(udf,"la.user_preferences");
+    for(laListItemPointer* lip=MAIN.ExtraPreferencePaths.pFirst;lip;lip=lip->pNext){
+        laWriteProp(udf,lip->p);
+    }
     laPackUDF(udf,0);
 }
 void laEnsureUserPreferences(){
@@ -533,6 +543,37 @@ void laEnsureUserPreferences(){
     laClearUDFRegistries(); while(MAIN.ResourceFolders.pFirst){ laRemoveResourceFolder(MAIN.ResourceFolders.pFirst); }
     laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE,0);
     laCloseUDF(udf);
+}
+
+void laAddExtraExtension(int FileType, ...){
+    va_list list; va_start(list,FileType);
+    char* ext;
+    while(ext=va_arg(list,char*)){ if(!ext) break;
+        laExtensionType* et=memAcquireSimple(sizeof(laExtensionType));
+        et->FileType=FileType; et->Extension=ext;
+        lstAppendItem(&MAIN.ExtraExtensions, et);
+    }
+    va_end(list);
+}
+void laAddExtraPreferencePath(const char* path){
+    if(!path) return;
+    lstAppendPointer(&MAIN.ExtraPreferencePaths, path);
+}
+void laAddExtraPreferencePage(const char* name, laUiDefineFunc Func){
+    if(!name || !Func) return;
+    laExtraPreferencePage*epp=memAcquireSimple(sizeof(laExtraPreferencePage));
+    epp->Name=name; epp->Func=Func; lstAppendItem(&MAIN.ExtraPreferencePages,epp);
+}
+
+void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName){
+    MAIN.MenuButtons=MenuButtons; MAIN.MenuExtras=MenuExtras; MAIN.MenuProgramName=ProgramName;
+}
+void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor){
+    MAIN.AboutAuthor=AboutAuthor; MAIN.AboutVersion=AboutVersion; MAIN.AboutContent=AboutContent;
+}
+void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme){
+    MAIN.PreferencePageDisplay=PreferencePageDisplay; MAIN.PreferencePageInput=PreferencePageInput;
+    MAIN.PreferencePageResource=PreferencePageResource; MAIN.PreferencePageTheme=PreferencePageTheme;
 }
 
 
@@ -1613,9 +1654,6 @@ void la_ClearUnusedFramebuffers(laWindow* w){
     }
 }
 
-void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName){
-    MAIN.MenuButtons=MenuButtons; MAIN.MenuExtras=MenuExtras; MAIN.MenuProgramName=ProgramName;
-}
 void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
     laPanel *p, *NextP;
     laLayout *l = w->CurrentLayout;

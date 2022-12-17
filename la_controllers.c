@@ -9,6 +9,7 @@
 #include <linux/input.h>
 #include <linux/joystick.h>
 #include <errno.h>
+#include <X11/extensions/XInput2.h>
 
 extern LA MAIN;
 
@@ -99,7 +100,9 @@ void la_RefreshControllers(){
     la_InitControllers();
 }
 int OPINV_RefreshControllers(){
-    la_RefreshControllers(); return LA_FINISHED;
+    la_RefreshControllers();
+    la_ScanWacomDevices(MAIN.dpy,XIAllDevices);
+    return LA_FINISHED;
 }
 
 

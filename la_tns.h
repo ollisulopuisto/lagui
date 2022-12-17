@@ -1195,8 +1195,8 @@ void tnsRecalculateFaceAverageNormal(tnsFace *f);
 int tnsLoadVectorGraphPackage(const char *name, unsigned int size);
 int tnsGetMonoFontAdvance();
 int tnsInvalidateFontCache();
-void tnsLoadSystemFontMono(char* mono);
-void tnsLoadSystemFont(int num_fonts, ...);
+int tnsLoadSystemFontMono(char* from, char* mono);
+int tnsLoadSystemFont(char* from, char* name);
 int tnsGetTextureMemoryComponetCount(tnsTexture *t);
 
 void tnsUseNormal(int Use);

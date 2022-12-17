@@ -26,10 +26,6 @@
 #define LA_VERSION_SUB 0
 #define LA_VERSION_MINOR 0
 
-#define LA_UDF_CAPABILITY_MAIN 5
-#define LA_UDF_CAPABILITY_SUB 0
-#define LA_UDF_CAPABILITY_MINOR 0
-
 #define LA_ACTUATOR_CAPABILITY_MAIN 5
 #define LA_ACTUATOR_CAPABILITY_SUB 0
 #define LA_ACTUATOR_CAPABILITY_MINOR 0
@@ -236,6 +232,12 @@ typedef laBaseNodeType* (*laGetBaseNodeTypeF)(char* str);
 
 NEED_STRUCTURE(laConfirmData);
 
+STRUCTURE(laExtraPreferencePage){
+    laListItem Item;
+    const char* Name;
+    laUiDefineFunc Func;
+};
+
 STRUCTURE(LA){
     laListItem Hyper;
 
@@ -257,6 +259,8 @@ STRUCTURE(LA){
     int IdleTriggered;
     int ReTriggerOperators;
     laPanel* DockingPanel;
+
+    char SysFontDir[512];
 
     char *InputBuf; int InputBufNext, InputBufMax;
     int32_t *InputBufU; int InputBufUNext, InputBufUMax;
@@ -292,6 +296,14 @@ STRUCTURE(LA){
     laKeyMapper KeyMap;
 
     laHash256 OperatorTypeHash;
+
+    laListHandle ExtraExtensions;
+    laListHandle ExtraPreferencePaths;
+    laListHandle ExtraPreferencePages;
+    laUiDefineFunc PreferencePageDisplay;
+    laUiDefineFunc PreferencePageInput;
+    laUiDefineFunc PreferencePageResource;
+    laUiDefineFunc PreferencePageTheme;
 
     laPropContainer *GeneralIntSub;
     laPropContainer *GeneralFloatSub;
@@ -330,6 +342,9 @@ STRUCTURE(LA){
     laListHandle View2DTemplates;
     laUiDefineFunc MenuButtons;
     laUiDefineFunc MenuExtras;
+    laUiDefineFunc AboutContent;
+    laUiDefineFunc AboutVersion;
+    laUiDefineFunc AboutAuthor;
     const char* MenuProgramName;
 
     laHash256 GlobalMemPool;
@@ -1599,6 +1614,12 @@ laUiList *la_FindSubListWithInstance(laUiItem *ui, void *Instance);
 #define LA_FILE_SELECT_FILE 0
 #define LA_FILE_SELECT_FOLDER 1
 
+STRUCTURE(laExtensionType){
+    laListItem Item;
+    int FileType;
+    const char* Extension;
+};
+
 STRUCTURE(laFileItem){
     laListItem Hyper;
     int IsFolder;
@@ -1627,7 +1648,9 @@ STRUCTURE(laFileBrowser){
     int SelectFolder;
     int WarnFileExists;
     int StatusWaitingWarning;
-    char UseFormat[64];
+    char UseExtension[64];
+    int FilterType;
+    laStringSplitor* ss_filter_extensions;
 };
 
 STRUCTURE(laUDFPreviewExtra){
@@ -1652,13 +1675,22 @@ laUiType *la_RegisterUiType(const char *Identifer, int ForType, const char *UseO
 void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
 
-void laSaveUserPreferences();
-void laEnsureUserPreferences();
+void la_ScanWacomDevices(Display *display, int deviceid);
 
+void laSetFontFolderPath(char* absolute);
 int laGetReady();
 void laShutoff();
+void laSaveUserPreferences();
+void laEnsureUserPreferences();
+void laAddExtraExtension(int FileType, ...);
+void laAddExtraPreferencePath(const char* path);
+void laAddExtraPreferencePage(const char* name, laUiDefineFunc Func);
 void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);
 void laSetCleanupCallback(laCleanupF Cleanup);
+void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName);
+void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
+void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);
+
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
 void laFoldBlockTitle(laBlock* b);
@@ -1854,8 +1886,6 @@ laUiList *la_DetectUiListRecursiveDeep(laUiList *uil, int x, int y, int LimH, la
                                        laUiList **ContainerParent, int InToContainerUI, laUiItem *Exception, laListHandle* levels);
 
 int laStartWindow(laWindow *w);
-
-void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName);
 
 void laMainLoop();
 

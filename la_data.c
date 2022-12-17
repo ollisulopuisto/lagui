@@ -234,7 +234,7 @@ void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Va
 int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, void **SpecifiedInstance){
     laProp *p = 0;
     laListHandle *lst=0, *lstB = 0;
-    laStringSplitor *ss = strSplitPath(Path);
+    laStringSplitor *ss = strSplitPath(Path,0);
     laStringPart *sp = ss ? ss->parts.pFirst : 0;
     int InstanceNum = 0;
 
@@ -779,6 +779,7 @@ laProp *la_CreateProperty(laPropContainer *Container, int Type, const char *Iden
     p->UDFOnly = (Tag & LA_UDF_ONLY) ? 1 : 0;
     p->ReadOnly = (Tag & LA_READ_ONLY) ? 1 : 0;
     p->IsRadAngle = (Tag & LA_RAD_ANGLE)? 1 : 0;
+    p->UDFHideInSave = (Tag & LA_HIDE_IN_SAVE)? 1 : 0;
     if(p->IsRadAngle&&(!p->Unit)) p->Unit="°"; 
 
     return p;
@@ -2008,6 +2009,10 @@ void laMarkPropChanged(laPropPack* pp){
 void laMarkMemChanged(void* memuser){
     int level; laMemNodeHyper* m=memGetHead(memuser,&level); if(level!=2) return;
     m->Modified=1;
+}
+void laMarkMemClean(void* memuser){
+    int level; laMemNodeHyper* m=memGetHead(memuser,&level); if(level!=2) return;
+    m->Modified=0;
 }
 
 laPropContainer *la_SetGeneralRoot(laPropContainer **GeneralRoot, const char *Identifier, const char *Name, const char *Description){
@@ -3569,12 +3574,7 @@ laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRe
     u64bit extensions;
     char FilePath[1024]={0};
 
-    if(UseManaged){
-        laManagedUDF* m=la_EnsureManagedUDF(FileName, 0);
-        if(!m->udf) m->udf=memAcquire(sizeof(laUDF));
-        udf=m->udf; udf->Managed=1;
-        *UseManaged=m;
-    }else{ udf=memAcquire(sizeof(laUDF)); }
+    udf=memAcquire(sizeof(laUDF));
 
     strSafeSet(&udf->FileName, FileName);
 
@@ -3584,7 +3584,12 @@ laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRe
     if(ReadToMemory){ la_ReadUDFToMemory(udf); fclose(udf->DiskFile); udf->DiskFile = 0; }
 
     la_ReadBuffer(udf, sizeof(LA_UDF_IDENTIFIER) - 1, Identifier);
-    if (!strSame(Identifier, LA_UDF_IDENTIFIER)){ laCloseUDF(udf); return 0; }
+    if (!strSame(Identifier, LA_UDF_IDENTIFIER)){ laCloseUDF(udf); logPrintNew("\"%s\" is not a UDF file.\n"); return 0; }
+
+    if(UseManaged){
+        laManagedUDF* m=la_EnsureManagedUDF(FileName, 0);
+        if(!m->udf) m->udf=udf; udf->Managed=1; *UseManaged=m;
+    }
 
     extensions = la_ReadPointer(udf);
 
@@ -3681,7 +3686,9 @@ void laRefreshUDFResourcesIn(char* rootpath){
 
     for(int i=0;i<NumFiles;i++){
         struct dirent* d = NameList[i]; int dlen;
-        if((dlen=strlen(d->d_name))<=4 || strcmp(&d->d_name[dlen-4], ".udf")){continue;}
+        char *format = strGetLastSegment(d->d_name, '.'); int file_okay=0;
+        for(laExtensionType* et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){ if(et->FileType==LA_FILETYPE_UDF && strSame(et->Extension,format)){file_okay=1;break;} }
+
         struct stat s;
         sprintf(Final, "%s%s",rootpath,d->d_name);
         stat(Final, &s);

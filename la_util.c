@@ -1418,13 +1418,13 @@ void strToLowerCase(char *Str){
     }
 }
 
-laStringSplitor *strSplitPath(char *path){
+laStringSplitor *strSplitPath(char *path,char terminator){
     laStringPart *sp;
     laStringSplitor *ss;
     char *pivot = path;
     char *temp_result;
-    char Type = L'.';
-    char NextType = L'.';
+    char Type = terminator?terminator:'.';
+    char NextType = '.';
 
     if (!path || !path[0]) return 0;
 

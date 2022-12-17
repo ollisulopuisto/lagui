@@ -2763,58 +2763,59 @@ int tnsInvalidateFontCache(){
     glClearTexImage(f->TexBuffer.GLTexHandle, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
 }
 tnsFontSingleCharacter *tfntFetchCharTextureIDW(uint32_t ch, int UseMono);
-void tnsLoadSystemFontMono(char* mono){
-    if(!FM->UsingFont || !mono || !mono[0]) return;
+
+const char* TNS_FONT_LOAD_OPTIONS[9]={"./","fonts/","lagui/fonts/","../","../fonts/","../lagui/fonts/","../../","../../fonts/","../../lagui/fonts/"};
+int tnsLoadSystemFontMono(char* from, char* mono){
+    char buf[1024]; if(!FM->UsingFont || !mono || !mono[0]) return 0;
     tnsFont *f=FM->UsingFont;
-    
     int GenHeight=LA_RH*MAIN.FontSize;
 
     int full_adv=0,half_adv=0;
     for(int i=0;i<f->NumFaces;i++){
         if(!FT_Get_Advance(f->ftface[i],L'我',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &full_adv)) break;
     }
-
-    if (FT_New_Face(f->ftlib, mono, 0, &f->ftfacemono)) SEND_PANIC_ERROR("Freetype Can't Init Face");
-    FT_Select_Charmap(f->ftfacemono, FT_ENCODING_UNICODE);
-    FT_Set_Char_Size(f->ftfacemono, 0, GenHeight << 6, 96, 96);
-    if(!FT_Get_Advance(f->ftfacemono,'a',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &half_adv)){
-        f->MonoScale=(real)full_adv/(half_adv*2);
-        FT_Set_Char_Size(f->ftfacemono, 0, (GenHeight << 6)*f->MonoScale, 96, 96);
-        logPrint("Monospace font scale: %.2f\n",f->MonoScale); FT_Glyph glyph;
-        if (FT_Load_Char(f->ftfacemono, 'a', FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP)||
-            FT_Get_Glyph(f->ftfacemono->glyph, &glyph)){ SEND_PANIC_ERROR("Monospace font doesn't contain character 'a'"); }
-        f->MonoAdvance=(real)f->ftfacemono->glyph->advance.x/64.0;
-        if(glyph) FT_Done_Glyph(glyph);
+    for(int i=-1;i<9;i++){
+        char* option=(i<0)?from:TNS_FONT_LOAD_OPTIONS[i]; sprintf(buf,"%s%s",option,mono);
+        if (FT_New_Face(f->ftlib, buf, 0, &f->ftfacemono)) continue;
+        FT_Select_Charmap(f->ftfacemono, FT_ENCODING_UNICODE);
+        FT_Set_Char_Size(f->ftfacemono, 0, GenHeight << 6, 96, 96);
+        if(!FT_Get_Advance(f->ftfacemono,'a',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &half_adv)){
+            f->MonoScale=(real)full_adv/(half_adv*2);
+            FT_Set_Char_Size(f->ftfacemono, 0, (GenHeight << 6)*f->MonoScale, 96, 96);
+            logPrint("Monospace font scale: %.2f\n",f->MonoScale); FT_Glyph glyph;
+            if (FT_Load_Char(f->ftfacemono, 'a', FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP)||
+                FT_Get_Glyph(f->ftfacemono->glyph, &glyph)){ SEND_PANIC_ERROR("Monospace font doesn't contain character 'a'"); }
+            f->MonoAdvance=(real)f->ftfacemono->glyph->advance.x/64.0;
+            if(glyph) FT_Done_Glyph(glyph);
+        }
+        return 1;
     }
+    return 0;
 };
-void tnsLoadSystemFont(int num_fonts, ...){
-    char * name;
+int tnsLoadSystemFont(char* from, char* name){
+    char buf[1024];
 
-    tnsFont *f = CreateNew(tnsFont);
-    f->characters=calloc(1, sizeof(tnsFontSingleCharacter*)*TNS_UNICODE_COUNT);
-    f->monocharacters=calloc(1, sizeof(tnsFontSingleCharacter*)*TNS_MONO_COUNT);
-
-    f->height = LA_RH*(MAIN.FontSize/2.0f+0.5f);
-    int GenHeight=LA_RH*MAIN.FontSize;
-
-    if (FT_Init_FreeType(&f->ftlib)) SEND_PANIC_ERROR("Freetype Init Failed!");
-
-    if(num_fonts>=16){num_fonts=16;}
-    va_list fn;
-    va_start(fn, num_fonts);
-    for(int i=0;i<num_fonts;i++){
-        name = va_arg(fn, char*);
-        if (name && FT_New_Face(f->ftlib, name, 0, &f->ftface[i])) SEND_PANIC_ERROR("Freetype Can't Init Face");
-        FT_Select_Charmap(f->ftface[i], FT_ENCODING_UNICODE);
-        FT_Set_Char_Size(f->ftface[i], 0, GenHeight << 6, 96, 96);
+    tnsFont *f=FM->UsingFont; if(!f){
+        f = CreateNew(tnsFont);
+        f->characters=calloc(1, sizeof(tnsFontSingleCharacter*)*TNS_UNICODE_COUNT);
+        f->monocharacters=calloc(1, sizeof(tnsFontSingleCharacter*)*TNS_MONO_COUNT);
+        f->height = LA_RH*(MAIN.FontSize/2.0f+0.5f);
+        tnsInit2DTexture(&f->TexBuffer, GL_RED, TNS_FONT_BUFFER_W, TNS_FONT_BUFFER_H, 0);
+        lstAppendItem(&FM->Fonts, f); FM->UsingFont=f;
+        if (FT_Init_FreeType(&f->ftlib)) SEND_PANIC_ERROR("Freetype Init Failed!");
     }
-    va_end(fn);
-    f->NumFaces = num_fonts;
-    
-    tnsInit2DTexture(&f->TexBuffer, GL_RED, TNS_FONT_BUFFER_W, TNS_FONT_BUFFER_H, 0);
-    
-    lstAppendItem(&FM->Fonts, f);
-    tnsUseFont(0);
+
+    int GenHeight=LA_RH*MAIN.FontSize;
+    for(int i=-1;i<9;i++){
+        char* option=(i<0)?from:TNS_FONT_LOAD_OPTIONS[i]; sprintf(buf,"%s%s",option,name);
+        if (FT_New_Face(f->ftlib, buf, 0, &f->ftface[f->NumFaces])) continue;
+        FT_Select_Charmap(f->ftface[f->NumFaces], FT_ENCODING_UNICODE);
+        FT_Set_Char_Size(f->ftface[f->NumFaces], 0, GenHeight << 6, 96, 96);
+        f->NumFaces++;
+        return 1;
+    }
+
+    return 0;
 };
 int tnsLoadVectorGraphPackage(const char *name, unsigned int size){
     char i;
@@ -3013,17 +3014,6 @@ tnsFontSingleCharacter *tfntFetchCharacterW(uint32_t ch, int UseMono){
 
 int CMP_NAME_IsThisFont(tnsFont *enumed, char *name){
     return (!strcmp(enumed->fontName, name));
-};
-
-int tnsUseFont(char *name){
-    tnsFont *f;
-    if(!name){f = FM->Fonts.pFirst;}else{ f = lstFindItem(name, CMP_NAME_IsThisFont, &FM->Fonts); }
-
-    if (!f) return 0;
-
-    FM->UsingFont = f;
-
-    return 1;
 };
 
 int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono){

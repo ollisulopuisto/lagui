@@ -892,6 +892,7 @@ void la_SingleLineStringDraw(laUiItem *ui, int h){
     char* _temp[LA_RAW_CSTR_MAX_LEN] = {0}; char* temp=_temp;
     uint32_t* line=0;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
 
@@ -916,9 +917,7 @@ void la_SingleLineStringDraw(laUiItem *ui, int h){
 
     if (line) la_SingleLineStringDrawSelection(ui, ui->L+(NoDecal?0:bt->LM), ui->U, bt, line, ui->Extra->Edit);
 
-    tnsColor4dv(laThemeColor(bt, LA_BT_TEXT));
-
-    tnsDrawStringAutoM(line?0:temp, line, laThemeColor(bt, LA_BT_TEXT), ui->L+(NoDecal?0:bt->LM), ui->R-(NoDecal?0:bt->RM), ui->U, ui->Flags);
+    tnsDrawStringAutoM(line?0:temp, line, IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):laThemeColor(bt,LA_BT_TEXT), ui->L+(NoDecal?0:bt->LM), ui->R-(NoDecal?0:bt->RM), ui->U, ui->Flags);
 }
 void la_MultiStringDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);

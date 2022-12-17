@@ -54,12 +54,10 @@ int OPINV_PureYesNo(laOperator *a, laEvent *e){
 }
 
 #define DEFINE_FORMAT(str, type) \
-    if (!strcmp(format, str))    \
-        return type;
-int la_DetectFileItemType(laFileItem *fi){
-    char *format = strGetLastSegment(fi->Name, '.');
+    if (!strcmp(format, str)) return type;
+int la_DetectFileItemType(char* format){
+    for(laExtensionType* et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){ DEFINE_FORMAT(et->Extension, et->FileType); }
 
-    DEFINE_FORMAT("udf", LA_FILETYPE_UDF);
     DEFINE_FORMAT("lasdexchange", LA_FILETYPE_LASDEXCHANGE);
 
     DEFINE_FORMAT("odt", LA_FILETYPE_DOCUMENT);
@@ -151,6 +149,18 @@ int la_DetectFileItemType(laFileItem *fi){
 
     return 0;
 }
+int la_AcceptFileFormat(laFileBrowser* fb, char* format){
+    if(!format || !format[0]) return 1;
+    if(fb->FilterType){
+        for(laExtensionType* et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){ if(et->FileType==fb->FilterType && strSame(format, et->Extension)) return 1; }
+        return 0;
+    }
+    if(!fb->ss_filter_extensions) return 1;
+    for(laStringPart* sp=fb->ss_filter_extensions->parts.pFirst;sp;sp=sp->Item.pNext){
+        if(!strcmp(sp->Content, format)) return 1;
+    }
+    return 0;
+}
 void la_FileBrowserRebuildList(laFileBrowser *fb){
     laFileItem *fi = 0;
     laDiskItem *dl = 0;
@@ -187,10 +197,13 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
             fi->Type = LA_FILETYPE_FOLDER;
             lstAppendItem(&fb->FileList, fi);
         }elif (!fb->SelectFolder){
+            char *format = strGetLastSegment(d->d_name, '.');
+            if(!la_AcceptFileFormat(fb,format)){ continue; }
+
             fi = memAcquireSimple(sizeof(laFileItem));
             strcpy(fi->Name, d->d_name);
             fi->Size = s.st_size;
-            fi->Type = la_DetectFileItemType(fi);
+            fi->Type = la_DetectFileItemType(format);
 
             struct tm *t = localtime(&s.st_ctime);
             fi->TimeModified.Year = t->tm_year+1900;
@@ -234,18 +247,21 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     //}
 
     fb->Active = 0;
-
-    fb->FileName[0] = 0;
 }
 laFileBrowser *la_FileBrowserInit(laOperator *a){
     laFileBrowser *fb = memAcquireHyper(sizeof(laFileBrowser));
+    char* arg=0;
 
     strcpy(fb->Path, MAIN.WorkingDirectory->Ptr);
 
     if (strArgumentMatch(a->ExtraInstructionsP, "select", "folder")){ fb->SelectFolder = LA_FILE_SELECT_FOLDER; }
     if (strArgumentMatch(a->ExtraInstructionsP, "warn_file_exists", "true")){ fb->WarnFileExists = 1; }
+    if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_extensions"))){ fb->ss_filter_extensions=strSplitPath(arg,','); }
+    if ((arg=strGetArgumentString(a->ExtraInstructionsP, "use_extension"))){ strcpy(fb->UseExtension, arg); }
+    if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_type"))){ sscanf(arg,"%d",&fb->FilterType); }
 
     la_FileBrowserRebuildList(fb);
+    fb->FileName[0] = 0;
 
     return fb;
 }
@@ -257,6 +273,7 @@ void laset_FileBrowserSelectFile(laFileBrowser *fb, laFileItem *fi, int State){
             if (fb->Path[len - 1] != L'/') strcat(fb->Path, "/");
             strcat(fb->Path, fi->Name);
             la_FileBrowserRebuildList(fb);
+            fb->FileName[0] = 0;
             laRecalcCurrentPanelImmediate();
         }
     }else{
@@ -297,9 +314,14 @@ void *laset_FileBrowserActiveDisk(laFileBrowser *fb, laDiskItem *di, int UNUSED_
     fb->RootDisk = di;
     laget_FileBrowserDiskID(di, fb->Path);
     la_FileBrowserRebuildList(fb);
+    fb->FileName[0] = 0;
 }
 void laset_FileBrowserPath(laFileBrowser *fb, char *content){
-    strCopyFull(fb->Path, content);
+    strCopyFull(fb->Path, content); la_FileBrowserRebuildList(fb); fb->FileName[0] = 0; laRecalcCurrentPanel();
+}
+void laset_FileBrowserFileName(laFileBrowser *fb, char *content){
+    strCopyFull(fb->FileName, content);
+    if(fb->UseExtension[0] && strcmp(strGetLastSegment(fb->FileName,'.'),fb->UseExtension)){ strcat(fb->FileName,"."); strcat(fb->FileName,fb->UseExtension); }
     la_FileBrowserRebuildList(fb);
     laRecalcCurrentPanel();
 }
@@ -315,7 +337,7 @@ void la_FileBrowserUpLevel(laFileBrowser *fb){
     }
     if (Count > 1) *LastP = 0;
     else if(LastP) *(LastP + 1) = 0;
-    la_FileBrowserRebuildList(fb);
+    la_FileBrowserRebuildList(fb); fb->FileName[0] = 0;
 }
 int OPINV_FileBrowser(laOperator *a, laEvent *e){
     a->CustomData = la_FileBrowserInit(a);
@@ -405,7 +427,7 @@ int OPEXT_UDFOperation(laOperator *a, laEvent *e){
     memFree(upe);
 }
 int OPINV_UDFAppend(laOperator *a, laEvent *e){
-    laInvoke(a, "LA_file_dialog", e, 0, 0, 0);
+    laInvoke(a, "LA_file_dialog", e, 0, "filter_type=1;", 0);
     a->CustomData = memAcquireSimple(sizeof(laUDFPreviewExtra));
     return LA_RUNNING;
 }
@@ -550,6 +572,14 @@ int OPINV_RemoveResourceFolder(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+int OPCHK_Undo(laPropPack *This, laStringSplitor *ss){
+    laDiff* diff=MAIN.HeadDifference; if(!diff) return 0;
+    diff=diff->Item.pPrev; if(!diff) return 0;
+}
+int OPCHK_Redo(laPropPack *This, laStringSplitor *ss){
+    laDiff* diff=MAIN.HeadDifference; if(!diff) return 0;
+    if(diff==MAIN.Differences.pLast) return 0;
+}
 int OPINV_Undo(laOperator *a, laEvent *e){
     laUndo();
     laPrintDBInstInfo();
@@ -1881,8 +1911,8 @@ void la_RegisterBuiltinOperators(){
     laCreateOperatorType("LA_terminate_program", "Quit", "Terminate Program Immediately",
                           OPCHK_TerminateProgram, 0, 0, OPINV_TerminateProgram, 0, L'⏻', LA_ACTUATOR_SYSTEM);
 
-    laCreateOperatorType("LA_undo", "Undo", "Undo from recorded data state", 0, 0, 0, OPINV_Undo, 0, L'⮌', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_redo", "Redo", "Redo using recorded data state", 0, 0, 0, OPINV_Redo, 0, L'⮎', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_undo", "Undo", "Undo from recorded data state", OPCHK_Undo, 0, 0, OPINV_Undo, 0, L'⮌', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_redo", "Redo", "Redo using recorded data state", OPCHK_Redo, 0, 0, OPINV_Redo, 0, L'⮎', LA_ACTUATOR_SYSTEM);
 
     laCreateOperatorType("LA_translation_dump", "Dump Untranslated Text", "Dump Untranslated Text To File", 0, 0, 0, OPINV_TranslationDumpMisMatch, 0, L'📥', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_open_internet_link", "Goto", "Open Internet Link", 0, 0, 0, OPINV_OpenInternetLink, 0, L'🌐', LA_ACTUATOR_SYSTEM);
@@ -1966,7 +1996,7 @@ void la_RegisterBuiltinOperators(){
     _LA_PROP_FILE_BROWSER = pc;
 
     laAddStringProperty(pc, "path", "Path", "Directort Path", 0, 0, 0, "/", 0, offsetof(laFileBrowser, Path), 0, 0, laset_FileBrowserPath, 0, LA_UDF_LOCAL);
-    laAddStringProperty(pc, "file_name", "File Name", "File Name", 0, 0, 0, 0, 0, offsetof(laFileBrowser, FileName), 0, 0, 0, 0, LA_UDF_LOCAL);
+    laAddStringProperty(pc, "file_name", "File Name", "File Name", 0, 0, 0, 0, 0, offsetof(laFileBrowser, FileName), 0, 0, laset_FileBrowserFileName, 0, LA_UDF_LOCAL);
     laAddSubGroup(pc, "file_list", "File List", "List Of Files And Directories Under A Specific Path", "file_item",0,0,laui_FileBrowserFileItem, -1, 0, laget_FileBrowserActiveFile, 0, 0, 0, laset_FileBrowserSelectFile, offsetof(laFileBrowser, FileList), 0);
     laAddSubGroup(pc, "disk_list", "Disk List", "List Of All Logical Drives (In Windows)", "disk_item",0, 0, 0, -offsetof(laFileBrowser, RootDisk), 0, 0, 0, 0, 0, laset_FileBrowserActiveDisk, offsetof(laFileBrowser, Disks), 0);
     ep = laAddEnumProperty(pc, "select_what", "Select What", "Select folder or file", 0, 0, 0, 0, 0, offsetof(laFileBrowser, SelectFolder), 0, 0, 0, 0, 0, 0, 0, 0, 0,LA_READ_ONLY);{
@@ -2013,7 +2043,7 @@ void la_RegisterBuiltinOperators(){
 
     at = laCreateOperatorType("LA_udf_save_instance", "Save Instance", "Save a instance as a UDF block", 0, 0, OPEXT_UDFOperation, OPINV_UDFSaveInstance, OPMOD_UDFSaveInstance, L'📑', LA_ACTUATOR_SYSTEM);
 
-    at = laCreateOperatorType("LA_managed_save", "Managed Save", "Save managed data blocks", 0, 0, OPEXT_ManagedSave, OPINV_ManagedSave, OPMOD_ManagedSave, L'🖫', LA_ACTUATOR_SYSTEM);
+    at = laCreateOperatorType("LA_managed_save", "Save as", "Save managed data blocks", 0, 0, OPEXT_ManagedSave, OPINV_ManagedSave, OPMOD_ManagedSave, L'🖫', LA_ACTUATOR_SYSTEM);
     pc = laDefineOperatorProps(at, 1);
     ep=laAddEnumProperty(pc, "show_page", "Show Page", "Show whether data blocks or UDF files", 0,0,0,0,0,offsetof(laManagedSaveExtra, ShowPage),0,laset_ManagedSavePage,0,0,0,0,0,0,0,0);
     laAddEnumItemAs(ep, "DATA_BLOCKS", "Data Blocks", "All data blocks", 0, 0);
