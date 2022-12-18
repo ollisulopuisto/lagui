@@ -16,6 +16,12 @@ vec3 to_log_srgb(vec3 color){
 vec3 to_linear_srgb(vec3 color){
 	return vec3(srgb_transfer_function_inv(color.r),srgb_transfer_function_inv(color.g),srgb_transfer_function_inv(color.b));
 }
+vec3 to_linear_clay(vec3 color){
+	return vec3(pow(color.r,2.19921875),pow(color.g,2.19921875),pow(color.b,2.19921875));
+}
+vec3 to_log_clay(vec3 color){
+	return vec3(pow(color.r,1.0/2.19921875),pow(color.g,1.0/2.19921875),pow(color.b,1.0/2.19921875));
+}
 vec3 linear_srgb_to_oklab(vec3 c){
 	float l = 0.4122214708f * c.r + 0.5363325363f * c.g + 0.0514459929f * c.b;
 	float m = 0.2119034982f * c.r + 0.6806995451f * c.g + 0.1073969566f * c.b;
@@ -41,6 +47,18 @@ vec3 oklab_to_linear_srgb(vec3 c){
 		-1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s,
 		-0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s
 	);
+}
+vec3 oklab_to_xyz(vec3 c){
+	float l_ = c.x + 0.3963377774f * c.y + 0.2158037573f * c.z;
+	float m_ = c.x - 0.1055613458f * c.y - 0.0638541728f * c.z;
+	float s_ = c.x - 0.0894841775f * c.y - 1.2914855480f * c.z;
+	float l = l_ * l_ * l_;
+	float m = m_ * m_ * m_;
+	float s = s_ * s_ * s_;
+	mat3 mat=inverse(mat3(vec3(+0.8189330101,+0.0329845436,+0.0482003018),
+			              vec3(+0.3618667424,+0.9293118715,+0.2643662691),
+				          vec3(-0.1288597137,+0.0361456387,+0.6338517070)));
+	return mat*vec3(l,m,s);
 }
 float compute_max_saturation(float a, float b){	float k0, k1, k2, k3, k4, wl, wm, ws;
 	if (-1.88170328f * a - 0.80936493f * b > 1.f){		k0 = +1.19086277f; k1 = +1.76576728f; k2 = +0.59662641f; k3 = +0.75515197f; k4 = +0.56771245f;
@@ -301,6 +319,76 @@ vec3 okhsl_to_srgb(vec3 hsl){
 		srgb_transfer_function(rgb.b)
 	);
 }
+vec3 okhsl_to_linear_srgb(vec3 hsl){
+	float h = hsl.x;
+	float s = hsl.y;
+	float l = hsl.z;
+	if (l == 1.0f){
+		return vec3( 1.f, 1.f, 1.f );
+	}
+	else if (l == 0.f){
+		return vec3( 0.f, 0.f, 0.f );
+	}
+	float a_ = cos(2.f * M_PI * h);
+	float b_ = sin(2.f * M_PI * h);
+	float L = toe_inv(l);
+	vec3 cs = get_Cs(L, a_, b_);
+	float C_0 = cs.x;
+	float C_mid = cs.y;
+	float C_max = cs.z;
+	float mid = 0.8f;
+	float mid_inv = 1.25f;
+	float C, t, k_0, k_1, k_2;
+	if (s < mid){
+		t = mid_inv * s;
+		k_1 = mid * C_0;
+		k_2 = (1.f - k_1 / C_mid);
+		C = t * k_1 / (1.f - k_2 * t);
+	}
+	else{
+		t = (s - mid)/ (1.f - mid);
+		k_0 = C_mid;
+		k_1 = (1.f - mid) * C_mid * C_mid * mid_inv * mid_inv / C_0;
+		k_2 = (1.f - (k_1) / (C_max - C_mid));
+		C = k_0 + t * k_1 / (1.f - k_2 * t);
+	}
+	return oklab_to_linear_srgb(vec3( L, C * a_, C * b_ ));
+}
+vec3 okhsl_to_xyz(vec3 hsl){
+	float h = hsl.x;
+	float s = hsl.y;
+	float l = hsl.z;
+	if (l == 1.0f){
+		return vec3( 1.f, 1.f, 1.f );
+	}
+	else if (l == 0.f){
+		return vec3( 0.f, 0.f, 0.f );
+	}
+	float a_ = cos(2.f * M_PI * h);
+	float b_ = sin(2.f * M_PI * h);
+	float L = toe_inv(l);
+	vec3 cs = get_Cs(L, a_, b_);
+	float C_0 = cs.x;
+	float C_mid = cs.y;
+	float C_max = cs.z;
+	float mid = 0.8f;
+	float mid_inv = 1.25f;
+	float C, t, k_0, k_1, k_2;
+	if (s < mid){
+		t = mid_inv * s;
+		k_1 = mid * C_0;
+		k_2 = (1.f - k_1 / C_mid);
+		C = t * k_1 / (1.f - k_2 * t);
+	}
+	else{
+		t = (s - mid)/ (1.f - mid);
+		k_0 = C_mid;
+		k_1 = (1.f - mid) * C_mid * C_mid * mid_inv * mid_inv / C_0;
+		k_2 = (1.f - (k_1) / (C_max - C_mid));
+		C = k_0 + t * k_1 / (1.f - k_2 * t);
+	}
+	return oklab_to_xyz(vec3( L, C * a_, C * b_ ));
+}
 vec3 srgb_to_okhsl(vec3 rgb){
 	vec3 lab = linear_srgb_to_oklab(vec3(
 		srgb_transfer_function_inv(rgb.r),
@@ -396,5 +484,29 @@ vec3 srgb_to_okhsv(vec3 rgb){
 	float v = L / L_v;
 	float s = (S_0 + T_max) * C_v / ((T_max * S_0) + T_max * k * C_v);
 	return vec3 (h, s, v );
+}
+vec3 sRGB2XYZ(vec3 color){
+	mat3 mat=mat3(vec3(0.4124564,0.3575761,0.1804375),
+				  vec3(0.2126729,0.7151522,0.0721750),
+				  vec3(0.0193339,0.1191920,0.9503041));
+	return color*mat;
+}
+vec3 Clay2XYZ(vec3 color){
+	mat3 mat=mat3(vec3(0.5767309,0.1855540,0.1881852),
+				  vec3(0.2973769,0.6273491,0.0752741),
+				  vec3(0.0270343,0.0706872,0.9911085));
+	return color*mat;
+}
+vec3 XYZ2sRGB(vec3 xyz){
+	mat3 mat=mat3(vec3(3.2404542,-1.5371385,-0.4985314),
+				  vec3(-0.9692660,1.8760108,0.0415560),
+				  vec3(0.0556434,-0.2040259,1.0572252));
+	return xyz*mat;
+}
+vec3 XYZ2Clay(vec3 xyz){
+	mat3 mat=mat3(vec3(2.0413690,-0.5649464,-0.3446944),
+				  vec3(-0.9692660,1.8760108,0.0415560),
+				  vec3(0.0134474,-0.1183897,1.0154096));
+	return xyz*mat;
 }
 )";

@@ -1150,6 +1150,9 @@ void la_PanelBackgroundInit(laPanel *p, laBoxedTheme *bt){
 void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     real Color[] = {1, 1, 1, 1};
     real L, W, U, H;
+
+    tnsUseImmShader(); tnsEnableShaderv(T->immShader); tnsUniformOutputColorSpace(T->immShader,w->OutputColorSpace);
+
     switch (p->AnimationMode){
     case 0:
         tnsDraw2DTextureDirectly(p->OffScr->pColor[0], p->X, p->Y, p->W, p->H);
@@ -1234,11 +1237,13 @@ void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     }
 
     tnsFlush();
+
+    tnsUniformOutputColorSpace(T->immShader,0);
 }
 void la_PanelDrawToOffsceen(laPanel *p, laUiList *uil){
     laEnsurePanelInBound(p,p->MenuRefer?p->MenuRefer:&p->UI);
     if (!p->OffScr){
-        p->OffScr = tnsCreate2DOffscreen(GL_RGBA8, p->W, p->H, MAIN.PanelMultisample, 0);
+        p->OffScr = tnsCreate2DOffscreen(p->DefaultGLFormat?p->DefaultGLFormat:GL_RGBA8, p->W, p->H, MAIN.PanelMultisample, 0);
     }
     tnsDrawToOffscreen(p->OffScr, 1, 0);
 }
@@ -1506,6 +1511,8 @@ void la_BlockDefDrawSelf(laBlock *b, int CH){
     int tw = 0;
     int L = LA_RH+LA_SEAM_W;
 
+    tnsUseImmShader(); tnsEnableShaderv(T->immShader); tnsUniformOutputColorSpace(T->immShader,MAIN.CurrentWindow->OutputColorSpace);
+
     for (p = b->Panels.pFirst; p; p = p->Item.pNext){
         tw += p->TitleWidth + LA_SEAM_W*2;
     }
@@ -1565,10 +1572,14 @@ void la_BlockDefDrawSelf(laBlock *b, int CH){
     tnsDrawStringAuto("🔻",laThemeColor(bt,LA_BT_BORDER), b->X+LA_SEAM_W,b->X+b->W, CH-b->Y, LA_TEXT_REVERT_Y);
 
     tnsFlush();
+
+    tnsUniformOutputColorSpace(T->immShader,0);
 }
 void la_BlockDefDrawSelfEmpty(laBlock *b, int CH){
     laBoxedTheme *bt = _LA_THEME_PANEL;
     real tv[8];
+
+    tnsUseImmShader(); tnsEnableShaderv(T->immShader); tnsUniformOutputColorSpace(T->immShader,MAIN.CurrentWindow->OutputColorSpace);
     tnsUseNoTexture();
     tnsMakeQuad2d(tv, b->X, (CH - b->Y),
                       b->X + b->W, (CH - b->Y),
@@ -1581,6 +1592,8 @@ void la_BlockDefDrawSelfEmpty(laBlock *b, int CH){
     tnsDrawStringAuto("Dock some panels here.", laThemeColor(bt,LA_BT_TEXT), b->X+LA_SEAM_W,b->X+b->W-LA_SEAM_W, CH-b->Y-b->H/2+LA_RH2,
         LA_TEXT_ALIGN_CENTER|LA_TEXT_REVERT_Y|LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP);
     tnsFlush();
+
+    tnsUniformOutputColorSpace(T->immShader,0);
 }
 void la_BlockDefDrawRecursive(laWindow *w, laBoxedTheme *bt, laBlock *b){
     if (b->B1){
@@ -2065,6 +2078,7 @@ laPanel *laCreatePanelT(laBlock *b, laUiTemplate* uit){
 
     strSafeSet(&p->Title, uit->Title->Ptr);
     p->PanelTemplate = uit;
+    p->DefaultGLFormat=uit->DefaultGLFormat?uit->DefaultGLFormat:GL_RGBA8;
 
     p->Show = 1;
     p->PP.EndInstance = p;
@@ -3878,7 +3892,7 @@ void la_DestroyCanvasTemplate(laCanvasTemplate* uit){
     laKeyMapItem* kmi; while(kmi=lstPopItem(&uit->KeyMapper.Items)){ la_FreeKeyMapItem(kmi); }
     memFree(uit);
 }
-laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory){
+laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat){
     laUiTemplate *uit = memAcquire(sizeof(laUiTemplate));
     strSafeSet(&uit->Identifier, Identifier);
     strSafeSet(&uit->Title, Title);
@@ -3886,6 +3900,7 @@ laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc
     uit->Define = func;
     uit->Header = header;
     uit->PropFunc = PropFunc;
+    uit->DefaultGLFormat=DefaultGLFormat;
     if(MAIN.InitDone) lstAppendItem(&MAIN.PanelTemplates, uit); else lstAppendItem(&MAIN.InitPanelTemplates, uit);
     la_UDFAppendSharedTypePointer(Identifier, uit);
     return uit;

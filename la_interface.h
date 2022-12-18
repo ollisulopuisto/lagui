@@ -499,20 +499,17 @@ STRUCTURE(laWindow){
     Window* win;
     GLXContext glc;
 
-    int X;
-    int Y;
-    int W;
-    int H;
-    int CW;
-    int CH;
+    int X,Y,W,H;
+    int CW,CH;
+    int Activated;
+    int Shown;
+    int IsDocking;
+    int OutputColorSpace;
 
     laPropPack PP;
     laPropStep FakePS;
 
     laSafeString *Title;
-    int Activated;
-    int Shown;
-    int IsDocking;
     laWindow* DockingFrom;
 
     laListHandle EventList;
@@ -887,6 +884,7 @@ STRUCTURE(laUiTemplate){
     laUiDefineFunc          Define;
     laUiDefineFunc          Header;
     laPanelDetachedPropFunc PropFunc;
+    int DefaultGLFormat;
     laKeyMapper KeyMap;
 };
 
@@ -957,6 +955,7 @@ STRUCTURE(laWidget){
 #define LA_UI_COLLECTION_NO_HIGHLIGHT LA_TEXT_ALIGN_LEFT
 #define LA_TEXT_ONE_LINE       (1<<23)
 #define LA_UI_FLAGS_NO_SCROLL_INACTIVE (1<<24)
+#define LA_UI_FLAGS_COLOR_SPACE_CLAY (1<<25)
 
 #define LA_UI_FLAGS_INT_ICON  (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT|LA_UI_FLAGS_ICON)
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)
@@ -1073,6 +1072,7 @@ STRUCTURE(laPanel){
     //int         PanX, PanY;
 
     int Show;
+    int DefaultGLFormat;
     short Refresh;
     unsigned int FrameDistinguish;
 
@@ -1850,7 +1850,7 @@ laUiTemplate *laFindUiTemplate(char *Identifier);
 
 void la_DestroyUiTemplate(laUiTemplate* uit);
 void la_DestroyCanvasTemplate(laCanvasTemplate* uit);
-laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory);
+laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat);
 laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
 
 void laGet2DViewRange(laCanvasExtra *e, int *L, int *R, int *U, int *B);

@@ -14,6 +14,9 @@ extern const char* TNS_SHADER_COLOR_COMMON;
 #define deg(r) r / TNS_PI * 180.0
 #define rad(d) d *TNS_PI / 180.0
 
+#define TNS_COLOR_SPACE_SRGB 0
+#define TNS_COLOR_SPACE_CLAY 1
+
 //typedef real tnsMatrix33d[9];
 
 typedef float tnsMatrix44f[16];
@@ -66,6 +69,7 @@ struct _tnsShader{
     int iMultiplyColor, StateMultiplyColor;
     int iTextureMode, StateTextureMode, iColorMode;
     int iSampleAmount, StateSampleAmount;
+    int iInputColorSpace, iOutputColorSpace, iShowStripes;
 
     int uViewDir,uViewPos,uFOV;
 };
@@ -1216,6 +1220,9 @@ void tnsBindTexture(tnsTexture *t);
 void tnsUnbindTexture();
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample);
 void tnsUniformColorMode(tnsShader* s, int mode);
+void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace);
+void tnsUniformOutputColorSpace(tnsShader* s, int ColorSpace);
+void tnsUniformShowColorOverflowStripes(tnsShader* s, int Show);
 void tnsUniformUseMultiplyColor(tnsShader* s, int enable);
 void tnsUseMaskTexture(tnsTexture *t);
 void tnsUseTexture(tnsTexture *t);

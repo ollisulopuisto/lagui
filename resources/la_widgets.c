@@ -781,7 +781,7 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
                 tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT|ExtraState), _L+bt->LM+(HasIcon?LA_RH:0), _R-bt->RM, _U, UseFlags);
             }
             if (!IsExpand && !IsVertical && !IconOnly && !IsCycle && !NoEvent){
-                tnsDrawIcon(L'▼', laThemeColor(bt, LA_BT_TEXT|ExtraState), _R-LA_RH, _R, _U, ui->Flags);
+                tnsDrawIcon(L'🔻', laThemeColor(bt, LA_BT_TEXT|ExtraState), _R-LA_RH, _R, _U, ui->Flags);
             }
         }
     }
@@ -1076,6 +1076,14 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
 
     tnsFlush();
 
+    tnsUniformShowColorOverflowStripes(T->immShader,1);
+
+    if(ui->Flags&LA_UI_FLAGS_COLOR_SPACE_CLAY){
+        tnsUniformInputColorSpace(T->immShader,TNS_COLOR_SPACE_CLAY);
+    }else{
+        tnsUniformInputColorSpace(T->immShader,TNS_COLOR_SPACE_SRGB);
+    }
+
     tnsUseNoTexture();
     tnsVectorSet4(&colors[576],1,1,hcy[2],1);
     tnsVectorSet4(&colors[580],1,0,hcy[2],1);
@@ -1141,6 +1149,9 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
         tnsDrawStringAuto("◿",laThemeColor(bt,LA_BT_BORDER),ui->R-LA_RH, ui->R, ui->B-bt->BM-LA_RH, LA_TEXT_ALIGN_CENTER);
 
     tnsFlush();
+
+    tnsUniformShowColorOverflowStripes(T->immShader,0);
+    tnsUniformInputColorSpace(T->immShader,0);
 }
 void la_MenuItemDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);

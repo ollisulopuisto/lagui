@@ -121,6 +121,9 @@ uniform int ColorMode;\n\
 uniform int MultiplyColor;\n\
 uniform int SampleAmount;\n\
 uniform int UseNormal;\n\
+uniform int InputColorSpace;\n\
+uniform int OutputColorSpace;\n\
+uniform int ShowStripes;\n\
 uniform vec3 uViewPos;\n\
 in vec4 fColor;\n\
 in vec2 fUV;\n\
@@ -130,6 +133,28 @@ layout(location = 0) out vec4 outColor;\n\
 layout(location = 1) out vec3 outNormal;\n\
 layout(location = 2) out vec3 outGPos;\n\
 #with TNS_SHADER_COLOR_COMMON\n\
+vec3 ConvertColorSpace(vec3 color){\n\
+    if(InputColorSpace!=OutputColorSpace){\n\
+        if(ColorMode==0){\n\
+            if(InputColorSpace==0) color=to_linear_srgb(color);\n\
+            else if(InputColorSpace==1) color=to_linear_clay(color);\n\
+        } \n\
+        vec3 xyz; if(ColorMode==1){ color=okhsl_to_linear_srgb(color); }\n\
+        if(InputColorSpace==1){ xyz=Clay2XYZ(color); }\n\
+        if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }\n\
+        if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); }\n\
+        if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); }\n\
+    }else{\n\
+        if(ColorMode==1){ return okhsl_to_srgb(color); }\n\
+        if(ColorMode==0){ return color; }\n\
+        if(OutputColorSpace==0){ color=to_log_srgb(color); }\n\
+        if(OutputColorSpace==1){ color=to_log_clay(color); }\n\
+    }\n\
+    if(ShowStripes!=0){\n\
+        if(color.r>1.00001||color.g>1.00001||color.b>1.00001||color.r<0||color.g<0||color.b<0){ color=mix(color,vec3(0.5,0.5,0.5),(sin((gl_FragCoord.x+gl_FragCoord.y)/2)>0)?1:0); }\n\
+    }\n\
+    return color;\n\
+}\n\
 void main(){\n\
     vec4 color=vec4(1,0,1,1);\n\
     if(TextureMode==0){ color = fColor;}\n\
@@ -153,9 +178,8 @@ void main(){\n\
         vec3 oNormal=fNormal; if(view<0){ oNormal=-fNormal; }\n\
         outNormal = oNormal;\n\
     }\n\
-    if(ColorMode==1){ color.rgb=okhsl_to_srgb(color.rgb); }\n\
-    else if(ColorMode==2){ color.rgb=to_log_srgb(color.rgb); }\n\
-    outColor = color;\n\
+    color=vec4(ConvertColorSpace(color.rgb),color.a);\n\
+    outColor = color; \n\
     outGPos = fGPos;\n\
 }";
 const char LA_RAY_VERTEX_SHADER[] = "#version 330\n\
@@ -483,6 +507,9 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iColorMode = glGetUniformLocation(program, "ColorMode");
     tns->iSampleAmount = glGetUniformLocation(program, "SampleAmount");
     tns->iUseNormal = glGetUniformLocation(program, "UseNormal");
+    tns->iOutputColorSpace=glGetUniformLocation(program, "OutputColorSpace");
+    tns->iInputColorSpace=glGetUniformLocation(program, "InputColorSpace");
+    tns->iShowStripes=glGetUniformLocation(program, "ShowStripes");
     if(tns->iTexColor>=0){glUniform1i(tns->iTexColor, 0);}
     if(tns->iTexColorMS>=0){glUniform1i(tns->iTexColorMS, 1);}
 
@@ -1988,6 +2015,15 @@ void tnsUniformUseMultiplyColor(tnsShader* s, int enable){
 }
 void tnsUniformColorMode(tnsShader* s, int mode){
     glUniform1i(s->iColorMode,mode);
+}
+void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace){
+    glUniform1i(s->iInputColorSpace,ColorSpace);
+}
+void tnsUniformOutputColorSpace(tnsShader* s, int ColorSpace){
+    glUniform1i(s->iOutputColorSpace,ColorSpace);
+}
+void tnsUniformShowColorOverflowStripes(tnsShader* s, int Show){
+    glUniform1i(s->iShowStripes,Show);
 }
 
 void tnsDraw2DTextureDirectly(tnsTexture *t, real x, real y, real w, real h){
