@@ -1333,6 +1333,12 @@ void tnsMakeBridgedIndex(unsigned int *result, int num, int revert, int begin);
 void DrawWireRect2dp(real x, real y, real x2, real y2);
 void tnsViewportWithScissor(int x, int y, int w, int h);
 
+
+void tnssRGB2XYZ(tnsVector3d rgb,tnsVector3d xyz);
+void tnsClay2XYZ(tnsVector3d rgb,tnsVector3d xyz);
+void tnsXYZ2sRGB(tnsVector3d xyz,tnsVector3d rgb);
+void tnsXYZ2Clay(tnsVector3d xyz,tnsVector3d rgb);
+
 void tns2LogsRGBSingle(real* a);
 void tns2LinearsRGBSingle(real* a);
 void tns2LogsRGB(real* srgb);
