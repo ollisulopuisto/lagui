@@ -414,11 +414,6 @@ int laGetReady(){
     MAIN.InputMapping=memAcquire(sizeof(laRackPageCollection));
     MAIN.Drivers=memAcquire(sizeof(laRackPageCollection));
 
-    //XDestroyWindow(MAIN.dpy, win);
-
-    //MAIN.ColorAccessCorrectGamma = 1;
-    MAIN.Gamma = //2.2; //...?
-
     //interactions:
     MAIN.TopFramerate = 60;
     MAIN.ValuatorThreshold = 8;
@@ -1152,6 +1147,7 @@ void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     real L, W, U, H;
 
     tnsUseImmShader(); tnsEnableShaderv(T->immShader); tnsUniformOutputColorSpace(T->immShader,w->OutputColorSpace);
+    tnsUniformShowColorOverflowStripes(T->immShader,w->OutputShowStripes);
 
     switch (p->AnimationMode){
     case 0:
@@ -1239,6 +1235,7 @@ void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     tnsFlush();
 
     tnsUniformOutputColorSpace(T->immShader,0);
+    tnsUniformShowColorOverflowStripes(T->immShader,0);
 }
 void la_PanelDrawToOffsceen(laPanel *p, laUiList *uil){
     laEnsurePanelInBound(p,p->MenuRefer?p->MenuRefer:&p->UI);
@@ -1778,6 +1775,7 @@ laWindow *laDesignWindow(int X, int Y, int W, int H){
 
     strSafeSet(&n->Title, "Empty Window");
     n->X = X; n->Y = Y; n->W = W; n->H = H;
+    n->OutputShowStripes=1;
 
     la_CreateSystemWindow(n, MAIN.Windows.pFirst!=0);
 

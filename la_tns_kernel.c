@@ -145,13 +145,15 @@ vec3 ConvertColorSpace(vec3 color){\n\
         if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); }\n\
         if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); }\n\
     }else{\n\
-        if(ColorMode==1){ return okhsl_to_srgb(color); }\n\
-        if(ColorMode==0){ return color; }\n\
-        if(OutputColorSpace==0){ color=to_log_srgb(color); }\n\
-        if(OutputColorSpace==1){ color=to_log_clay(color); }\n\
+        if(ColorMode==1){ color=okhsl_to_srgb(color); }\n\
+        else if(ColorMode==0){ color=color; }\n\
+        else{\n\
+            if(OutputColorSpace==0){ color=to_log_srgb(color); }\n\
+            if(OutputColorSpace==1){ color=to_log_clay(color); }\n\
+        }\n\
     }\n\
     if(ShowStripes!=0){\n\
-        if(color.r>1.00001||color.g>1.00001||color.b>1.00001||color.r<0||color.g<0||color.b<0){ color=mix(color,vec3(0.5,0.5,0.5),(sin((gl_FragCoord.x+gl_FragCoord.y)/2)>0)?1:0); }\n\
+        if(color.r>1.00001||color.g>1.00001||color.b>1.00001||color.r<0||color.g<0||color.b<0){ color=mix(color,vec3(0.5,0.5,0.5),(sin((gl_FragCoord.x+gl_FragCoord.y)/2)>0)?1:0.5); }\n\
     }\n\
     return color;\n\
 }\n\

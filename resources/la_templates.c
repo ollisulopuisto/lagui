@@ -537,7 +537,9 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
             }laEndCondition(uil, ui);
         }laEndCondition(uil,mui);
 
+        laShowSeparator(uil,c);
         laShowItem(uil,c,0,"la.windows.output_color_space");
+        laShowItemFull(uil,c,0,"la.windows.output_show_overflow",0,"text=🟩;",0,0);
 
         if(MAIN.MenuExtras){ laShowSeparator(uil,c); MAIN.MenuExtras(uil,0,0,0,0); }
 

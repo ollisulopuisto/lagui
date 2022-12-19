@@ -505,6 +505,7 @@ STRUCTURE(laWindow){
     int Shown;
     int IsDocking;
     int OutputColorSpace;
+    int OutputShowStripes;
 
     laPropPack PP;
     laPropStep FakePS;
