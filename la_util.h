@@ -400,7 +400,7 @@ int laTimeElapsedMilliseconds(laTimeRecorder* End, laTimeRecorder* Begin);
 
 void laSetAuthorInfo(char * Name, char * CopyrightString);
 
-void memCreateNUID(laMemNodeHyper* hi);
+void memCreateNUID(char* buf,laMemNodeHyper* hyper);
 
 NEED_STRUCTURE(laPropPack);
 

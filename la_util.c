@@ -61,8 +61,8 @@ void laSetAuthorInfo(char *Name, char *CopyrightString){
     strSafeSet(&MAIN.Author.CopyrightString, CopyrightString);
 }
 
-void memCreateNUID(laMemNodeHyper* hi){
-    sprintf(hi->NUID.String, "%08X-%hd%02hd%02hd%02hd%02hd%02hd", hi, LA_HYPER_CREATED_TIME(hi));
+void memCreateNUID(char* buf,laMemNodeHyper* hyper){
+    sprintf(buf, "%08X-%hd%02hd%02hd%02hd%02hd%02hd", hyper, LA_HYPER_CREATED_TIME(hyper));
 }
 
 void memHyperInfo(laPropPack* pp, char* buf){
@@ -103,7 +103,7 @@ void memMakeHyperData(laMemNodeHyper* hi){
     hi->TimeCreated.Minute = time->tm_min;
     hi->TimeCreated.Second = time->tm_sec;
     //memcpy(&hi->TimeModified, &hi->TimeCreated, sizeof(laTimeInfo));
-    memCreateNUID(hi);
+    memCreateNUID(hi->NUID.String,hi);
 }
 void memMarkClean(void* HyperUserMem){
     int hyper=0;
