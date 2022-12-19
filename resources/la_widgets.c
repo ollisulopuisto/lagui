@@ -2172,6 +2172,7 @@ int OPMOD_EnumSelector(laOperator *a, laEvent *e){
             laSetEnumArrayIndexed(&ui->PP, ArrTarget, ei->Index);
             laConfirmInt(a,EnumTarget,LA_CONFIRM_DATA);
             laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
+            if(ui->Flags&LA_UI_FLAGS_EXIT_WHEN_TRIGGERED) return LA_FINISHED;
         }else{
             if(ArrTarget>=ArrLen){ArrTarget=ArrLen-1;} 
             if(EnumTarget>=EnumLen){EnumTarget=EnumLen-1;}
@@ -2279,6 +2280,7 @@ int OPMOD_Button(laOperator *a, laEvent *e){
         }
 
         laRedrawCurrentPanel();
+        if(ui->Flags&LA_UI_FLAGS_EXIT_WHEN_TRIGGERED) return LA_FINISHED_PASS;
         return LA_RUNNING_PASS;
     }
 
@@ -2556,7 +2558,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
     laLocalToPanel(a, &lx, &ly); if(a->ToPanel && ly<a->ToPanel->TitleBar.B){ return LA_FINISHED_PASS; }
     uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
     if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target){
-        printf("EXIT\n");
+        //printf("EXIT\n");
         return LA_FINISHED;
     }
 

@@ -6100,6 +6100,8 @@ static void la_RecordWacomMotions(XIRawEvent *event)
     int IsStylus=event->deviceid==MAIN.WacomDeviceStylus;
     if(!IsStylus) MAIN.PointerIsEraser = 1; else MAIN.PointerIsEraser = 0;
 
+    printf("--- %d dev %d  s%d e%d\n",MAIN.PointerIsEraser,event->deviceid,MAIN.WacomDeviceStylus,MAIN.WacomDeviceEraser );
+
     //Window root_return, child_return;
     //int root_x_return, root_y_return;
     //int win_x_return, win_y_return;

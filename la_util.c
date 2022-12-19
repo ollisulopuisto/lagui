@@ -1661,7 +1661,7 @@ void strSafePrintV(laSafeString **ss, char *Format, va_list args){
 void strSafeDump(){
     laSafeString*ss;
     while(ss=lstPopItem(&SSC.SafeStrings)){
-        if(ss->Ptr) printf("[String not freed] \"%s\"\n", ss->Ptr);
+        //if(ss->Ptr) printf("[String not freed] \"%s\"\n", ss->Ptr);
     }
 }
 

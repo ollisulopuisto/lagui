@@ -3147,6 +3147,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                     SubPP.RawThis = pp;
                     SubPS.p = subp;
                     SubPS.UseInstance = Instance;
+                    if ((!subp) ||subp->UDFIgnore){la_ExtractFakeProp(udf); continue;}
                     if (subp&&!subp->SubProp){ subp->SubProp = la_ContainerLookup(((laSubProp *)subp)->TargetID); }
                     if (subp&& Parent && subp->PropertyType == LA_PROP_SUB){
                         if (!subp->UDFIsRefer && !IsExceptionNode){
@@ -3224,7 +3225,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                             u64bit ThisSeek;
                             la_ReadString(udf, buf);
                             subp = la_PropLookup(&pc->Props, buf);
-                            if (!subp || subp->UDFIgnore) la_ExtractFakeProp(udf);
+                            if ((!subp) || subp->UDFIgnore) la_ExtractFakeProp(udf);
                             else{
                                 int result; laUDFContentNode *ucn;
                                 ThisSeek = la_Tell(udf);
