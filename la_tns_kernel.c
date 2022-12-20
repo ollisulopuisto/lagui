@@ -180,7 +180,7 @@ void main(){\n\
         vec3 oNormal=fNormal; if(view<0){ oNormal=-fNormal; }\n\
         outNormal = oNormal;\n\
     }\n\
-    color=vec4(ConvertColorSpace(color.rgb),color.a);\n\
+    color=vec4(ConvertColorSpace(color.rgb),color.a); color.a=clamp(color.a,0,1);\n\
     outColor = color; \n\
     outGPos = fGPos;\n\
 }";

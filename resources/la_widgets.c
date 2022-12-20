@@ -2848,9 +2848,11 @@ laValueMapper* laValueMapperDestroy(laValueMapper* vm){
     while(vmp=lstPopItem(&vm->Points)){ memLeave(vmp); }
     memLeave(vm);
 }
-real laValueMapperEvaluate(laValueMapper* vm, real x){
-    if(fabs(vm->InRange[1]-vm->InRange[0])<1e-7) return 0;
-    x=tnsGetRatiod(vm->InRange[0],vm->InRange[1],x);
+real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut){
+    real InMin=vm->InRange[0], InMax=vm->InRange[1], OutMin=vm->OutRange[0], OutMax=vm->OutRange[1];
+    if(force_InMin) InMin=*force_InMin; if(force_InMax) InMax=*force_InMax; if(force_OutMin) OutMin=*force_OutMin; if(force_OutMax) OutMax=*force_OutMax;
+    if(fabs(InMax-InMin)<1e-7) return 0;
+    x=tnsGetRatiod(InMin,InMax,x); if(ClampIn) TNS_CLAMP(x,0,1);
     laValueMapperPoint* vmp,*NextVMP;
     real ey=0;
     for(vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
@@ -2861,7 +2863,9 @@ real laValueMapperEvaluate(laValueMapper* vm, real x){
         real ratio=tnsGetRatiod(vmp->x,NextVMP->x,x);
         ey=tnsInterpolate(vmp->y,NextVMP->y,ratio); break;
     }
-    return tnsInterpolate(vm->OutRange[0],vm->OutRange[1],ey);
+    real Out=tnsInterpolate(OutMin,OutMax,ey);
+    if(ClampOut) TNS_CLAMP(Out,OutMin,OutMax);
+    return Out;
 }
 int OPMOD_ValueMapper(laOperator *a, laEvent *e){
     laUiItem *ui = a->Instance;

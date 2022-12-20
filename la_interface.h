@@ -1458,15 +1458,16 @@ STRUCTURE(laValueMapper){
 };
 STRUCTURE(laMapperNode){
     laBaseNode Base;
-    laNodeInSocket *In; /* *InMin,*InMax,*OutMin,*OutMax */
+    laNodeInSocket *In, *InMin, *InMax, *OutMin, *OutMax;
     laNodeOutSocket* Out;
     real rIn,rOut;
     laValueMapper* Mapper;
-    int Clamp;
+    int ClampInput, ClampOutput;
 };
 STRUCTURE(laRandomNode){
     laBaseNode Base;
     laNodeOutSocket* Out; real rOut;
+    laNodeInSocket *InMin, *InMax;
     real Min,Max;
 };
 STRUCTURE(laVectorMathNode){
@@ -1511,7 +1512,7 @@ STRUCTURE(laNodeCategory){
 
 laValueMapper* laValueMapperInit();
 laValueMapper* laValueMapperDestroy(laValueMapper* vm);
-real laValueMapperEvaluate(laValueMapper* vm, real x);
+real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut);
 
 void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
