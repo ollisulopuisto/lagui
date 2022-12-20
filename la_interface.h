@@ -1281,6 +1281,8 @@ void laDriverRequestEval();
 int la_RebuildDriverEval();
 int la_RunDrivers();
 
+void lapost_Node(laBaseNode *bn);
+
 laBaseNode* la_CreateDriverNode(laNodeRack* ir, laBaseNodeType* NodeType);
 laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 
