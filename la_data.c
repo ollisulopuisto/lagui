@@ -1818,7 +1818,8 @@ int laGetString(laPropPack *pp, char *result, char** direct_result){
         if (pp->LastPs->p->Offset>=0){
             if (p->IsSafeString){
                 laSafeString **add = ((laSafeString **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
-                if (!*add) return 0;
+                //printf(" -- %s\n",p->Base.Identifier);
+                if ((!pp->LastPs->UseInstance) || (!*add)) return 0;
                 if((*add)->Ptr){ *direct_result = (*add)->Ptr; return 1;}
                 return 0;
             }else{
@@ -2309,6 +2310,7 @@ void la_WriteFloat(laUDF *udf, real Data){
     fwrite(&Data, sizeof(real), 1, udf->DiskFile);
 }
 void la_WriteSized(laUDF *udf, void* Data, int size){
+    printf("%x %d\n",Data,size);
     fwrite(Data, size, 1, udf->DiskFile);
 }
 short la_ReadShort(laUDF *udf){
@@ -2634,12 +2636,13 @@ void la_ReadRawProp(laUDF *udf, laPropPack *pp){
 }
 void la_WriteRawProp(laUDF *udf, laPropPack *pp){
     laProp *p = pp->LastPs->p;
-    void* data; int _size, IsCopy=0;
+    void* data; int _size=0, IsCopy=0;
     data=laGetRaw(pp, &_size, &IsCopy);
     la_WriteShort(udf, LA_UDF_RAW_MARK);
+    if(!data){ _size=0; }
     la_WriteInt(udf,_size);
-    la_WriteSized(udf,data,_size);
-    if(IsCopy){ free(data); }
+    if(_size){ la_WriteSized(udf,data,_size); }
+    if(IsCopy && data){ free(data); }
 }
 void la_WriteHyperData(laUDF *udf, void *HyperUserMem){
     int loc = 0, res = 0, i = 0;
