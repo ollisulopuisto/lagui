@@ -1,7 +1,6 @@
 import fontforge
 import unicodedata
 
-
 gen=open("la_icon.h", "w")
 
 written=0;

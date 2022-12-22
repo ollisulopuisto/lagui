@@ -1,33 +1,23 @@
+/*
+* LaGUI: A graphical application framework.
+* Copyright (C) 2022 Wu Yiming
+*
+* This program is free software: you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation, either version 3 of the License, or
+* (at your option) any later version.
+*
+* This program is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
 #include "la_5.h"
 
-/*
-NUL4.0 - Nick's Best - www.nicksbest.com
-
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@  TNS OpenGL 2D/3D Rendering System  @@
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-@@                  __                 @@
-@@            ___---  |                @@
-@@      __----     @@  ||              @@
-@@  _---  _         @@@  ||            @@
-@@   |  @@@__         @@   ||          @@
-@@    |  @@ #@@@#_     @@@   ||        @@
-@@     |  @@     `#@@@@  @@    |_      @@
-@@      |  @@         `#@@@@@_--       @@
-@@       |  @@          _--'           @@
-@@        |  @@     _---               @@
-@@         |  @@_---                   @@
-@@          |_--          _ __ __ __ __@@
-@@                       |  Not Fancy  @@
-@@                       |  But Easy   @@
-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-
-Author(s):WuYiming - xp8110@outlook.com
-
-Want to join the development?
-Append your name in the author list above.
-Send feedback to la_support@nicksbest.com
-*/
 #include "la_tns.h"
 
 #include "la_util.h"
