@@ -1642,6 +1642,11 @@ STRUCTURE(laDiskItem){
     real Total_GB;
     real Free_GB;
 };
+STRUCTURE(laBookmarkedFolder){
+    laListItem Item;
+    char Name[128];
+    char Path[1024];
+};
 
 STRUCTURE(laFileBrowser){
     laListItem Hyper;
@@ -1650,12 +1655,14 @@ STRUCTURE(laFileBrowser){
     laDiskItem *RootDisk;
     laFileItem *Active;
     laListHandle FileList;
+    laListHandle Bookmarks;
     laListHandle Disks;
 
     int SelectFolder;
     int WarnFileExists;
     int StatusWaitingWarning;
     char UseExtension[64];
+    int UseType;
     int FilterType;
     laStringSplitor* ss_filter_extensions;
 };

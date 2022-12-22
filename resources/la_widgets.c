@@ -2586,7 +2586,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
         ui->PP.EndInstance = Active;
     }
 
-    if (e->Type == LA_L_MOUSE_DOWN){
+    if (e->Type == LA_L_MOUSE_DOWN && (!laIsPropertyReadOnly(&ui->PP))){
         laUiList *uil;
         for (uil = ui->Subs.pFirst; uil; uil = uil->Item.pNext){
             if (a->ConfirmData) return LA_RUNNING;

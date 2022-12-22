@@ -473,8 +473,6 @@ int laGetReady(){
 
     la_RegenerateWireColors();
 
-    laSaveProp("la.input_mapping");
-
     logPrint("Initialization Completed\n");
     MAIN.InitDone=1;
 }

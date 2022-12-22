@@ -3453,7 +3453,7 @@ void la_MakeDummyManagedUDF(){
     MAIN.DummyManageUDF=la_EnsureManagedUDF("< Save as a new file >", 1);
     if(!MAIN.DummyManageUDFSingle){
         MAIN.DummyManageUDFSingle=memAcquire(sizeof(laManagedUDF)); strSafeSet(&MAIN.DummyManageUDFSingle->BaseName, "< Choose file >");
-        MAIN.DummyManageUDFSingleForce=memAcquire(sizeof(laManagedUDF)); strSafeSet(&MAIN.DummyManageUDFSingleForce->BaseName, "Force");
+        MAIN.DummyManageUDFSingleForce=memAcquire(sizeof(laManagedUDF)); strSafeSet(&MAIN.DummyManageUDFSingleForce->BaseName, "< Force >");
     }
 }
 void laSaveProp(char* path){
@@ -3594,7 +3594,7 @@ laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRe
     if(ReadToMemory){ la_ReadUDFToMemory(udf); fclose(udf->DiskFile); udf->DiskFile = 0; }
 
     la_ReadBuffer(udf, sizeof(LA_UDF_IDENTIFIER) - 1, Identifier);
-    if (!strSame(Identifier, LA_UDF_IDENTIFIER)){ laCloseUDF(udf); logPrintNew("\"%s\" is not a UDF file.\n"); return 0; }
+    if (!strSame(Identifier, LA_UDF_IDENTIFIER)){ laCloseUDF(udf); logPrintNew("\"%s\" is not a UDF file.\n", FileName); return 0; }
 
     if(UseManaged){
         laManagedUDF* m=la_EnsureManagedUDF(FileName, 0);
@@ -3698,6 +3698,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
         struct dirent* d = NameList[i]; int dlen;
         char *format = strGetLastSegment(d->d_name, '.'); int file_okay=0;
         for(laExtensionType* et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){ if(et->FileType==LA_FILETYPE_UDF && strSame(et->Extension,format)){file_okay=1;break;} }
+        if(!file_okay) continue;
 
         struct stat s;
         sprintf(Final, "%s%s",rootpath,d->d_name);
@@ -3779,8 +3780,8 @@ void laPushDifferenceOnly(char* Description, u64bit hint){
     laDiff* d=memAcquire(sizeof(laDiff));
     lstAppendItem(&MAIN.Differences, d);
     if(MAIN.HeadDifference && Description) strSafeSet(&MAIN.HeadDifference->Description,Description);
-    d->Hint=hint;
-    MAIN.HeadDifference=d;
+    d->Hint=hint; MAIN.HeadDifference=d;
+    laNotifyUsers("la.differences");
 }
 void laPushDifferences(char* Description, u64bit hint){
     memFreeRemainingLeftNodes();

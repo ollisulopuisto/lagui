@@ -181,8 +181,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     struct dirent **NameList=0;
     int NumFiles=scandir(fb->Path,&NameList,0,alphasort);
 
-    while (fi = lstPopItem(&fb->FileList))
-        memFree(fi);
+    while (fi = lstPopItem(&fb->FileList)) memFree(fi);
 
     for(int i=0;i<NumFiles;i++){
         struct dirent* d = NameList[i];
@@ -222,8 +221,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     
     for (int i=0;i<NumFiles;i++){ free(NameList[i]); } free(NameList);
 
-    while (dl = lstPopItem(&fb->Disks))
-        memFree(dl);
+    while (dl = lstPopItem(&fb->Disks)) memFree(dl);
 
     //NumDisks = GetLogicalDriveStrings(256, DiskLabels) / 4;
 
@@ -259,6 +257,19 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_extensions"))){ fb->ss_filter_extensions=strSplitPath(arg,','); }
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "use_extension"))){ strcpy(fb->UseExtension, arg); }
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_type"))){ sscanf(arg,"%d",&fb->FilterType); }
+    if ((arg=strGetArgumentString(a->ExtraInstructionsP, "use_type"))){ sscanf(arg,"%d",&fb->UseType); }
+
+    char BookmarkPath[1024];
+    strcat(strcpy(BookmarkPath, getenv("HOME")), "/.config/gtk-3.0/bookmarks");
+    FILE* f=fopen(BookmarkPath, "r");
+    if(f){ char entry[1024]={0};
+        while(fgets(entry,1024,f)){ laBookmarkedFolder* bf=memAcquireSimple(sizeof(laBookmarkedFolder));
+            entry[strlen(entry)-1]=0;
+            strcpy(bf->Path,&entry[7]);
+            strcpy(bf->Name,strGetLastSegment(&entry[7],'/')); lstAppendItem(&fb->Bookmarks,bf);
+        }
+        fclose(f);
+    }
 
     la_FileBrowserRebuildList(fb);
     fb->FileName[0] = 0;
@@ -319,11 +330,40 @@ void *laset_FileBrowserActiveDisk(laFileBrowser *fb, laDiskItem *di, int UNUSED_
 void laset_FileBrowserPath(laFileBrowser *fb, char *content){
     strCopyFull(fb->Path, content); la_FileBrowserRebuildList(fb); fb->FileName[0] = 0; laRecalcCurrentPanel();
 }
+void *laset_FileBrowserBookmark(laFileBrowser *fb, laBookmarkedFolder *bf){
+    strcpy(fb->Path,bf->Path); la_FileBrowserRebuildList(fb); fb->FileName[0] = 0;
+}
 void laset_FileBrowserFileName(laFileBrowser *fb, char *content){
-    strCopyFull(fb->FileName, content);
-    if(fb->UseExtension[0] && strcmp(strGetLastSegment(fb->FileName,'.'),fb->UseExtension)){ strcat(fb->FileName,"."); strcat(fb->FileName,fb->UseExtension); }
+    strCopyFull(fb->FileName, content); int file_okay=0;
+    char* ext=strGetLastSegment(fb->FileName,'.');
+    if(fb->UseExtension[0] && strcmp(ext,fb->UseExtension)){ strcat(fb->FileName,"."); strcat(fb->FileName,fb->UseExtension); }
+    else if(fb->UseType){ int file_okay=0; laExtensionType* FirstET=0;
+        for(laExtensionType*et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){
+            if((!FirstET) && et->FileType==fb->UseType) FirstET=et;
+            if(et->FileType==fb->UseType && strSame(ext,et->Extension)){ file_okay=1; break; }
+        }
+        if((!file_okay) && FirstET){ strcat(fb->FileName,"."); strcat(fb->FileName,FirstET->Extension); }
+    }
     la_FileBrowserRebuildList(fb);
     laRecalcCurrentPanel();
+}
+void* laget_FileBrowserAcceptedExtensionsFrist(laFileBrowser* fb, laPropIterator* pi){
+    if(!fb->UseType){ return 0; }
+    for(laExtensionType*et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){
+        if(et->FileType==fb->UseType){ return et; }
+    }
+}
+void* laget_FileBrowserAcceptedExtensionsNext(laExtensionType* et, laPropIterator* pi){
+    for(laExtensionType*iet=et->Item.pNext;iet;iet=iet->Item.pNext){
+        if(et->FileType==iet->FileType){ return iet; }
+    }
+}
+void* laset_FileBrowserExtension(laFileBrowser* fb, laExtensionType* et){
+    if(fb->UseType && fb->FileName[0] && et){ char* ext=strGetLastSegment(fb->FileName,'.');
+        if(!ext){ sprintf(fb->FileName,".%s",ext); }
+        elif(strcmp(et->Extension,ext)){ sprintf(ext,"%s",et->Extension); }
+        la_FileBrowserRebuildList(fb); laRecalcCurrentPanel();
+    }
 }
 void la_FileBrowserUpLevel(laFileBrowser *fb){
     char *p = fb->Path;
@@ -345,8 +385,12 @@ int OPINV_FileBrowser(laOperator *a, laEvent *e){
     return LA_RUNNING;
 }
 int OPEXT_FileBrowser(laOperator *a, int mark){
-    memFree(a->CustomData);
-
+    laFileBrowser *fb = a->CustomData;
+    void* f;
+    while (f=lstPopItem(&fb->Disks)) memFree(f);
+    while (f=lstPopItem(&fb->FileList)) memFree(f);
+    while (f=lstPopItem(&fb->Bookmarks)) memFree(f);
+    memFree(fb);
     return 0;
 }
 int OPMOD_FileBrowser(laOperator *a, laEvent *e){
@@ -522,7 +566,7 @@ int OPINV_ManagedSaveNewFile(laOperator *a, laEvent *e){
     if(MAIN.SetUDFPending) return LA_FINISHED;
     MAIN.SetUDFPending=1;
     a->CustomData = memAcquireSimple(sizeof(laUDFPreviewExtra));
-    laInvoke(a, "LA_file_dialog", e, 0, 0, 0);
+    laInvoke(a, "LA_file_dialog", e, 0, "use_type=1;filter_type=1", 0);
     return LA_RUNNING;
 }
 int OPMOD_ManagedSaveNewFile(laOperator *a, laEvent *e){
@@ -1998,7 +2042,10 @@ void la_RegisterBuiltinOperators(){
     laAddStringProperty(pc, "path", "Path", "Directort Path", 0, 0, 0, "/", 0, offsetof(laFileBrowser, Path), 0, 0, laset_FileBrowserPath, 0, LA_UDF_LOCAL);
     laAddStringProperty(pc, "file_name", "File Name", "File Name", 0, 0, 0, 0, 0, offsetof(laFileBrowser, FileName), 0, 0, laset_FileBrowserFileName, 0, LA_UDF_LOCAL);
     laAddSubGroup(pc, "file_list", "File List", "List Of Files And Directories Under A Specific Path", "file_item",0,0,laui_FileBrowserFileItem, -1, 0, laget_FileBrowserActiveFile, 0, 0, 0, laset_FileBrowserSelectFile, offsetof(laFileBrowser, FileList), 0);
-    laAddSubGroup(pc, "disk_list", "Disk List", "List Of All Logical Drives (In Windows)", "disk_item",0, 0, 0, -offsetof(laFileBrowser, RootDisk), 0, 0, 0, 0, 0, laset_FileBrowserActiveDisk, offsetof(laFileBrowser, Disks), 0);
+    laAddSubGroup(pc, "disk_list", "Disk List", "List Of All Logical Drives (In Windows)", "disk_item",0, 0, 0, offsetof(laFileBrowser, RootDisk), 0, 0, 0, 0, 0, laset_FileBrowserActiveDisk, offsetof(laFileBrowser, Disks), 0);
+    laAddSubGroup(pc, "bookmarks", "Bookmarks", "Bookmarked directories in GTK3", "bookmarked_folder",0, 0, 0, 0, 0, 0, 0, laset_FileBrowserBookmark, 0, 0, offsetof(laFileBrowser, Bookmarks), 0);
+    laAddSubGroup(pc, "available_extensions", "Available Extensions", "List of all available extensions", "la_extension_type",0, 0, 0, 0, laget_FileBrowserAcceptedExtensionsFrist, 0, laget_FileBrowserAcceptedExtensionsNext,laset_FileBrowserExtension,0,0,0,0);
+    laAddIntProperty(pc,"use_type","Use Type","Use file type",0,0,0,0,0,0,0,0,offsetof(laFileBrowser,UseType),0,0,0,0,0,0,0,0,0,0,LA_READ_ONLY);
     ep = laAddEnumProperty(pc, "select_what", "Select What", "Select folder or file", 0, 0, 0, 0, 0, offsetof(laFileBrowser, SelectFolder), 0, 0, 0, 0, 0, 0, 0, 0, 0,LA_READ_ONLY);{
         laAddEnumItemAs(ep, "file", "File", "File", LA_FILE_SELECT_FILE, L'📁');
         laAddEnumItemAs(ep, "folder", "Folder", "Folder", LA_FILE_SELECT_FOLDER, L'🖹');
@@ -2035,7 +2082,11 @@ void la_RegisterBuiltinOperators(){
             laAddEnumItemAs(ep, "lasdexchange", "LaSDExchange", "LA Scene Descriptive Exchange File", LA_FILETYPE_LASDEXCHANGE, 0);
         }
     }
-
+    p = laAddPropertyContainer("bookmarked_folder", "Bookmarked_folder", "A bookmarked folder from GTK3", 0, laui_IdentifierOnly, sizeof(laBookmarkedFolder), 0, 0, 0);{
+        laAddStringProperty(p, "name", "Name", "Bookmark Name", 0, 0, 0, 0, 0, offsetof(laBookmarkedFolder, Name), 0, 0, 0, 0, LA_AS_IDENTIFIER|LA_UDF_LOCAL);
+        laAddStringProperty(p, "path", "Path", "Bookmark path", 0, 0, 0, 0, 0, offsetof(laBookmarkedFolder, Path), 0, 0, 0, 0, LA_UDF_LOCAL);
+    }
+    
     at = laCreateOperatorType("LA_udf_read", "Read", "Read a UDF file", 0, 0, OPEXT_UDFOperation, OPINV_UDFAppend, OPMOD_UDFAppend, L'📑', LA_ACTUATOR_SYSTEM);
     pc = laDefineOperatorProps(at, 0);
     at->UiDefine = laui_LinkerPanel;
