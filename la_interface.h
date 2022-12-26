@@ -301,8 +301,8 @@ STRUCTURE(LA){
     XIM im;
     XIC ic;
     int xi_opcode;
-    int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY;
-    int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY;
+    int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY, StylusMaxPressure;
+    int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY, EraserMaxPressure;
     int PointerIsEraser,IsPen;
 
     laWindow *CurrentWindow;
