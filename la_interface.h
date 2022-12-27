@@ -256,6 +256,16 @@ STRUCTURE(laExtraPreferencePage){
     laUiDefineFunc Func;
 };
 
+STRUCTURE(laProgressDisplay){
+    char String[256];
+    Window* w;
+    GC gc;
+    XGCValues gc_values;
+    laTimeRecorder TimeCalled;
+    real p1,p2;
+    int Called,Shown;
+};
+
 STRUCTURE(LA){
     laListItem Hyper;
 
@@ -307,6 +317,8 @@ STRUCTURE(LA){
 
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
+
+    laProgressDisplay Progress;
 
     int InitDone;
 
@@ -1533,6 +1545,10 @@ laValueMapper* laValueMapperInit();
 laValueMapper* laValueMapperDestroy(laValueMapper* vm);
 real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut);
 
+void laShowProgressV(real p1, real p2, char* format, va_list v);
+void laShowProgress(real p1, real p2, char* format, ...);
+void laHideProgress();
+
 void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
 void logPrintNew(char* format, ...);
@@ -1906,6 +1922,7 @@ void la_RefreshThemeColor(laTheme* th);
 #define LA_COLOR3(c) (c)[0], (c)[1], (c)[2]
 #define LA_VEC2(c) (c)[0], (c)[1]
 #define LA_SET3(c, a1,a2,a3) { (c)[0]=a1; (c)[1]=a2; (c)[2]=a3; }
+#define LA_COLOR3_TO_HEX(c) (((int)((c)[0]*255)<<16)|((int)((c)[1]*255)<<8)|((int)((c)[2]*255)<<0))
 
 int laIsInUiItem(laUiItem *ui, int x, int y);
 int laIsInBound(int x, int y, int l, int r, int u, int b);

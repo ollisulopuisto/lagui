@@ -3382,6 +3382,8 @@ int laPackUDF(laUDF *udf, int UseInstanceList){
 
     laCloseUDF(udf);
 
+    laHideProgress();
+
     return 1;
 }
 int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent){
