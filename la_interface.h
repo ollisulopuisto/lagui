@@ -310,7 +310,6 @@ STRUCTURE(LA){
 
     int InitDone;
 
-    int SpecialKeyStates;
     laKeyMapper KeyMap;
 
     laHash256 OperatorTypeHash;
