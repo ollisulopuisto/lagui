@@ -13,7 +13,6 @@ find_package(X11 REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
 #find_package(PNG REQUIRED)
-find_package(ODE REQUIRED)
 
 set(LAGUI_SHARED_LIBS
     ${X11_LIBRARIES}
@@ -34,7 +33,6 @@ set(LAGUI_INCLUDE_DIRS_ALL
     ${GLEW_INCLUDE_PATH}
     ${GLM_INCLUDE_PATH}
     ${FREETYPE_INCLUDE_DIRS}
-    ${ODE_INCLUDE_DIRS}
     ${LAGUI_INCLUDE_DIRS}
     CACHE INTERNAL "Include dirs of LaGUI and dependencies"
 )

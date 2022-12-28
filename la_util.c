@@ -967,7 +967,7 @@ unsigned char hsh256DoHashSTR(char *buckle){
 }
 
 void hsh256InsertItemCSTR(laHash256 *hash, laListItem *li, char *buckle){
-    int a = hsh256DoHashSTR(buckle);
+    unsigned char a = hsh256DoHashSTR(buckle);
     lstAppendItem(&hash->Entries[a], li);
 };
 void hsh256InsertItem(laHash256 *hash, laListItem *li, char buckle){
@@ -987,7 +987,9 @@ laListItem *hsh256FindItemSTR(laHash256 *hash, laCompareFunc func, char *buckle)
     //if(hash->Entries[hsh].pFirst == hash->Entries[hsh].pLast)
     //    return hash->Entries[hsh].pFirst;
 
-    return lstFindItem(buckle, func, &hash->Entries[hsh]);
+    laListItem* item=lstFindItem(buckle, func, &hash->Entries[hsh]);
+
+    return item;
 }
 
 //================================================================ [mem]
@@ -2026,7 +2028,7 @@ void strMoveView(laStringEdit *se, int DownLines, int RightCharacters){
 //======================================================[ translation ]
 
 void transNewLanguage(const char *LanguageID){
-    laTranslationNode *tn = CreateNew(laTranslationNode);
+    laTranslationNode *tn = memAcquire(sizeof(laTranslationNode));
     strSafeSet(&tn->LanguageName, LanguageID);
 
     lstAppendItem(&MAIN.Translation.Languages, tn);
@@ -2035,65 +2037,56 @@ void transNewLanguage(const char *LanguageID){
 }
 void transSetLanguage(const char *LanguageID){
     laTranslationNode *tn;
-
     if (!LanguageID){
         MAIN.Translation.CurrentLanguage = 0;
         return;
     }
-
     for (tn = MAIN.Translation.Languages.pFirst; tn; tn = tn->Item.pNext){
         if (!strcmp(tn->LanguageName->Ptr, LanguageID)){
-            MAIN.Translation.CurrentLanguage = tn;
-            break;
+            MAIN.Translation.CurrentLanguage = tn; return;
         }
     }
+    transNewLanguage(LanguageID);
 }
 void transDumpMissMatchRecord(const char *filename){
     laTranslationMatch *tm;
     laListHandle *lst;
     int i;
 
-    FILE *f = fopen(filename, "w");
-    if (!f) return;
+    FILE *f = fopen(filename, "w"); if (!f) return;
 
     for (i = 0; i < 256; i++){
         lst = &MAIN.Translation.MisMatches.Entries[i];
-        for (tm = lst->pFirst; tm; tm = tm->Item.pNext){
-            fprintf(f, "transNewEntry(\"%s\",\"\");\n", tm->Target);
-        }
+        for (tm = lst->pFirst; tm; tm = tm->Item.pNext){ if(tm->Target) fprintf(f, "%s | \n", tm->Target); }
     }
 
     fclose(f);
 }
 int IsThisTranslationMatch(laTranslationMatch *tm, char *p){
-    return (tm->Target && !strcmp(tm->Target, p));
+    return (tm->Target && (!strcmp(tm->Target, p)));
 }
 void transNewEntry(const char *Target, const char *replacement){
     laTranslationMatch *tm = memAcquireSimple(sizeof(laTranslationMatch));
-    tm->Target = Target;
-    tm->Replacement = replacement;
+    tm->Target = Target; tm->Replacement = replacement;
     hsh256InsertItemCSTR(&MAIN.Translation.CurrentLanguage->Matches, tm, Target);
 }
 void transNewMissEntry(const char *Target){
     if (!hsh256FindItemSTR(&MAIN.Translation.MisMatches, IsThisTranslationMatch, Target)){
         laTranslationMatch *tm = memAcquireSimple(sizeof(laTranslationMatch));
-        tm->Target = Target;
+        int len=strlen(Target); tm->Target=memAcquireSimple(len*sizeof(char)+1);
+        strcpy(tm->Target,Target);
         hsh256InsertItemCSTR(&MAIN.Translation.MisMatches, tm, Target);
     }
 }
 char *transLate(char *Target){
-    if (!MAIN.Translation.CurrentLanguage || !MAIN.Translation.EnableTranslation) return Target;
+    if (!MAIN.Translation.CurrentLanguage || !MAIN.Translation.EnableTranslation || !Target || !Target[0]) return Target;
     laTranslationMatch *tm = hsh256FindItemSTR(&MAIN.Translation.CurrentLanguage->Matches, IsThisTranslationMatch, Target);
-    if (!tm){
-        transNewMissEntry(Target);
-        return Target;
-    }
+    if (!tm){ transNewMissEntry(Target); return Target; }
     return tm->Replacement;
 }
 void transState(void *UNUSED, int val){
     if (val) MAIN.Translation.EnableTranslation = 1;
-    else
-        MAIN.Translation.EnableTranslation = 0;
+    else MAIN.Translation.EnableTranslation = 0;
 
     laRedrawCurrentWindow();
 }

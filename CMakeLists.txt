@@ -27,7 +27,6 @@ include_directories(
 	${GLEW_INCLUDE_PATH}
 	${GLM_INCLUDE_PATH}
 	${FREETYPE_INCLUDE_DIRS}
-    ${ODE_INCLUDE_DIRS}
     lagui
 )
 

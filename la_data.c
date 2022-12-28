@@ -804,6 +804,7 @@ laProp *la_CreateProperty(laPropContainer *Container, int Type, const char *Iden
     p->IsRadAngle = (Tag & LA_RAD_ANGLE)? 1 : 0;
     p->UDFHideInSave = (Tag & LA_HIDE_IN_SAVE)? 1 : 0;
     p->UDFReadProgress = (Tag & LA_PROP_READ_PROGRESS)?1:0;
+    p->CanTranslate = (Tag & LA_TRANSLATE)?1:0;
     if(p->IsRadAngle&&(!p->Unit)) p->Unit="°"; 
 
     return p;
@@ -2949,6 +2950,16 @@ void laRequestAdditionalRegistry(laUDFRegistry* r);
 laUDFOwnHyperItem* laNewHyperResource(char* uid);
 laUDFOwnHyperItem* laFindHyperResource(char* uid);
 
+void la_LoadAdditionalRegistries(){
+    laUDFRegistry* r;
+    while(r=lstPopPointer(&MAIN.PendingResourceRequests)){
+        laManagedUDF* m;
+        logPrint("[INFO] Loading additional resource: %s\n",r->Path->Ptr);
+        laUDF* udf = laOpenUDF(r->Path->Ptr, 1, 0, &m);
+        if (udf){ laExtractUDF(udf, m, LA_UDF_MODE_OVERWRITE, 0); laCloseUDF(udf); }else{ logPrint("[WARN] Can't open resource: %s\n",r->Path->Ptr); }
+    }
+}
+
 void la_ExecutePtrSyncCommand(int Mode){
     int i;
     laPtrSyncCommand *psc,*NextPSC;
@@ -2991,14 +3002,7 @@ void la_ExecutePtrSyncCommand(int Mode){
     }
 
     logPrint("Reference Match: Total %d, Failed %d\n", AllCount, FailCount);
-
-    laUDFRegistry*r;
-    while(r=lstPopPointer(&MAIN.PendingResourceRequests)){
-        laManagedUDF* m;
-        logPrint("[INFO] Loading additional resource: %s\n",r->Path->Ptr);
-        laUDF* udf = laOpenUDF(r->Path->Ptr, 1, 0, &m);
-        if (udf){ laExtractUDF(udf, m, LA_UDF_MODE_OVERWRITE, 0); laCloseUDF(udf); }else{ logPrint("[WARN] Can't open resource: %s\n",r->Path->Ptr); }
-    }
+    la_LoadAdditionalRegistries();
 }
 
 int la_ExtractFakeProp(laUDF *udf){
@@ -3573,7 +3577,7 @@ void la_ReadOwnHyperItems(laUDF *udf, laUDFRegistry* r){
             ohi->Registry = r;
             ohi->Seek = Seek;
             strcpy(ohi->NUID.String, uid.String);
-            logPrint("Found Resource: %s | %s\n",ohi->NUID.String,name);
+            //logPrint("Found Resource: %s | %s\n",ohi->NUID.String,name);
         } else {logPrint("Duplicated Resource: %s | %s\n",uid.String,name);}
     }
 }
@@ -3662,6 +3666,13 @@ void laCloseUDF(laUDF *udf){
     if(!udf->Managed){ strSafeDestroy(&udf->FileName); memFree(udf); }
 }
 
+int laLoadHyperResources(char* uid_search){
+    int count=0;
+    for(laUDFOwnHyperItem* ohi=MAIN.UDFResources.pFirst;ohi;ohi=ohi->Item.pNext){
+        if(strstr(ohi->NUID.String,uid_search)){ laRequestAdditionalRegistry(ohi->Registry); count++; };
+    }
+    if(count){ la_LoadAdditionalRegistries(); } return count;
+}
 laUDFOwnHyperItem* laFindHyperResource(char* uid){
     for(laUDFOwnHyperItem* ohi=MAIN.UDFResources.pFirst;ohi;ohi=ohi->Item.pNext){
         if(!strcmp(uid, ohi->NUID.String)) return ohi;

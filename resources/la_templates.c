@@ -1270,7 +1270,7 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
 
             laShowLabel(muil, mc, "Translation:", 0, 0);
             laShowLabel(muil, mcl, "Enable Translation:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.enable_translation");
+            laShowItemFull(muil, mcr, 0, "la.user_preferences.enable_translation",LA_WIDGET_ENUM_CYCLE,0,0,0);
             b = laOnConditionThat(muil, mcl, laPropExpression(0, "la.user_preferences.enable_translation"));{
             laShowLabel(muil, mcl, "Language:", 0, 0);
                 laShowItemFull(muil, mcr, 0, "la.user_preferences.languages", LA_WIDGET_COLLECTION_SELECTOR, 0, 0, 0);

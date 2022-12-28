@@ -93,6 +93,8 @@ static void la_RegisterWacomEventMasks(Display *display, int deviceid, real* max
 
 	logPrint("    Device Name: '%s' (%d)\n", dev->name, dev->deviceid);
 	//la_PrintWacomValuators(display, dev->classes, dev->num_classes);
+
+    XIFreeDeviceInfo(dev);
 }
 void la_ScanWacomDevices(Display *display, int deviceid){
     XIDeviceInfo *info, *dev;
@@ -124,6 +126,7 @@ void la_ScanWacomDevices(Display *display, int deviceid){
 	}else{
         logPrintNew("No wacom pen device connected.\n");
 	}
+    XIFreeDeviceInfo(info);
 }
 
 void laHideCursor(){
@@ -151,14 +154,14 @@ Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBl
         XSetNormalHints(MAIN.dpy, win, &my_hints);
     }
 
-    //int attribs[] = { GLX_CONTEXT_MAJOR_VERSION_ARB, 3, GLX_CONTEXT_MINOR_VERSION_ARB, 3, 0};
-    //if (((*r_glc) = glXCreateContextAttribsF(MAIN.dpy, MAIN.BestFBC, MAIN.glc, GL_TRUE, attribs)) == NULL){
-    //    printf("\n\tcannot create gl context\n\n"); exit(0);
-    //}
+    int attribs[] = { GLX_CONTEXT_MAJOR_VERSION_ARB, 4, GLX_CONTEXT_MINOR_VERSION_ARB, 6, 0};
+    if (((*r_glc) = glXCreateContextAttribsF(MAIN.dpy, MAIN.BestFBC, MAIN.glc, GL_TRUE, attribs)) == NULL){
+        printf("\n\tcannot create gl context\n\n"); exit(0);
+    }
 
     XStoreName(MAIN.dpy, win, title);
     XMapWindow(MAIN.dpy, win);
-    glXMakeContextCurrent(MAIN.dpy, win, win, MAIN.glc);
+    glXMakeCurrent(MAIN.dpy, win, (*r_glc));
 
     int sync=SyncToVBlank?1:0; glXSwapIntervalEXTF(MAIN.dpy, win, sync);
 
@@ -215,7 +218,7 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
 };
 void la_DestroySystemWindowX11(laWindow* w){
     glXMakeCurrent(MAIN.dpy, None, NULL);
-    //glXDestroyContext(MAIN.dpy, w->glc);
+    glXDestroyContext(MAIN.dpy, w->glc);
     XDestroyWindow(MAIN.dpy, w->win);
 };
 int la_DestroySystemWindow(laWindow* wnd){
@@ -321,8 +324,8 @@ void laShowProgress(real p1, real p2){
         real t=laTimeElapsedSecondsf(&tm,&MAIN.Progress.TimeCalled); if(t<0.1) return;
         memcpy(&MAIN.Progress.TimeCalled,&tm,sizeof(laTimeRecorder));
         if(!MAIN.Progress.Shown){
-            int w=XDisplayWidth(MAIN.dpy, 0),h=XDisplayHeight(MAIN.dpy, 0);
-            XMoveResizeWindow(MAIN.dpy,MAIN.Progress.w,w/2-PROGRESSW/2,h/2-LA_RH*2/2,PROGRESSW,LA_RH*2);
+            int w=XDisplayWidth(MAIN.dpy, 0),h=XDisplayHeight(MAIN.dpy, 0); int ww=PROGRESSW+LA_RH*2;
+            XMoveResizeWindow(MAIN.dpy,MAIN.Progress.w,w/2-ww/2,h/2-LA_RH*2/2,ww,LA_RH*2);
             long a=LA_COLOR3_TO_HEX(bg);
             XSetForeground(MAIN.dpy,MAIN.Progress.gc,LA_COLOR3_TO_HEX(fg));
             XSetBackground(MAIN.dpy,MAIN.Progress.gc,LA_COLOR3_TO_HEX(bg));
@@ -337,7 +340,7 @@ void laShowProgress(real p1, real p2){
     XFillRectangle(MAIN.dpy,MAIN.Progress.w,MAIN.Progress.gc,LA_RH*2,LA_RH,PROGRESSW*MAIN.Progress.p2,LA_RH);
     tnsDrawLCD7_ProgressX11(LA_RH*1.5,0,MAIN.Progress.p1);
     tnsDrawLCD7_ProgressX11(LA_RH*1.5,LA_RH,MAIN.Progress.p2);
-    XFlush(MAIN.dpy); XSync(MAIN.dpy, 0);
+    XSync(MAIN.dpy, 0); XFlush(MAIN.dpy);
 }
 void laHideProgress(){
     if(!MAIN.Progress.Shown){
@@ -352,7 +355,7 @@ void laHideProgress(){
 
 //=======================
 
-void laInitProgressWindow(){
+void la_InitProgressWindow(){
     MAIN.Progress.w=XCreateSimpleWindow(MAIN.dpy, RootWindow(MAIN.dpy, 0), 0, 0, PROGRESSW+LA_RH*2, LA_RH*2, 0, BlackPixel(MAIN.dpy, 0), WhitePixel(MAIN.dpy, 0));
     if(!MAIN.Progress.w) return;
     Atom window_type = XInternAtom(MAIN.dpy, "_NET_WM_WINDOW_TYPE", False); long value = XInternAtom(MAIN.dpy, "_NET_WM_WINDOW_TYPE_DOCK", False);
@@ -440,7 +443,7 @@ int laGetReady(){
     }
     glXSwapIntervalEXTF = (glXSwapIntervalEXTProc) glXGetProcAddressARB( (const GLubyte *) "glXSwapIntervalEXT" );
 
-    glXMakeContextCurrent(MAIN.dpy, win,win, MAIN.glc);
+    glXMakeCurrent(MAIN.dpy, win, MAIN.glc);
 
     int major,minor; glGetIntegerv(GL_MAJOR_VERSION, &major); glGetIntegerv(GL_MINOR_VERSION, &minor);
     logPrint("    OpenGL Version: %d.%d\n",major,minor);
@@ -526,7 +529,8 @@ int laGetReady(){
 
     laAddExtraExtension(LA_FILETYPE_UDF,"udf",0);
 
-    laInitProgressWindow();
+    la_InitProgressWindow();
+    la_MakeTranslations();
 
     //tns_RegisterResourcesForSoftwareRender();
     la_RegisterGeneralProps();
@@ -561,6 +565,8 @@ int laGetReady(){
 }
 
 void laShutoff(){
+    transDumpMissMatchRecord("TranslationDump.txt");
+
     if(MAIN.Cleanup) MAIN.Cleanup();
 
     strSafeDestroy(&MAIN.WorkingDirectory);
@@ -705,7 +711,7 @@ void la_RecalcBlockRecursive(laBlock *b, int X, int Y, int W, int H){
         p->TX = X + LA_SEAM_W; p->TY = Y + LA_SEAM_W + TitleGap;
         p->TW = W - LA_SEAM_W*2; p->TH = H - LA_SEAM_W*2 - TitleGap;
         p->Refresh |= LA_TAG_RECALC;
-        p->TitleWidth = tnsStringGetWidth(p->Title->Ptr, 0, 0);
+        p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
     }
 }
 void la_UpdateUiPlacement(laWindow *w){
@@ -770,21 +776,21 @@ int la_OnWindowDestroy(Window wnd){
     return 0;
 }
 
-void la_MakeSpecialKeyBit(Window*hwnd,laWindow*wnd,laEvent *e,int use_last_pos){
+void la_MakeSpecialKeyBit(Window hwnd,laWindow*wnd,laEvent *e,int use_last_pos){
     laListHandle *el = &wnd->EventList;
     laEvent* last_e=el->pLast;
-    Window root_ret, win_ret; int rrx,rry,rx,ry,rmask;
-    XQueryPointer(MAIN.dpy, hwnd, &root_ret,&win_ret,&rrx,&rry,&rx,&ry,&rmask);
-    if(use_last_pos){ if(last_e){ e->x= last_e->x; e->y= last_e->y; }else{ e->x = rx; e->y = ry; } }
+    Window root_ret, win_ret; int rrx=0,rry=0,rx=e->x,ry=e->y,rmask=0;
+    XQueryPointer(MAIN.dpy, wnd->win, &root_ret,&win_ret,&rrx,&rry,&rx,&ry,&rmask);
     e->SpecialKeyBit = ((rmask&ShiftMask)?LA_KEY_SHIFT:0)|((rmask&ControlMask)?LA_KEY_CTRL:0)|((rmask&Mod1Mask)?LA_KEY_ALT:0);
 }
 void la_SaveEvent(Window hwnd, laEvent *e, int use_last_pos){
     laListHandle *wl = &MAIN.Windows;
     laWindow* wnd = lstFindItem(hwnd, la_IsThisSysWindow, wl);
-    if (!wnd){ FreeMem(e); return; }
+    if (!wnd){ memFree(e); return; }
     laListHandle *el = &wnd->EventList;
 
     la_MakeSpecialKeyBit(hwnd,wnd,e,use_last_pos);
+    if(use_last_pos){ e->x=MAIN.evLastX; e->y=MAIN.evLastY; }
 
     e->Pressure=MAIN.IsPen?(MAIN.PointerIsEraser?MAIN.EraserPressure:MAIN.StylusPressure):0.5f;
     e->AngleX=MAIN.PointerIsEraser?MAIN.EraserAngleX:MAIN.StylusAngleX;
@@ -795,17 +801,17 @@ void la_SaveEvent(Window hwnd, laEvent *e, int use_last_pos){
     laMappingRequestEval();
 };
 void la_SendKeyboardEvent(Window hwnd, int type, int key){
-    laEvent *e = CreateNew(laEvent); e->Type = type; e->key = key;
+    laEvent *e = memAcquireSimple(sizeof(laEvent)); e->Type = type; e->key = key;
     la_SaveEvent(hwnd, e, 1);
 };
 void la_SendInputEvent(Window hwnd, uint32_t Input){
-    laEvent *e = CreateNew(laEvent);
+    laEvent *e = memAcquireSimple(sizeof(laEvent));
     e->Type = LA_INPUT; e->Input=Input;
 
     la_SaveEvent(hwnd, e, 1);
 }
 void la_SendEmptyEvent(Window hwnd){
-    laEvent *e = CreateNew(laEvent);
+    laEvent *e = memAcquireSimple(sizeof(laEvent));
 
     e->Type = LA_EMPTY;
 
@@ -836,17 +842,19 @@ int la_TranslateSpecialKey(int keysym){
     }
 }
 void la_SendMouseEvent(Window hwnd, int type, int x, int y){
-    laEvent *e = CreateNew(laEvent);
-    e->Type = type;
-    e->x = x;
-    e->y = y;
+    //if((type&LA_STATE_DOWN)&&(x!=MAIN.evLastX || y!=MAIN.evLastY)){
+    //    laEvent *e = memAcquireSimple(sizeof(laEvent));
+    //    e->Type = LA_MOUSEMOVE; e->x = x; e->y = y;
+    //    la_SaveEvent(hwnd, e, 0);
+    //}
+
+    laEvent *e = memAcquireSimple(sizeof(laEvent));
+    e->Type = type; e->x = x; e->y = y;
     la_SaveEvent(hwnd, e, 0);
-    //printf("mouse %d %d\n", e->x, e->y);
-    //if (e->Type == LA_R_MOUSE_DOWN)
-    //	la_PrintOperatorStack();
+    MAIN.evLastX=x; MAIN.evLastY=y;
 };
 void la_SendTimerEvent(Window hwnd, int type){
-    laEvent *e = CreateNew(laEvent);
+    laEvent *e = memAcquireSimple(sizeof(laEvent));
     e->Type = type;
     la_SaveEvent(hwnd, e, 1);
 };
@@ -1219,6 +1227,7 @@ void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     switch (p->AnimationMode){
     case 0:
         tnsDraw2DTextureDirectly(p->OffScr->pColor[0], p->X, p->Y, p->W, p->H);
+        if(p->ShowCorner && ((!p->SR) && (!p->SB))){ tnsDrawStringAuto("◢",laThemeColor(_LA_THEME_PANEL,LA_BT_TEXT),p->X+p->W-LA_RH,p->X+p->W,p->Y+p->H-LA_RH,0); }
         //if(p->Mode==LA_PANEL_FLOATING_TOP)
         //    tnsDrawStringAuto("◿",laThemeColor(*p->BT,LA_BT_BORDER),p->X+p->W-LA_RH, p->X+p->W, p->H+p->Y-LA_RH, LA_TEXT_ALIGN_CENTER);
         break;
@@ -1328,8 +1337,8 @@ void la_PanelRefreshDetachedProp(laPanel *panel){
 }
 
 void la_PanelDrawDescendBorder(laPanel *Panel, laBoxedTheme *bt, int Width, real Alpha){
-    real* color=laThemeColor(bt,LA_BT_NORMAL);
-    tnsColor4d(LA_COLOR3(color),Alpha);
+    real* color=laThemeColor(bt,LA_BT_BORDER);
+    tnsColor4d(0,0,0,Alpha);
     tnsVertex2d(Panel->X + Width, Panel->Y + Panel->H);
     tnsVertex2d(Panel->X + Width, Panel->Y + Panel->H + Width);
     tnsVertex2d(Panel->X + Panel->W, Panel->Y + Panel->H);
@@ -1433,8 +1442,6 @@ void la_PanelDefDraw(laWindow *w, laPanel *p, laBoxedTheme *bt){
         tnsViewportWithScissor(0, 0, w->CW, w->CH);
         tnsOrtho(0, w->CW, w->CH, 0, -100, 100);
 
-        la_PanelDrawToWindow(p, w);
-
         if (p->Mode && (!p->AnimationMode || (p->AnimationMode && p->AnimationRatio > 0.99))){
             tnsUseNoTexture();
             if (!p->IsMenuPanel){
@@ -1442,6 +1449,9 @@ void la_PanelDefDraw(laWindow *w, laPanel *p, laBoxedTheme *bt){
             }
             tnsFlush();
         }
+
+        la_PanelDrawToWindow(p, w);
+
     }elif (p->AnimationMode){
         la_PanelDrawToWindow(p, w);
     }
@@ -1625,9 +1635,9 @@ void la_BlockDefDrawSelf(laBlock *b, int CH){
             tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
             tnsVertexArray2d(tv, 4);
             tnsPackAs(GL_TRIANGLE_FAN);
-            tnsDrawStringAuto(p->Title->Ptr, laThemeColor(bt,LA_BT_TEXT_ACTIVE), b->X + L +LT* ratio + LA_SEAM_W, b->X + L +RT* ratio, CH - b->Y, LA_TEXT_REVERT_Y);
+            tnsDrawStringAuto(transLate(p->Title->Ptr), laThemeColor(bt,LA_BT_TEXT_ACTIVE), b->X + L +LT* ratio + LA_SEAM_W, b->X + L +RT* ratio, CH - b->Y, LA_TEXT_REVERT_Y);
         }else{
-            tnsDrawStringAuto(p->Title->Ptr, laThemeColor(bt,LA_BT_TEXT), b->X + L +LT* ratio + LA_SEAM_W, b->X + L +RT* ratio, CH - b->Y, LA_TEXT_REVERT_Y);
+            tnsDrawStringAuto(transLate(p->Title->Ptr), laThemeColor(bt,LA_BT_TEXT), b->X + L +LT* ratio + LA_SEAM_W, b->X + L +RT* ratio, CH - b->Y, LA_TEXT_REVERT_Y);
         }
 
         LT =RT;
@@ -1653,7 +1663,7 @@ void la_BlockDefDrawSelfEmpty(laBlock *b, int CH){
     tnsColor4dv(laThemeColor(bt,LA_BT_NORMAL));
     tnsPackAs(GL_TRIANGLE_FAN);
 
-    tnsDrawStringAuto("Dock some panels here.", laThemeColor(bt,LA_BT_TEXT), b->X+LA_SEAM_W,b->X+b->W-LA_SEAM_W, CH-b->Y-b->H/2+LA_RH2,
+    tnsDrawStringAuto(transLate("Dock some panels here."), laThemeColor(bt,LA_BT_TEXT), b->X+LA_SEAM_W,b->X+b->W-LA_SEAM_W, CH-b->Y-b->H/2+LA_RH2,
         LA_TEXT_ALIGN_CENTER|LA_TEXT_REVERT_Y|LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP);
     tnsFlush();
 
@@ -1821,7 +1831,7 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
 }
 int laStartWindow(laWindow *w){
     //ShowWindow(w->win, SW_SHOWNORMAL);
-    glXMakeContextCurrent(MAIN.dpy, w->win,w->win, MAIN.glc);
+    glXMakeContextCurrent(MAIN.dpy, w->win,w->win, w->glc);
     MAIN.CurrentWindow = w;
     if(!w->CurrentLayout){
         if(!w->Layouts.pFirst){laDesignLayout(w, "Empty Layout");}
@@ -2157,7 +2167,7 @@ laPanel *laCreatePanelT(laBlock *b, laUiTemplate* uit){
     p->Refresh = LA_TAG_RECALC;
     p->FrameDistinguish = 100; //greater than 1 is ok
 
-    p->TitleWidth = tnsStringGetWidth(p->Title->Ptr, 0, 0);
+    p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
 
     while (b->B1){
         b = b->B1;
@@ -5107,7 +5117,7 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
                     if(sub->TabName && sub->TabName->Ptr){
                         int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
                         int NoGap=ui->Flags&LA_UI_FLAGS_NO_GAP;
-                        tnsDrawStringAuto(sub->TabName->Ptr,laThemeColor(bt,LA_BT_DISABLED|LA_BT_TEXT),
+                        tnsDrawStringAuto(transLate(sub->TabName->Ptr),laThemeColor(bt,LA_BT_DISABLED|LA_BT_TEXT),
                             ui->L+(NoDecal?0:bt->LM)+(NoGap?0:bt->LP),ui->R,sub->U-LA_RH,LA_TEXT_MONO);
                         tnsFlush();
                     }
@@ -6205,6 +6215,8 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
 
     a = Operators->pFirst;
 
+    la_DestroyConfirmData(&MAIN.InvokeConfirmData);
+
     while (1){
         if (!a) break;
 
@@ -6306,26 +6318,25 @@ int la_HandleEvents(laWindow *w){
 
     while (1){
         if (MAIN.ReTriggerOperators) laSendOperatorTriggerEvent();
-        while (w->PendingOperators.pLast){
-            a = w->PendingOperators.pLast;
-            if (a->OperatorPanel){
-                laSetOperatorLocalizer(a->OperatorPanel);
-                if (a->OperatorPanel->Mode == LA_PANEL_FLOATING_TOP)
-                    laInvokeUi(a, "LA_modal_panel_operator", 0, a->OperatorPanel, 0, 1);
+        while (w->EventList.pFirst){
+            while (w->PendingOperators.pLast){
+                a = w->PendingOperators.pLast;
+                if (a->OperatorPanel){
+                    laSetOperatorLocalizer(a->OperatorPanel);
+                    if (a->OperatorPanel->Mode == LA_PANEL_FLOATING_TOP)
+                        laInvokeUi(a, "LA_modal_panel_operator", 0, a->OperatorPanel, 0, 1);
+                }
+                lstRemoveItem(&w->PendingOperators, a);
+                lstPushItem(&w->Operators, a);
             }
-            lstRemoveItem(&w->PendingOperators, a);
-            lstPushItem(&w->Operators, a);
-        }
-        while (1){
-            if (!w->EventList.pFirst) break;
 
             e = lstPopItem(&w->EventList);
 
             if (e && !w->Operators.pFirst){ laInvokeUi(0, "LA_window_operator", e, w, 0, 0); }
 
-            if (e) if(!la_HandleSingleEvent(e, &w->Operators)){ la_StopAllOperators(); FreeMem(e); return 0; } //EXIT
+            if (e) if(!la_HandleSingleEvent(e, &w->Operators)){ la_StopAllOperators(); memFree(e); return 0; } //EXIT
 
-            FreeMem(e);
+            memFree(e);
         }
         if (!MAIN.ReTriggerOperators) break;
     }
@@ -6526,7 +6537,7 @@ void laMainLoop(){
             la_DrawWindow(w);
         }
         for(w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
-            glXSwapBuffers(MAIN.dpy, w->win);
+            glXSwapBuffers(MAIN.dpy, w->win); //XSync(MAIN.dpy,0);
         }
 
         if(MAIN.PostFrame){ MAIN.PostFrame(); }

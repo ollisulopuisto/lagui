@@ -225,6 +225,7 @@ STRUCTURE(laProp){
     char UDFSingleManageable;
     char UDFReadProgress;
     char IsRadAngle;
+    char CanTranslate;
 
     //int           SignalThrow;
     //int           SignalCatch;
@@ -697,6 +698,7 @@ STRUCTURE(laDiffPost){
 #define LA_UDF_USE_LINK_NODE (1<<26)
 #define LA_READ_ONLY (1<<27)
 #define LA_HIDE_IN_SAVE (1<<28)
+#define LA_TRANSLATE (1<<29)
 
 STRUCTURE(laThreadNotifier){
     laListItem Item;
@@ -919,6 +921,8 @@ int laRegisterModifications(int ReturnIfAnyMod, int ReturnIfAnyEmpty, int* rempt
 laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRef, laManagedUDF** UseManaged);
 void laCloseUDF(laUDF *udf);
 int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent);
+
+int laLoadHyperResources(char* uid_search);
 
 laUDFOwnHyperItem* laFindHyperItem(laPropContainer* pc, char* uid);
 laUDFRegistry* laFindUDFRegistry(char* Path);

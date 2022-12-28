@@ -414,7 +414,8 @@ void tnsSwitchToCurrentWindowContext(void *wnd){
 //
     //int s = wglMakeCurrent(hdc, hglrc);
     laWindow* win = wnd;
-    glXMakeContextCurrent(MAIN.dpy, win->win, win->win, MAIN.glc);
+    glXMakeCurrent(MAIN.dpy,win->win, MAIN.glc);//on intel it should not be win->glc?
+    //glXMakeContextCurrent(MAIN.dpy, win->win, win->win, win->glc);
 };
 void tnsViewportWithScissor(int x, int y, int w, int h){
     tnsShader *current_shader = 0;
@@ -2889,8 +2890,16 @@ int tnsLoadSystemFont(char* from, char* name){
     int GenHeight=LA_RH*MAIN.FontSize;
     for(int i=-1;i<9;i++){
         char* option=(i<0)?from:TNS_FONT_LOAD_OPTIONS[i]; sprintf(buf,"%s%s",option,name);
-        if (FT_New_Face(f->ftlib, buf, 0, &f->ftface[f->NumFaces])) continue;
-        FT_Select_Charmap(f->ftface[f->NumFaces], FT_ENCODING_UNICODE);
+        FT_Face face; FT_Long i,num_faces; FT_Open_Args args; args.flags=FT_OPEN_PATHNAME; args.pathname=buf;
+        if(FT_Open_Face(f->ftlib, &args, -1, &face )) continue;
+        num_faces = face->num_faces; FT_Done_Face(face); int found=0;
+        for(int fa=0;fa<num_faces;fa++){
+            if(FT_Open_Face(f->ftlib,&args,fa,&face)){ continue; }
+            if(strstr(face->family_name,"SC")){ found=1; break; }
+            FT_Done_Face(face);
+        }
+        if(found){ f->ftface[f->NumFaces]=face; }else{ if (FT_New_Face(f->ftlib, buf, 0, &f->ftface[f->NumFaces])) continue; }
+        FT_Select_Charmap(f->ftface[f->NumFaces], FT_ENCODING_UNICODE);printf("%s",f->ftface[f->NumFaces]->family_name);
         FT_Set_Char_Size(f->ftface[f->NumFaces], 0, GenHeight << 6, 96, 96);
         f->NumFaces++; FT_Glyph glyph; int half_adv=0;
         if(!f->MonoAdvance && !FT_Get_Advance(f->ftface[f->NumFaces],'a',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &half_adv)){

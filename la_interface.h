@@ -314,6 +314,7 @@ STRUCTURE(LA){
     int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY, StylusMaxPressure;
     int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY, EraserMaxPressure;
     int PointerIsEraser,IsPen;
+    int evLastX,evLastY;
 
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
@@ -1107,6 +1108,7 @@ STRUCTURE(laPanel){
     int Show;
     int DefaultGLFormat;
     short Refresh;
+    short ShowCorner;
     unsigned int FrameDistinguish;
 
     char BoundUi;
@@ -1714,6 +1716,8 @@ STRUCTURE(laManagedSaveExtra){
 
 #define LA_UDF_SHARE_POINTER(id) \
     la_UDFAppendSharedTypePointer("" #id, id)
+
+void la_MakeTranslations();
 
 laCanvasTemplate *la_GetCanvasTemplate(char *TargetContainerID, char* TemplateID);
 laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int hyper);

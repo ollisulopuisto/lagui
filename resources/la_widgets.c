@@ -176,7 +176,7 @@ int la_LabelHeight(laUiItem *ui){
     int Wrap=ui->Flags&LA_TEXT_LINE_WRAP;
     if(!Wrap) return 1;
     int rows;
-    tnsStringGetDimension(ui->Display->Ptr, 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO);
+    tnsStringGetDimension(transLate(ui->Display->Ptr), 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO);
     return rows;
 }
 int la_SocketGetHeight(laUiItem *ui){
@@ -188,12 +188,12 @@ int la_ColorSelectorGetMinWidth(laUiItem *ui){
 }
 int la_ValueGetMinWidth(laUiItem *ui){
     int ExtraW=0;
-    if(ui->Flags&LA_UI_FLAGS_EXPAND){ ExtraW+=tnsStringGetWidth(ui->PP.LastPs->p->Name,0,0);  }
+    if(ui->Flags&LA_UI_FLAGS_EXPAND){ ExtraW+=tnsStringGetWidth(transLate(ui->PP.LastPs->p->Name),0,0);  }
     return LA_RH*4+ExtraW;
 }
 int la_LabelGetMinWidth(laUiItem *ui){
     laBoxedTheme *bt = *ui->Type->Theme;
-    int strw=tnsStringGetWidth(ui->Display->Ptr, 0, ui->Flags&LA_TEXT_MONO);
+    int strw=tnsStringGetWidth(transLate(ui->Display->Ptr), 0, ui->Flags&LA_TEXT_MONO);
     if(ui->Type==_LA_UI_MENU_ROOT && strw<LA_RH)strw=LA_RH;
     return (strw + bt->LM + bt->RM);
 }
@@ -225,15 +225,15 @@ int la_EnumGetMinWidth(laUiItem *ui){
                 if (ui->Type->OperatorType->ParseArgs){
                     int ico; char buf[256]; buf[0]=0;
                     ui->Type->OperatorType->ParseArgs(ui->Instructions, &ico, buf);
-                    tW = tnsStringGetWidth(buf, 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
+                    tW = tnsStringGetWidth(transLate(buf), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
                 }
             }else{
-                tW = tnsStringGetWidth(ep->Base.Name, 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
+                tW = tnsStringGetWidth(transLate(ep->Base.Name), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
             }
             if (tW > W) W = tW;
         }else{
             for (i = ep->Items.pFirst; i; i = i->Item.pNext){
-                tW = tnsStringGetWidth(i->Name, 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
+                tW = tnsStringGetWidth(transLate(i->Name), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
                 if (i->IconID){ HasIcon=1; }
                 if (tW > W) W = tW;
             }
@@ -266,23 +266,23 @@ int la_ButtonGetMinWidth(laUiItem *ui){
 
     if (ui->PP.LastPs && ui->PP.LastPs->p){
         ap = ui->PP.LastPs->p;
-        label = ap->Base.Name;
+        label = transLate(ap->Base.Name);
         IconID = ap->Base.IconID ? ap->Base.IconID : ap->OperatorType->IconID;
         if (!ap->OperatorType) ap->OperatorType = laGetOperatorType(ap->OperatorID);
     }else{
-        label = ui->AT->Name;
+        label = transLate(ui->AT->Name);
         IconID = ui->AT->IconID;
     }
 
     if (ui->ExtraInstructions){
         if (ui->AT && ui->AT->ParseArgs){
             ui->AT->ParseArgs(ui->Instructions, &IconID, buf);
-            if (buf[0]) label = buf;
+            if (buf[0]) label = transLate(buf);
         }else if (ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
             laOperatorProp *ap = ui->PP.LastPs->p;
             if (ap->OperatorType && ap->OperatorType->ParseArgs){
                 ap->OperatorType->ParseArgs(ui->Instructions, &IconID, buf);
-                if (buf[0]) label = buf;
+                if (buf[0]) label = transLate(buf);
             }
         }
     }
@@ -554,7 +554,7 @@ void la_IntDraw(laUiItem *ui, int h){
         }else{
             buf[0] = '\0'; buf2[0] = '\0';
             if(Len==1){ strcat(buf2, transLate(ui->PP.LastPs->p->Name)); }
-            if(i<8)strcat(Len==1?buf:buf2, &prefix[i]);
+            if(i<8)strcat(Len==1?buf:buf2,&prefix[i]);
             strPrintIntAfter(buf, 48, Data[i]);
             strAppend(buf, ui->PP.LastPs->p->Unit ? transLate(ui->PP.LastPs->p->Unit) : "");
         }
@@ -849,13 +849,13 @@ void la_ButtonDraw(laUiItem *ui, int h){
         uint32_t tIconID=0;
         if (ui->AT && ui->AT->ParseArgs){
             ui->AT->ParseArgs(ui->Instructions, &tIconID, buf);
-            if (buf[0]) label = buf;
+            if (buf[0]) label = transLate(buf);
             if (tIconID) IconID=tIconID;
         }else if (ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
             laOperatorProp *ap = ui->PP.LastPs->p;
             if (ap->OperatorType && ap->OperatorType->ParseArgs){
                 ap->OperatorType->ParseArgs(ui->Instructions, &tIconID, buf);
-                if (buf[0]) label = buf;
+                if (buf[0]) label = transLate(buf);
                 if (tIconID) IconID=tIconID;
             }
         }
@@ -935,6 +935,7 @@ void la_SingleLineStringDraw(laUiItem *ui, int h){
 
     if (line) la_SingleLineStringDrawSelection(ui, ui->L+(NoDecal?0:bt->LM), ui->U, bt, line, ui->Extra->Edit);
 
+    if(ui->PP.LastPs->p->CanTranslate){ temp=transLate(temp); }
     tnsDrawStringAutoM(line?0:temp, line, IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):laThemeColor(bt,LA_BT_TEXT), ui->L+(NoDecal?0:bt->LM), ui->R-(NoDecal?0:bt->RM), ui->U, ui->Flags);
 }
 void la_MultiStringDraw(laUiItem *ui, int h){
