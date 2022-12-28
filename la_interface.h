@@ -1547,8 +1547,7 @@ laValueMapper* laValueMapperInit();
 laValueMapper* laValueMapperDestroy(laValueMapper* vm);
 real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut);
 
-void laShowProgressV(real p1, real p2, char* format, va_list v);
-void laShowProgress(real p1, real p2, char* format, ...);
+void laShowProgress(real p1, real p2);
 void laHideProgress();
 
 void logPrintT(int Type, char* format, ...);

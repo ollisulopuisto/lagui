@@ -803,6 +803,7 @@ laProp *la_CreateProperty(laPropContainer *Container, int Type, const char *Iden
     p->ReadOnly = (Tag & LA_READ_ONLY) ? 1 : 0;
     p->IsRadAngle = (Tag & LA_RAD_ANGLE)? 1 : 0;
     p->UDFHideInSave = (Tag & LA_HIDE_IN_SAVE)? 1 : 0;
+    p->UDFReadProgress = (Tag & LA_PROP_READ_PROGRESS)?1:0;
     if(p->IsRadAngle&&(!p->Unit)) p->Unit="°"; 
 
     return p;
@@ -3196,7 +3197,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
 
                     if (Parent) uci = la_AppendUDFContentInstance(Parent, la_Tell(udf));
 
-                    printf("add pc %s\n",pc->Identifier);
+                    if(p->UDFReadProgress){ laShowProgress((real)i/NumItems,-1); } //printf("add pc %s\n",pc->Identifier);
 
                     if(pc==LA_PC_SOCKET_OUT || pc==LA_PC_SOCKET_IN){ laMappingRequestRebuild(); laDriverRequestRebuild(); }
 
@@ -3449,6 +3450,8 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
     }
 
     la_RematchPointers(Mode);
+
+    laHideProgress();
 
     return EStatus;
 }

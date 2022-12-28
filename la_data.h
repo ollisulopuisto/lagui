@@ -110,6 +110,7 @@ typedef void (*laContainerpUDFPropagateF)(void *, void* udf, int Force);
 #define LA_PROP_IS_FILE   (1<<23)
 #define LA_PROP_RAW       (1<<24)
 #define LA_PROP_IS_LINEAR_SRGB (1<<24)
+#define LA_PROP_READ_PROGRESS (1<<25)
 
 #define LA_PROP_OTHER_ALLOC (1<<3)
 #define LA_PROP_HYPER_BITS (1|2)
@@ -222,6 +223,7 @@ STRUCTURE(laProp){
     char UDFIsSingle;
     char UDFHideInSave;
     char UDFSingleManageable;
+    char UDFReadProgress;
     char IsRadAngle;
 
     //int           SignalThrow;

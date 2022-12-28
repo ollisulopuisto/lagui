@@ -312,7 +312,7 @@ void logClear(){
 
 #define PROGRESSW (LA_RH*15)
 
-void laShowProgressV(real p1, real p2, char* format, va_list v){
+void laShowProgress(real p1, real p2){
     laBoxedTheme *bt = _LA_THEME_TAB; real* fg=laThemeColor(bt,LA_BT_TEXT); real* bg=laThemeColor(bt,LA_BT_NORMAL);
     if(!MAIN.Progress.Called){
         laRecordTime(&MAIN.Progress.TimeCalled); MAIN.Progress.Called=1;
@@ -338,11 +338,6 @@ void laShowProgressV(real p1, real p2, char* format, va_list v){
     tnsDrawLCD7_ProgressX11(LA_RH*1.5,0,MAIN.Progress.p1);
     tnsDrawLCD7_ProgressX11(LA_RH*1.5,LA_RH,MAIN.Progress.p2);
     XFlush(MAIN.dpy); XSync(MAIN.dpy, 0);
-}
-void laShowProgress(real p1, real p2, char* format, ...){
-    va_list aptr; va_start(aptr, format);
-    laShowProgressV(p1,p2,format,aptr);
-    va_end(aptr);
 }
 void laHideProgress(){
     if(!MAIN.Progress.Shown){
