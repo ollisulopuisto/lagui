@@ -19,6 +19,9 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"General Type Of The File","文件的一般类型",
+"File exists","文件已存在",
+"Selected file already exists. Overwrite the file?","所选文件已存在。覆盖该文件？",
 "Color","颜色",
 "Route","路径",
 "Driver","驱动",
