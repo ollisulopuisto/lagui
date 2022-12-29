@@ -43,8 +43,6 @@ laOperator *DEB;
 
 laColumn *DEBUG_C;
 
-Atom XA_ATOM = 4, XA_STRING = 31;
-
 #define LA_GUI_WNDCLASS_NAME "NUL4_GUI_CLASS"
 
 typedef GLXContext (*glXCreateContextAttribsARBProc)(Display*, GLXFBConfig, GLXContext, Bool, const int*);
@@ -134,6 +132,13 @@ void laHideCursor(){
 }
 void laShowCursor(){
     //if(!MAIN.CurrentWindow) return; XFixesShowCursor(MAIN.dpy, MAIN.CurrentWindow->win);
+}
+
+void la_XErrorHandler(Display *display, XErrorEvent *event){
+    char buf[512];
+    XGetErrorText(display, event->error_code, buf, sizeof(buf));
+    printf("X Error:\n%s",buf);
+    return 0;
 }
 
 Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBlank, GLXContext* r_glc){
@@ -330,6 +335,7 @@ void laShowProgress(real p1, real p2){
             XSetForeground(MAIN.dpy,MAIN.Progress.gc,LA_COLOR3_TO_HEX(fg));
             XSetBackground(MAIN.dpy,MAIN.Progress.gc,LA_COLOR3_TO_HEX(bg));
             XSetWindowBackground(MAIN.dpy,MAIN.Progress.w,LA_COLOR3_TO_HEX(bg));
+            if(MAIN.CurrentWindow) XSetTransientForHint(MAIN.dpy,MAIN.Progress.w,MAIN.CurrentWindow->win);
             XMapWindow(MAIN.dpy,MAIN.Progress.w); XSync(MAIN.dpy, 0); XFlush(MAIN.dpy);
             MAIN.Progress.Shown=1;
         }
@@ -382,6 +388,8 @@ int laGetReady(){
 
     setlocale(LC_CTYPE, "zh_CN.utf8");
     XSetLocaleModifiers("");
+
+    XSetErrorHandler(la_XErrorHandler);
 
     int i;
 
@@ -464,6 +472,10 @@ int laGetReady(){
     MAIN.UTF8 =         XInternAtom(MAIN.dpy, "UTF8_STRING", 1);
     MAIN.selection =    XInternAtom(MAIN.dpy, "CLIPBOARD", 0);
 	if(MAIN.UTF8 == None) MAIN.UTF8 = XA_STRING;
+
+    MAIN.wmstate=XInternAtom(MAIN.dpy,"_NET_WM_STATE",1);
+    MAIN.wmfullscr=XInternAtom(MAIN.dpy,"_NET_WM_STATE_FULLSCREEN",0);
+    MAIN.wmfullscroff=XInternAtom(MAIN.dpy,"_NET_WM_STATE_FULLSCREEN",0);
 
     la_GetWorkingDirectoryInternal();
     

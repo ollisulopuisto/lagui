@@ -23,6 +23,7 @@
 #include <X11/Xresource.h>
 #include <X11/Xlocale.h>
 #include <X11/XKBlib.h>
+#include <X11/Xatom.h>
 
 #include <GL/glew.h>
 //#include <GL/glxew.h>
@@ -301,6 +302,7 @@ STRUCTURE(LA){
 	Atom text_atom;
 	Atom UTF8;
 	Atom selection;
+    Atom wmstate,wmfullscr,wmfullscroff;
     laSafeString* CopyPending;
 
     Display* dpy;
@@ -535,6 +537,7 @@ STRUCTURE(laWindow){
     int IsDocking;
     int OutputColorSpace;
     int OutputShowStripes;
+    int IsFullScreen;
 
     laPropPack PP;
     laPropStep FakePS;
@@ -990,6 +993,7 @@ STRUCTURE(laWidget){
 #define LA_UI_FLAGS_EXIT_WHEN_TRIGGERED LA_UI_FLAGS_COLOR_SPACE_CLAY
 #define LA_TEXT_LCD_16         (1<<27)
 #define LA_TEXT_LCD_7          (1<<28)
+#define LA_UI_FLAGS_NO_TOOLTIP LA_UI_FLAGS_PREFER_BOTTOM
 
 #define LA_UI_FLAGS_INT_ICON  (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT|LA_UI_FLAGS_ICON)
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)

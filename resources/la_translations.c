@@ -19,6 +19,17 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Multiply (component)","相乘（分量）",
+"Cross","叉乘",
+"Dot","点乘",
+"Append","追加",
+"Restore","恢复",
+"Combine 🡲","合并",
+"New Layout","新布局",
+"Divide (component)","相除（分量）",
+"Color Picker Gamma","拾色器伽玛",
+"Color:","颜色：",
+"Normalize","归一化",
 "General Type Of The File","文件的一般类型",
 "File exists","文件已存在",
 "Selected file already exists. Overwrite the file?","所选文件已存在。覆盖该文件？",
@@ -40,7 +51,7 @@ static const char *entries[]={
 "Themes Loaded In The Program","该程序已加载的主题",
 "Arcsin","反正弦",
 "Atan2","正切2",
-"Divide","箱除",
+"Divide","相除",
 "Arccosine","反余切",
 "Sine","正弦",
 "Arctangent","余弦",

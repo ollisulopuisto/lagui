@@ -977,6 +977,20 @@ void laui_PanelTemplateSelect(laUiList *uil, laPropPack *This, laPropPack *Opera
     laUiItem* ui=laShowItem(uil, c, OperatorProps, "template");ui->SymbolID=2; ui->Flags|=LA_UI_FLAGS_NO_DECAL;
 }
 
+int OPINV_Fullscreen(laOperator *a, laEvent *e){
+    laWindow* w=MAIN.CurrentWindow;
+    int full=1;
+    if(strArgumentMatch(a->ExtraInstructionsP,"restore","true")){ full=0; }
+    XClientMessageEvent msg = {
+        .type = ClientMessage, .display = MAIN.dpy, .window = w->win,
+        .message_type = XInternAtom(MAIN.dpy, "_NET_WM_STATE", True), .format = 32,
+        .data = {.l = {full, XInternAtom(MAIN.dpy, "_NET_WM_STATE_FULLSCREEN", True), None, 0, 1 }}
+    };
+    XSendEvent(MAIN.dpy, XRootWindow(MAIN.dpy, XDefaultScreen(MAIN.dpy)), False, SubstructureRedirectMask | SubstructureNotifyMask, (XEvent*) &msg);
+    w->IsFullScreen=full;
+    laRedrawCurrentWindow();
+    return LA_FINISHED;
+}
 int OPINV_NewLayout(laOperator *a, laEvent *e){
     laWindow* w=MAIN.CurrentWindow;
     laDesignLayout(w, "New Layout");
@@ -2010,6 +2024,8 @@ void la_RegisterBuiltinOperators(){
     laCreateOperatorType("LA_canvas_ui_maximize", "Maximize", "Maximize this UI item", 0, 0, 0, OPINV_CanvasUiMaximize, 0, L'⮼', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_hide_menu_bar", "Hide Menu Bar", "Hide menu bar of the window", 0, 0, 0, OPINV_HideMenuBar, 0, L'⯅', LA_ACTUATOR_SYSTEM);
 
+    laCreateOperatorType("LA_fullscreen", "Fullscreen", "Switch full screen for the window",
+                          0, 0, 0, OPINV_Fullscreen, 0, L'🡵', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_new_layout", "New Layout", "Create a new layout in the window",
                           0, 0, 0, OPINV_NewLayout, 0, L'🞦', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_panel_operator", "Panel Operator", "Handle Events On The Panel Level",

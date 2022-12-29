@@ -481,6 +481,7 @@ STRUCTURE(laUDF){
 
     u8bit *FileContent;
     u64bit Seek;
+    u64bit FileContentSize;
 
     long TotalRefs;
 

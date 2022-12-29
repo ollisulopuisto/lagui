@@ -2288,16 +2288,17 @@ void la_UDFAppendSharedTypePointer(char *ID, void *Pointer){
 #define la_UseUDF(udf) udf->Used = 1
 
 u64bit la_Tell(laUDF *udf){
-    if (udf->DiskFile)
-        return ftell(udf->DiskFile);
-    else
-        return udf->Seek;
+    if (udf->DiskFile) return ftell(udf->DiskFile);
+    else return udf->Seek;
 }
 int la_Seek(laUDF *udf, u64bit Offset){
-    if (udf->DiskFile)
-        return fseek(udf->DiskFile, Offset, SEEK_SET);
+    if (udf->DiskFile) return fseek(udf->DiskFile, Offset, SEEK_SET);
     udf->Seek = Offset;
     return 1;
+}
+u64bit la_FileSize(laUDF* udf){
+    if(udf->DiskFile){ u64bit a=ftell(udf->DiskFile); fseek(udf->DiskFile,0,SEEK_END); u64bit sz=ftell(udf->DiskFile); fseek(udf->DiskFile,a,SEEK_SET); return sz; }
+    return udf->FileContentSize;
 }
 void la_WriteString(laUDF *udf, char *String){
     short size = strlen(String);
@@ -3155,6 +3156,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                         if(mUDF) memAssignRef(Instance, &((laMemNodeHyper*)memGetHead(Instance, 0))->FromFile, mUDF);
                         memMarkClean(Instance);
                     }else la_ReadHyperData(udf, 0);
+                    if(Mode==LA_UDF_MODE_APPEND){ lstAppendPointer(&MAIN.RenewHyper2s,Instance); }
                 }
 
                 if (!Parent && p->SubProp->PostRead) la_AddPostReadNode(Instance, p->SubProp->PostRead);
@@ -3228,11 +3230,12 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                         }
 
                         if (ItemType == LA_UDF_HYPER_ITEM){
-                            if (pc->Hyper == 2 && Mode==LA_UDF_MODE_OVERWRITE){
+                            if (pc->Hyper == 2){
                                 la_ReadHyperData(udf, Instance);
                                 if(mUDF) memAssignRef(Instance, &((laMemNodeHyper*)memGetHead(Instance, 0))->FromFile, mUDF);
                             }
                             else la_ReadHyperData(udf, 0);
+                            if(Mode==LA_UDF_MODE_APPEND){ lstAppendPointer(&MAIN.RenewHyper2s,Instance); }
                         }
                         if (!Parent && !IsExceptionNode){
                             if (pc->PostRead) la_AddPostReadNode(Instance, pc->PostRead);
@@ -3333,7 +3336,7 @@ int la_RematchPointers(int Mode){
     la_ExecutePtrSyncCommand(Mode);
 
     while(uprd=lstPopItem(&MAIN.PostReadNodes)){ uprd->Func(uprd->Instance); memFree(uprd); }
-    while(inst=lstPopPointer(&MAIN.RenewHyper2s)){ memMakeHyperData(memGetHead(inst,0)); }
+    while(inst=lstPopPointer(&MAIN.RenewHyper2s)){ laMemNodeHyper* h=memGetHead(inst,0);memMakeHyperData(h);memAssignRef(h,&h->FromFile,0);  }
 }
 
 int laPackUDF(laUDF *udf, int UseInstanceList){
@@ -3350,7 +3353,8 @@ int laPackUDF(laUDF *udf, int UseInstanceList){
 
     la_WriteOnlyMBString(udf, LA_UDF_IDENTIFIER);
 
-    // reserved for extension switches.
+    u64bit SizeAndExt=la_Tell(udf);
+    // reserved for extension switches and file size verifications.
     la_WritePointer(udf, 0);
 
     RefPos = la_Tell(udf);
@@ -3378,11 +3382,16 @@ int laPackUDF(laUDF *udf, int UseInstanceList){
 
     la_WriteHyperRecords(udf);
 
+    u64bit ActualSize=la_Tell(udf);
+
     la_Seek(udf, RefPos);
     la_WriteLong(udf, udf->TotalRefs);
 
     la_Seek(udf, nuidSeekRef);
     la_WritePointer(udf, nuidActualSeek);
+
+    la_Seek(udf, SizeAndExt);
+    la_WritePointer(udf, (ActualSize&(0x0000ffffffffffff))<<16);
 
     udf->Modified = 0;
 
@@ -3407,8 +3416,10 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
 
     la_ReadBuffer(udf, sizeof(LA_UDF_IDENTIFIER) - 1, Identifier);
 
-    // reserved for extension switches.
-    la_ReadPointer(udf);
+    // file size verification and extension switches.
+    u64bit verification=la_ReadPointer(udf);
+    u64bit FileSize=verification>>16; int Extensions=verification&0xffff;
+    if(FileSize && FileSize<la_FileSize(udf)){ logPrintNew("UDF verification failed for %s\n", udf->FileName->Ptr); return 0; }
 
     /*udf->TotalRefs = */ la_ReadLong(udf);
     NumSegments = la_ReadShort(udf);
@@ -3557,6 +3568,7 @@ void la_ReadUDFToMemory(laUDF *udf){
     fseek(udf->DiskFile, 0, SEEK_SET);
 
     udf->FileContent = calloc(1, SeekEnd);
+    udf->FileContentSize=SeekEnd;
 
     fread(udf->FileContent, SeekEnd, 1, udf->DiskFile);
 

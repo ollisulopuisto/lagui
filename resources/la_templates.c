@@ -368,7 +368,7 @@ void laui_DefaultPanelTitleBar(laUiList *uil, laPropPack *Base, laPropPack *Extr
     cr = laRightColumn(c, 0);
 
     b1=laBeginRow(uil,cr,0,0);
-    laShowItemFull(uil, cr, Base, "title", LA_WIDGET_STRING_PLAIN,0, 0, 0)->Expand=1;
+    laUiItem* tu=laShowItemFull(uil, cr, Base, "title", LA_WIDGET_STRING_PLAIN,0, 0, 0);tu->Expand=1;tu->Flags|=LA_UI_FLAGS_NO_TOOLTIP;
     laShowItem(uil, cr, Base, "hide")->Flags|=LA_UI_FLAGS_ICON;
     laShowItem(uil, cr, Base, "dock")->Flags|=LA_UI_FLAGS_ICON;
     laShowItem(uil, cr, Base, "close")->Flags|=LA_UI_FLAGS_ICON;
@@ -405,7 +405,7 @@ void laui_DefaultOperatorPanelTitleBar(laUiList *uil, laPropPack *Base, laPropPa
     c = laFirstColumn(uil);
 
     b1 = laBeginRow(uil,c,0,0);
-    laShowItemFull(uil, c, Base, "title", LA_WIDGET_STRING_PLAIN,0, 0, 0)->Expand=1;
+    laUiItem* tu=laShowItemFull(uil, c, Base, "title", LA_WIDGET_STRING_PLAIN,0, 0, 0);tu->Expand=1;tu->Flags|=LA_UI_FLAGS_NO_TOOLTIP;
     laShowItem(uil, c, 0, "LA_cancel");//->Flags|=LA_UI_FLAGS_ICON;
     laEndRow(uil, b1);
 }
@@ -571,6 +571,11 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
                 laShowItemFull(muil, mc, 0, "la.windows.panels_hidden", 0,0, laui_IdentifierOnly,0);
             }
         laEndCondition(uil, b1);
+        b1=laOnConditionThat(uil,c,laPropExpression(0,"la.windows.is_fullscreen"));{
+            laShowItemFull(uil,c,0,"LA_fullscreen",0,"restore=true;text=Restore;icon=🡷",0,0);
+        }laElse(uil,b1);{
+            laShowItemFull(uil,c,0,"LA_fullscreen",0,0,0,0);
+        }laEndCondition(uil, b1);
 
     }laEndCondition(uil,bb);
 
