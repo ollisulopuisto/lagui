@@ -2904,7 +2904,7 @@ int tnsLoadSystemFont(char* from, char* name){
             FT_Done_Face(face);
         }
         if(found){ f->ftface[f->NumFaces]=face; }else{ if (FT_New_Face(f->ftlib, buf, 0, &f->ftface[f->NumFaces])) continue; }
-        FT_Select_Charmap(f->ftface[f->NumFaces], FT_ENCODING_UNICODE);printf("%s",f->ftface[f->NumFaces]->family_name);
+        FT_Select_Charmap(f->ftface[f->NumFaces], FT_ENCODING_UNICODE);
         FT_Set_Char_Size(f->ftface[f->NumFaces], 0, GenHeight << 6, 96, 96);
         f->NumFaces++; FT_Glyph glyph; int half_adv=0;
         if(!f->MonoAdvance && !FT_Get_Advance(f->ftface[f->NumFaces],'a',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &half_adv)){

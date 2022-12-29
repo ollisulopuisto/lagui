@@ -30,6 +30,8 @@
 #include <X11/XKBlib.h>
 #include <X11/extensions/XInput2.h>
 #include <X11/extensions/Xfixes.h>
+#include <X11/Xcursor/Xcursor.h>
+#include <X11/cursorfont.h>
 #include <GL/glx.h>
 //#include <GL/glext.h>
 //#include <GL/glu.h>
@@ -65,8 +67,7 @@ static void la_PrintWacomValuators(Display *display, XIAnyClassInfo **classes, i
         }
     }
 }
-static void la_RegisterWacomEventMasks(Display *display, int deviceid, real* max_pressure)
-{
+static void la_RegisterWacomEventMasks(Display *display, int deviceid, real* max_pressure) {
 	XIDeviceInfo *info, *dev;
 	int i, ndevices;
 
@@ -128,10 +129,10 @@ void la_ScanWacomDevices(Display *display, int deviceid){
 }
 
 void laHideCursor(){
-    //if(!MAIN.CurrentWindow) return; XFixesHideCursor(MAIN.dpy, MAIN.CurrentWindow->win);
+    if(!MAIN.CurrentWindow) return; XFixesHideCursor(MAIN.dpy, MAIN.CurrentWindow->win);
 }
 void laShowCursor(){
-    //if(!MAIN.CurrentWindow) return; XFixesShowCursor(MAIN.dpy, MAIN.CurrentWindow->win);
+    if(!MAIN.CurrentWindow) return; XFixesShowCursor(MAIN.dpy, MAIN.CurrentWindow->win);
 }
 
 void la_XErrorHandler(Display *display, XErrorEvent *event){
@@ -257,23 +258,17 @@ void laRenameWindow(laWindow* wnd, char* name){
     XStoreName(MAIN.dpy, wnd->win, name);
 }
 
-int la_ConvertCursorID(int id){
-    return 0;
-    //switch (id)
-    //{
-    //case LA_ARROW:
-    //    return IDC_ARROW;
-    //case LA_CROSS:
-    //    return IDC_CROSS;
-    //case LA_LEFT_RIGHT:
-    //    return IDC_SIZEWE;
-    //case LA_UP_AND_DOWN:
-    //    return IDC_SIZENS;
-    //case LA_MOVE:
-    //    return IDC_SIZEALL;
-    //case LA_HAND:
-    //    return IDC_HAND;
-    //}
+const char* la_ConvertCursorID(int id){
+    switch (id) {
+    case LA_ARROW: return "arrow";
+    case LA_CROSS: return "cross";
+    case LA_LEFT_AND_RIGHT: return "sb_h_double_arrow";
+    case LA_UP_AND_DOWN: return "sb_v_double_arrow";
+    case LA_MOVE: return "diamond_cross";
+    case LA_HAND: return "hand1";
+    case LA_CORNER: return "bottom_right_corner";
+    }
+    return "arrow";
 }
 
 void la_MakePanelTitleBar(laPanel *p, laUiDefineFunc ReplaceDefine);
@@ -336,7 +331,7 @@ void laShowProgress(real p1, real p2){
             XSetBackground(MAIN.dpy,MAIN.Progress.gc,LA_COLOR3_TO_HEX(bg));
             XSetWindowBackground(MAIN.dpy,MAIN.Progress.w,LA_COLOR3_TO_HEX(bg));
             if(MAIN.CurrentWindow) XSetTransientForHint(MAIN.dpy,MAIN.Progress.w,MAIN.CurrentWindow->win);
-            XMapWindow(MAIN.dpy,MAIN.Progress.w); XSync(MAIN.dpy, 0); XFlush(MAIN.dpy);
+            XMapWindow(MAIN.dpy,MAIN.Progress.w);
             MAIN.Progress.Shown=1;
         }
     }
@@ -1876,8 +1871,8 @@ laWindow *laDesignWindow(int X, int Y, int W, int H){
     return n;
 }
 void laSetWindowCursor(int id){
-    //SetClassLongPtr(MAIN.CurrentWindow->win,
-    //                GCLP_HCURSOR, LoadCursor(NULL, la_ConvertCursorID(id)));
+    Cursor c = XcursorLibraryLoadCursor(MAIN.dpy, la_ConvertCursorID(id));
+    XDefineCursor(MAIN.dpy, MAIN.CurrentWindow->win, c);
 };
 void la_AssignBlockPP(laBlock* b){
     b->PP.EndInstance = b;
@@ -6424,10 +6419,10 @@ int la_ProcessSysMessage(){
                 MAIN.InputBuf[InputCount]=0;
                 if (InputStatus==XBufferOverflow)  printf("XInputBufferOverflow\n");
                 if (InputStatus == XLookupKeySym || InputStatus == XLookupBoth) { /*printf("status: %d\n", InputStatus);*/ }
-                /*printf("pressed KEY: %d\n", (int)InputKeysym);*/
             if (InputCount){ MAIN.InputBuf[InputCount]=0; } strToUnicode(MAIN.InputBufU,MAIN.InputBuf); int UCount=strlenU(MAIN.InputBufU);
             for(int i=0;i<UCount;i++){ if(la_AllowInput(MAIN.InputBufU[i])) la_SendInputEvent(e.xkey.window, MAIN.InputBufU[i]); }
             if(InputKeysym=XkbKeycodeToKeysym(e.xkey.display, e.xkey.keycode, 0, 0)){
+                printf("pressed KEY: %d\n", (int)InputKeysym);
                 la_SendKeyboardEvent(e.xkey.window, LA_KEY_DOWN, la_TranslateSpecialKey(InputKeysym));
             }
             break;

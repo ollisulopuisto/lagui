@@ -54,10 +54,11 @@
 #define LA_GUI_WNDCLASS_NAME "LA_WINDOW_CLASS"
 #define LA_ARROW 1
 #define LA_CROSS 2
-#define LA_LEFT_RIGHT 3
+#define LA_LEFT_AND_RIGHT 3
 #define LA_UP_AND_DOWN 4
 #define LA_HAND 5
 #define LA_MOVE 6
+#define LA_CORNER 7
 
 #define EVT_WND_MOVE -1
 #define EVT_WND_SIZE_BEGIN -2
@@ -95,6 +96,18 @@
 #define LA_KEY_ALT       (1<<22)
 #define LA_KEY_DELETE    (1<<23)
 #define LA_KEY_TAB       (1<<24)
+#define LA_KEY_F1        XK_F1
+#define LA_KEY_F2        XK_F2
+#define LA_KEY_F3        XK_F3
+#define LA_KEY_F4        XK_F4
+#define LA_KEY_F5        XK_F5
+#define LA_KEY_F6        XK_F6
+#define LA_KEY_F7        XK_F7
+#define LA_KEY_F8        XK_F8
+#define LA_KEY_F9        XK_F9
+#define LA_KEY_F10       XK_F10
+#define LA_KEY_F11       XK_F11
+#define LA_KEY_F12       XK_F12
 
 #define LA_KEY_SPECIALS (LA_KEY_CTRL|LA_KEY_SHIFT|LA_KEY_ALT)
 

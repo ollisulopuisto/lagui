@@ -22,7 +22,7 @@ set(LAGUI_SHARED_LIBS
     ${FREETYPE_LIBRARIES}
     ${X11_Xfixes_LIB}
     #${PNG_LIBRARY}
-    m X11 Xi
+    m X11 Xi Xcursor
     lagui
     CACHE INTERNAL "LaGUI shared libs"
 )
