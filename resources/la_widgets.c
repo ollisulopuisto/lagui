@@ -1081,8 +1081,8 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
 
     tnsRGB2HCY(RealColor, hcy);
 
-    PickerPos[0] = c + cos(hcy[0] * TNS_PI * 2) * hcy[1] * r;
-    PickerPos[1] = ui->U + r + sin(hcy[0] * TNS_PI * 2) * hcy[1] * r;
+    PickerPos[0] = c + cos(hcy[0] * TNS_PI * 2) * pow(hcy[1],1.0f/MAIN.ColorPickerGamma) * r;
+    PickerPos[1] = ui->U + r + sin(hcy[0] * TNS_PI * 2) * pow(hcy[1],1.0f/MAIN.ColorPickerGamma) * r;
 
     hcy[0] = 0;
     hcy[1] = 1;
@@ -1120,7 +1120,7 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     tnsVertexArray2d(verts, 146);
     tnsPackAs(GL_TRIANGLE_STRIP);
 
-    tnsUniformColorMode(T->immShader,1);
+    tnsUniformColorMode(T->immShader,1); tnsUniformHCYGamma(T->immShader,MAIN.ColorPickerGamma);
     tnsFlush();
     tnsUniformColorMode(T->immShader,0);
 
@@ -2103,6 +2103,7 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
                 }
             }
             hcy[1] = dist / r; TNS_CLAMP(hcy[1],0,1);
+            hcy[1]=pow(hcy[1],MAIN.ColorPickerGamma);
         }else if (dist < r + LA_RH * 2 && dx > 0){
             abso = -atan((real)dy / (real)dx) / TNS_PI * 2 + 0.5;
             hcy[2] = abso; TNS_CLAMP(hcy[2],0,1);
@@ -2183,7 +2184,7 @@ int OPMOD_EnumSelector(laOperator *a, laEvent *e){
             ui->State = LA_UI_ACTIVE;
             laLocalToWindow(a, a->ToPanel, &GX, &GY);
             laLocalToWindow(a, a->ToPanel, &GR, &t);
-            laEnablePropertyPanel(a->ToPanel, a, 0, la_DefaultEnumPanel, 0, &ui->PP, GX, GR, GY, 200, 300, e);
+            laEnablePropertyPanel(a->ToPanel, a, 0, la_DefaultEnumPanel, 0, &ui->PP, GX, GR, GY, MAIN.CurrentWindow->CH-LA_2RH, 0, e);
             laRedrawCurrentPanel();
         }elif(IsCycle){
             laEnumItem* ei=laGetEnumArrayIndexed(&ui->PP, ArrTarget);
@@ -2329,7 +2330,7 @@ int OPMOD_MenuItem(laOperator *a, laEvent *e){
         int GX = ui->L, GY = ui->B;
         laLocalToWindow(a, a->ToPanel, &GX, &GY);
         ui->State = LA_UI_ACTIVE;
-        p = laEnableMenuPanel(a->ToPanel, a, ui->Subs.pFirst, &ui->PP, GX, GX + 300, GY, 600, 200, e);
+        p = laEnableMenuPanel(a->ToPanel, a, ui->Subs.pFirst, &ui->PP, GX, GX + 300, GY, MAIN.CurrentWindow->CH-LA_2RH, 0, e);
         laShowPanelWithDropDownEffect(p);
         laRedrawCurrentPanel();
         return LA_RUNNING;
@@ -2916,7 +2917,7 @@ int OPMOD_ValueMapper(laOperator *a, laEvent *e){
         return LA_RUNNING;
     }
     if (uit->Dragging && (e->Type == LA_L_MOUSE_UP || e->Type == LA_R_MOUSE_UP || e->key == LA_KEY_ESCAPE)){
-        uit->Dragging=0; laValueMapperPoint* vmp=uit->Ptr1;
+        uit->Dragging=0; laValueMapperPoint* vmp=uit->Ptr1; if(!vmp) return LA_RUNNING_PASS;
         if(vmp->x>1||vmp->x<0) {
             lstRemoveItem(&vm->Points,vmp); la_ValueMapperEnsureValidPoints(vm);
             laNotifyUsersPP(&ui->PP); laRedrawCurrentPanel(); laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);

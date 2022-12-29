@@ -466,14 +466,13 @@ int laGetReady(){
 	if(MAIN.UTF8 == None) MAIN.UTF8 = XA_STRING;
 
     la_GetWorkingDirectoryInternal();
-    //laSetAuthorInfo("YimingWu", "(C)Nick'sBest");
-
-    //transInitTranslation_zh_cn();
-    //transState(0, 1); //enable translation
+    
     MAIN.FontSize = 0.6;
     MAIN.UiRowHeight = MAIN.ScaledUiRowHeight =24;
     MAIN.UiScale=1;
     MAIN.MarginSize = 1;
+
+    MAIN.ColorPickerGamma=1.5;
 
     tnsInitRenderKernel(64);
     tnsInitBuiltinShaders();
@@ -2099,6 +2098,9 @@ laPanel *la_NewPanel(laUiTemplate* uit, int X, int Y, int W, int H, int MaxW, in
     int CH = MAIN.CurrentWindow->CH;
     p->PanelTemplate = uit;
 
+    if((!W) && uit)W=uit->DefaultW_RH*LA_RH;
+    if((!H) && uit)H=uit->DefaultH_RH*LA_RH;
+
     if (!MaxW) MaxW = 10000;
     if (!MaxH) MaxH = 10000;
 
@@ -2241,7 +2243,7 @@ void laHidePanelWithMinimizeEffect(laPanel *p){
 void laActivatePanel(char* TemplateID, int x, int y){
     laUiTemplate* uit = laFindUiTemplate(TemplateID);
     laPanel *p = la_FindFreePanelByTemplate(MAIN.CurrentWindow, uit);
-    if (!p){ p=laCreateTopPanel(MAIN.CurrentWindow, TemplateID, x, y, 400,400, 0, 0, 0, 0, 0, 0, 0, 0); }
+    if (!p){ p=laCreateTopPanel(MAIN.CurrentWindow, TemplateID, x, y, 0,0, 0, 0, 0, 0, 0, 0, 0, 0); }
     laShowPanelWithExpandEffect(p); laPopPanel(p);
 }
 void laPanPanel(laPanel *p, int DeltaX, int DeltaY){
@@ -3967,15 +3969,14 @@ void la_DestroyCanvasTemplate(laCanvasTemplate* uit){
     laKeyMapItem* kmi; while(kmi=lstPopItem(&uit->KeyMapper.Items)){ la_FreeKeyMapItem(kmi); }
     memFree(uit);
 }
-laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat){
+laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat, int DefaultW_RH, int DefaultH_RH){
     laUiTemplate *uit = memAcquire(sizeof(laUiTemplate));
     strSafeSet(&uit->Identifier, Identifier);
     strSafeSet(&uit->Title, Title);
     strSafeSet(&uit->CategoryName, NewCategory);
-    uit->Define = func;
-    uit->Header = header;
-    uit->PropFunc = PropFunc;
+    uit->Define = func; uit->Header = header; uit->PropFunc = PropFunc;
     uit->DefaultGLFormat=DefaultGLFormat;
+    uit->DefaultH_RH=DefaultH_RH?abs(DefaultH_RH):15; uit->DefaultW_RH=DefaultW_RH?abs(DefaultW_RH):15;
     if(MAIN.InitDone) lstAppendItem(&MAIN.PanelTemplates, uit); else lstAppendItem(&MAIN.InitPanelTemplates, uit);
     la_UDFAppendSharedTypePointer(Identifier, uit);
     return uit;

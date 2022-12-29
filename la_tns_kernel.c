@@ -112,6 +112,7 @@ uniform int UseNormal;\n\
 uniform int InputColorSpace;\n\
 uniform int OutputColorSpace;\n\
 uniform int ShowStripes;\n\
+uniform float HCYGamma;\n\
 uniform vec3 uViewPos;\n\
 in vec4 fColor;\n\
 in vec2 fUV;\n\
@@ -127,13 +128,13 @@ vec3 ConvertColorSpace(vec3 color){\n\
             if(InputColorSpace==0) color=to_linear_srgb(color);\n\
             else if(InputColorSpace==1) color=to_linear_clay(color);\n\
         } \n\
-        vec3 xyz; if(ColorMode==1){ color=okhsl_to_linear_srgb(color); }\n\
+        vec3 xyz; if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1)); color=okhsl_to_linear_srgb(color); }\n\
         if(InputColorSpace==1){ xyz=Clay2XYZ(color); }\n\
         if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }\n\
         if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); }\n\
         if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); }\n\
     }else{\n\
-        if(ColorMode==1){ color=okhsl_to_srgb(color); }\n\
+        if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1)); color=okhsl_to_srgb(color); }\n\
         else if(ColorMode==0){ color=color; }\n\
         else{\n\
             if(OutputColorSpace==0){ color=to_log_srgb(color); }\n\
@@ -544,6 +545,7 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iMultiplyColor = glGetUniformLocation(program, "MultiplyColor");
     tns->iTextureMode = glGetUniformLocation(program, "TextureMode");
     tns->iColorMode = glGetUniformLocation(program, "ColorMode");
+    tns->iHCYGamma = glGetUniformLocation(program, "HCYGamma");
     tns->iSampleAmount = glGetUniformLocation(program, "SampleAmount");
     tns->iUseNormal = glGetUniformLocation(program, "UseNormal");
     tns->iOutputColorSpace=glGetUniformLocation(program, "OutputColorSpace");
@@ -2054,6 +2056,9 @@ void tnsUniformUseMultiplyColor(tnsShader* s, int enable){
 }
 void tnsUniformColorMode(tnsShader* s, int mode){
     glUniform1i(s->iColorMode,mode);
+}
+void tnsUniformHCYGamma(tnsShader* s, float Gamma){
+    glUniform1f(s->iHCYGamma,Gamma);
 }
 void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace){
     glUniform1i(s->iInputColorSpace,ColorSpace);

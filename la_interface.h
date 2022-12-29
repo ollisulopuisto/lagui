@@ -439,8 +439,7 @@ STRUCTURE(LA){
     //preference:
 
     //color
-    int ColorAccessCorrectGamma;
-    real Gamma;
+    real ColorPickerGamma;
     int NextWireColor, WireColorSlices;
     real WireThickness;
     real WireSaggyness;
@@ -916,6 +915,7 @@ STRUCTURE(laUiTemplate){
     laUiDefineFunc          Header;
     laPanelDetachedPropFunc PropFunc;
     int DefaultGLFormat;
+    int DefaultW_RH,DefaultH_RH;
     laKeyMapper KeyMap;
 };
 
@@ -1707,6 +1707,7 @@ STRUCTURE(laUDFPreviewExtra){
     laUDF *UDF;
     laListHandle ContentNodes;
     int Opened;
+    int Append;
 };
 
 STRUCTURE(laManagedSaveExtra){
@@ -1900,7 +1901,7 @@ laUiTemplate *laFindUiTemplate(char *Identifier);
 
 void la_DestroyUiTemplate(laUiTemplate* uit);
 void la_DestroyCanvasTemplate(laCanvasTemplate* uit);
-laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat);
+laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat, int DefaultW_RH, int DefaultH_RH);
 laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
 
 void laGet2DViewRange(laCanvasExtra *e, int *L, int *R, int *U, int *B);

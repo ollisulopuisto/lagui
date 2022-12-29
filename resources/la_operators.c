@@ -489,19 +489,21 @@ int OPEXT_UDFOperation(laOperator *a, laEvent *e){
     }
     memFree(upe);
 }
-int OPINV_UDFAppend(laOperator *a, laEvent *e){
+int OPINV_UDFRead(laOperator *a, laEvent *e){
     laInvoke(a, "LA_file_dialog", e, 0, "filter_type=1;", 0);
     a->CustomData = memAcquireSimple(sizeof(laUDFPreviewExtra));
+    laUDFPreviewExtra *upe = a->CustomData;
+    if(strArgumentMatch(a->ExtraInstructionsP,"mode","append")){ upe->Append=1; }
     return LA_RUNNING;
 }
-int OPMOD_UDFAppend(laOperator *a, laEvent *e){
+int OPMOD_UDFRead(laOperator *a, laEvent *e){
     laUDFPreviewExtra *upe = a->CustomData;
     if (a->ConfirmData){
         if (a->ConfirmData->StrData){
             laManagedUDF* m;
             upe->UDF = laOpenUDF(a->ConfirmData->StrData, 1, 0, &m);
             if (upe->UDF){
-                laExtractUDF(upe->UDF, m, LA_UDF_MODE_OVERWRITE, 0);
+                laExtractUDF(upe->UDF, m, upe->Append?LA_UDF_MODE_APPEND:LA_UDF_MODE_OVERWRITE, 0);
                 laCloseUDF(upe->UDF);
                 laRecordEverythingAndPush();
                 return LA_FINISHED;
@@ -984,7 +986,7 @@ int OPINV_NewLayout(laOperator *a, laEvent *e){
 int OPINV_NewPanel(laOperator *a, laEvent *e){
     laNewPanelData* np= CreateNew(laNewPanelData);
     a->CustomData = np;
-    laEnableOperatorPanel(a, 0, e->x-50,e->y-50,500,500,1000,0,0,0,0,0,0,0,e);
+    laEnableOperatorPanel(a, 0, e->x-50,e->y-50,500,500,10000,0,0,0,0,0,0,0,e);
     return LA_RUNNING;
 }
 int OPMOD_NewPanel(laOperator *a, laEvent *e){
@@ -999,7 +1001,7 @@ int OPMOD_NewPanel(laOperator *a, laEvent *e){
         if (!np || !np->SelectedTemplate) return LA_CANCELED;
         laPanel *p = la_FindFreePanelByTemplate(MAIN.CurrentWindow, np->SelectedTemplate);
         if (!p){
-            p = laCreateTopPanel(MAIN.CurrentWindow, np->SelectedTemplate->Identifier->Ptr, e->x, e->y,400,400,0,0,0,0,0,0,0,0);
+            p = laCreateTopPanel(MAIN.CurrentWindow, np->SelectedTemplate->Identifier->Ptr, e->x, e->y,0,0,0,0,0,0,0,0,0,0);
         }
         laShowPanelWithExpandEffect(p); laPopPanel(p); free(np);
         return LA_FINISHED;
@@ -1416,6 +1418,7 @@ int OPINV_SwitchLayout(laOperator *a, laEvent *e){
     la_StopAllOperators();
     laRetriggerOperators();
 
+    laRedrawCurrentWindow();
     laNotifyUsers("la.windows.layouts");
 
     return LA_FINISHED;
@@ -2105,7 +2108,7 @@ void la_RegisterBuiltinOperators(){
         laAddStringProperty(p, "path", "Path", "Bookmark path", 0, 0, 0, 0, 0, offsetof(laBookmarkedFolder, Path), 0, 0, 0, 0, LA_UDF_LOCAL);
     }
     
-    at = laCreateOperatorType("LA_udf_read", "Read", "Read a UDF file", 0, 0, OPEXT_UDFOperation, OPINV_UDFAppend, OPMOD_UDFAppend, L'📑', LA_ACTUATOR_SYSTEM);
+    at = laCreateOperatorType("LA_udf_read", "Read", "Read a UDF file", 0, 0, OPEXT_UDFOperation, OPINV_UDFRead, OPMOD_UDFRead, L'📑', LA_ACTUATOR_SYSTEM);
     pc = laDefineOperatorProps(at, 0);
     at->UiDefine = laui_LinkerPanel;
     laAddSubGroup(pc, "root_nodes", "UDF Nodes", "List Of All Linkable/Appendable Nodes In The File", "udf_content_node",0, 0, laui_LinkerSelectionProp, -1, 0, 0, 0, 0, 0, 0, offsetof(laUDFPreviewExtra, ContentNodes), 0);
