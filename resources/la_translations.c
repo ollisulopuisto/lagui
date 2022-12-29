@@ -19,12 +19,15 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"🡻 Minimized","🡻 隐藏的面板",
+"Length","长度",
+"Fullscreen","全屏",
 "Multiply (component)","相乘（分量）",
 "Cross","叉乘",
 "Dot","点乘",
 "Append","追加",
 "Restore","恢复",
-"Combine 🡲","合并",
+"Combine 🡲","合并 🡲",
 "New Layout","新布局",
 "Divide (component)","相除（分量）",
 "Color Picker Gamma","拾色器伽玛",
