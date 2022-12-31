@@ -831,8 +831,6 @@ void laui_UiTemplateListItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED
     laEndCondition(uil, bracket);
 }
 
-int la_CreateSystemWindow(laWindow *window);
-
 void tnsui_GroupItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColumn *UNUSED_Colums, int context){
     laColumn *col, *cl, *cr, *crl, *crr;
     laUiItem *b1;
@@ -1231,6 +1229,9 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
     //p->Show = 0;
     //p->FastUpdate = 1;
 
+    b=laBeginRow(uil,cl,0,0); laUiItem* ui=laShowLabel(uil,cl,"Save on exit:",0,0); ui->Expand=1; ui->Flags|=LA_TEXT_ALIGN_RIGHT;
+    laShowItemFull(uil,cl,0,"la.user_preferences.save_preferences_on_exit",LA_WIDGET_ENUM_HIGHLIGHT,"text=🞆",0,0);
+    laEndRow(uil,b);
     laShowItem(uil,cr,0,"LA_save_user_preferences");
 
     bracket = laMakeTab(uil, c, 0);{

@@ -3461,7 +3461,9 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
                 lstAppendItem(Parent, ucni);
             }
             dbi = SubPP.EndInstance; //la_GetWriteDBInst(SubPP.EndInstance);
-            result = la_ExtractProp(udf, mUDF, &SubPP, dbi, Mode, ucni);
+            result = (SubPP.LastPs&&SubPP.LastPs->p)?
+                la_ExtractProp(udf, mUDF, &SubPP, dbi, Mode, ucni):
+                la_ExtractFakeProp(udf);
             EStatus = result ? result : EStatus;
             laNotifyUsersPP(&SubPP);
             logPrint("    [Done]\n", buf);

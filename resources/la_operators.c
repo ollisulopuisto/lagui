@@ -1073,7 +1073,7 @@ int OPCHK_BlockHasMorePanels(laPropPack *This, laStringSplitor *Instructions){
 
     laLayout *l = MAIN.CurrentWindow->CurrentLayout;
     laBlock *b = l->OperatingBlock;
-    if (b->Panels.pFirst == b->Panels.pLast) return 0;
+    if (b && b->Panels.pFirst == b->Panels.pLast) return 0;
     return 1;
 }
 int OPINV_BlockClosePanel(laOperator *a, laEvent *e){

@@ -138,8 +138,7 @@ void laShowCursor(){
 void la_XErrorHandler(Display *display, XErrorEvent *event){
     char buf[512];
     XGetErrorText(display, event->error_code, buf, sizeof(buf));
-    printf("X Error:\n%s",buf);
-    return 0;
+    printf("X Error:\n%s\n",buf);
 }
 
 Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBlank, GLXContext* r_glc){
@@ -150,7 +149,7 @@ Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBl
         ButtonMotionMask|ButtonPressMask|ButtonReleaseMask|ExposureMask|PointerMotionMask;
     swa.colormap = MAIN.cmap;
     Window root = DefaultRootWindow(MAIN.dpy);
-    Window win = XCreateWindow(MAIN.dpy, root, x, y, w, h, 0, MAIN.xvi->depth, InputOutput, MAIN.xvi->visual, CWColormap | CWEventMask, &swa);
+    Window win = XCreateWindow(MAIN.dpy, root, x,y, w, h, 0, MAIN.xvi->depth, InputOutput, MAIN.xvi->visual, CWColormap | CWEventMask, &swa);
     XSetWMProtocols(MAIN.dpy , win, &MAIN.MsgDelWindow, 1);
 
     if(x>0||y>0){
@@ -166,7 +165,7 @@ Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBl
     }
 
     XStoreName(MAIN.dpy, win, title);
-    XMapWindow(MAIN.dpy, win);
+    //XMapWindow(MAIN.dpy, win);
     glXMakeCurrent(MAIN.dpy, win, (*r_glc));
 
     int sync=SyncToVBlank?1:0; glXSwapIntervalEXTF(MAIN.dpy, win, sync);
@@ -473,6 +472,8 @@ int laGetReady(){
     MAIN.wmfullscroff=XInternAtom(MAIN.dpy,"_NET_WM_STATE_FULLSCREEN",0);
 
     la_GetWorkingDirectoryInternal();
+
+    MAIN.SavePreferenceOnExit=1;
     
     MAIN.FontSize = 0.6;
     MAIN.UiRowHeight = MAIN.ScaledUiRowHeight =24;
@@ -571,6 +572,7 @@ int laGetReady(){
 }
 
 void laShutoff(){
+    if(MAIN.SavePreferenceOnExit){ laSaveUserPreferences(); }
     transDumpMissMatchRecord("TranslationDump.txt");
 
     if(MAIN.Cleanup) MAIN.Cleanup();
@@ -617,6 +619,7 @@ void laShutoff(){
 void laSaveUserPreferences(){
     char path[1024]; sprintf(path,"%s%s",MAIN.WorkingDirectory->Ptr,"preferences.udf");
     laUDF* udf=laPrepareUDF(path);
+    laWriteProp(udf,"la.windows");
     laWriteProp(udf,"la.user_preferences");
     for(laListItemPointer* lip=MAIN.ExtraPreferencePaths.pFirst;lip;lip=lip->pNext){
         laWriteProp(udf,lip->p);
@@ -711,13 +714,15 @@ void la_RecalcBlockRecursive(laBlock *b, int X, int Y, int W, int H){
 
     //if (!b->CurrentPanel)b->CurrentPanel = b->Panels.pFirst;
 
+    for(p=b->Panels.pFirst;p;p=p->Item.pNext){
+        p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
+    }
     if (p = b->CurrentPanel){
         int TitleGap=b->Folded?0:LA_RH;
         p->X = X + LA_SEAM_W; p->Y = Y + LA_SEAM_W + TitleGap;
         p->TX = X + LA_SEAM_W; p->TY = Y + LA_SEAM_W + TitleGap;
         p->TW = W - LA_SEAM_W*2; p->TH = H - LA_SEAM_W*2 - TitleGap;
         p->Refresh |= LA_TAG_RECALC;
-        p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
     }
 }
 void la_UpdateUiPlacement(laWindow *w){
@@ -1837,12 +1842,14 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
 }
 int laStartWindow(laWindow *w){
     //ShowWindow(w->win, SW_SHOWNORMAL);
+    XMapWindow(MAIN.dpy,w->win);
     glXMakeContextCurrent(MAIN.dpy, w->win,w->win, w->glc);
     MAIN.CurrentWindow = w;
     if(!w->CurrentLayout){
         if(!w->Layouts.pFirst){laDesignLayout(w, "Empty Layout");}
         w->CurrentLayout=w->Layouts.pFirst;
     }
+    laRedrawCurrentWindow();
     laInvokeUi(0, "LA_window_operator", 0, w, 0, 0);
     w->Shown = 1;
 }
@@ -1854,7 +1861,7 @@ void la_AssignWindowPP(laWindow* w){
     w->PP.LastPs->Type = L'.';
 }
 laWindow *laDesignWindow(int X, int Y, int W, int H){
-    laWindow *n = memAcquireHyper(sizeof(laWindow));
+    laWindow *n = memAcquire(sizeof(laWindow));
 
     strSafeSet(&n->Title, "Empty Window");
     n->X = X; n->Y = Y; n->W = W; n->H = H;
@@ -2030,7 +2037,7 @@ laPanel* laTearOffPanel(laBlock* b, laPanel* p_if_set){
     }
 
     if(!p->TitleBar.UiItems.pFirst){
-        laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, p->PanelTemplate->Header);
+        laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, p->PanelTemplate?p->PanelTemplate->Header:0);
     }
 
     p->Mode = LA_PANEL_FLOATING_TOP;

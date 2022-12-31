@@ -337,6 +337,7 @@ STRUCTURE(LA){
     laProgressDisplay Progress;
 
     int InitDone;
+    int SavePreferenceOnExit;
 
     laKeyMapper KeyMap;
 
