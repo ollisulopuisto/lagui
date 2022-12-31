@@ -912,7 +912,7 @@ void laGetFullPath(char *FullFrom, char *Relative, char *Result);
 laUDF *laPrepareUDF(char *FileName);
 int laWriteProp(laUDF *udf, char *Path);
 int laWritePropP(laUDF *udf, laPropPack *pp);
-int laPackUDF(laUDF *udf, int UseInstanceList);
+int laPackUDF(laUDF *udf, int UseInstanceList, int DoBackup);
 
 void laSaveProp(char* path);
 void laClearSaveProp();

@@ -30,6 +30,9 @@
 #include "freetype/freetype.h"
 #include "la_icon.h"
 #include "pthread.h"
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
 #include <wchar.h>
 
 #define NEED_STRUCTURE(a)\
@@ -630,6 +633,8 @@ laStringLine* strGetBeginLine(laStringEdit* se);
 void strInsertChar(laStringEdit* se, uint32_t a);
 void strBackspace(laStringEdit* se);
 void strMoveView(laStringEdit *se, int DownLines, int RightCharacters);
+
+int laCopyFile(char *to, char *from);
 
 void transNewLanguage(const char * LanguageID);
 void transSetLanguage(const char * LanguageID);

@@ -528,7 +528,7 @@ int OPMOD_UDFSaveInstance(laOperator *a, laEvent *e){
             upe->UDF = laPrepareUDF(a->ConfirmData->StrData);
             if (upe->UDF){
                 laWritePropP(upe->UDF, pp);
-                laPackUDF(upe->UDF, 0);
+                laPackUDF(upe->UDF, 0, 0);
                 return LA_FINISHED;
             }
         }

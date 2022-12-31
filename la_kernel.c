@@ -621,7 +621,7 @@ void laSaveUserPreferences(){
     for(laListItemPointer* lip=MAIN.ExtraPreferencePaths.pFirst;lip;lip=lip->pNext){
         laWriteProp(udf,lip->p);
     }
-    laPackUDF(udf,0);
+    laPackUDF(udf,0,0);
 }
 void laEnsureUserPreferences(){
     char path[1024]; sprintf(path,"%s%s",MAIN.WorkingDirectory->Ptr,"preferences.udf");
