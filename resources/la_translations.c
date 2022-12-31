@@ -19,6 +19,7 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Show Splash","显示闪屏",
 "🡻 Minimized","🡻 隐藏的面板",
 "Length","长度",
 "Fullscreen","全屏",

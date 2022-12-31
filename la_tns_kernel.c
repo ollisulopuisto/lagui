@@ -20,6 +20,7 @@
 
 #include <math.h>
 #include "freetype/ftadvanc.h"
+#include <png.h>
 
 char TNS_VERTEX_SIMPLE_MATCAP[] = "#version 330\n"
 "uniform mat4 mProjection;\n"
@@ -2222,6 +2223,65 @@ void tnsReadbackTexture(tnsTexture *t){
     //        }
     //    }
     //}
+}
+
+tnsImage* tnsNewImage(void* MemPNG){
+    tnsImage* im=memAcquire(sizeof(tnsImage));
+    im->MemPNG=MemPNG; return im;
+}
+STRUCTURE(tnsPNGRead){
+    unsigned char* data;
+    size_t NextData;
+};
+static void _tns_png_read(png_struct *ps, png_byte *data, png_size_t length){
+    tnsPNGRead *PNGRead = (tnsPNGRead*)png_get_io_ptr(ps);
+    memcpy(data,&PNGRead->data[PNGRead->NextData],length);
+    PNGRead->NextData+=length;
+}
+void tnsUseImage(tnsImage* im){
+    png_structp png_ptr=0;
+    png_infop info_ptr=0;
+    if(im->UserCount==0){
+        tnsPNGRead PNGRead={0};
+
+        png_ptr = png_create_read_struct (PNG_LIBPNG_VER_STRING,0,0,0); if (!png_ptr) { goto cleanup_png_read; }
+        info_ptr = png_create_info_struct(png_ptr); if (!info_ptr) { goto cleanup_png_read; }
+        if (setjmp(png_jmpbuf(png_ptr))) { goto cleanup_png_read; }
+        PNGRead.data=im->MemPNG; png_set_read_fn(png_ptr, &PNGRead, _tns_png_read);
+        png_read_info(png_ptr, info_ptr);
+        png_set_swap(png_ptr);
+        if (png_get_interlace_type (png_ptr, info_ptr) != PNG_INTERLACE_NONE){ goto cleanup_png_read; }
+
+        png_byte ColorType = png_get_color_type(png_ptr, info_ptr);
+        png_byte BitDepth = png_get_bit_depth(png_ptr, info_ptr);
+        int HasAlpha = ColorType & PNG_COLOR_MASK_ALPHA;
+        if (ColorType == PNG_COLOR_TYPE_PALETTE) { png_set_palette_to_rgb(png_ptr); }
+        //if (ColorType == PNG_COLOR_TYPE_GRAY && BitDepth < 8) { png_set_expand_gray_1_2_4_to_8(png_ptr); }
+        if (png_get_valid(png_ptr, info_ptr, PNG_INFO_tRNS)) { png_set_tRNS_to_alpha(png_ptr); HasAlpha = 1; }
+        if (BitDepth>8) {png_set_strip_16(png_ptr);} if (BitDepth<8) { png_set_expand(png_ptr); }
+        if (!HasAlpha) { png_set_add_alpha(png_ptr, 0xFFFF, PNG_FILLER_AFTER); }
+        if (ColorType == PNG_COLOR_TYPE_GRAY || ColorType == PNG_COLOR_TYPE_GRAY_ALPHA) { png_set_gray_to_rgb(png_ptr); }
+        png_read_update_info(png_ptr, info_ptr);
+        if (png_get_bit_depth(png_ptr, info_ptr)!=8) { goto cleanup_png_read; }
+        if (png_get_color_type(png_ptr, info_ptr) != PNG_COLOR_TYPE_RGB_ALPHA){ goto cleanup_png_read; }
+        if (png_get_channels(png_ptr, info_ptr) != 4) { goto cleanup_png_read; }
+
+        int W = png_get_image_width(png_ptr, info_ptr);
+        int H = png_get_image_height(png_ptr, info_ptr);
+        
+        unsigned char* buf=calloc(W*4,H*sizeof(unsigned char));
+
+        for(int i=0;i<H;i++){ png_read_row(png_ptr, &buf[((H-i-1)*W)*4], NULL); }
+        im->Texture=tnsCreate2DTexture(GL_RGBA8,W,H,0);
+        tnsBindTexture(im->Texture); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,buf);
+    }
+cleanup_png_read:
+    if(png_ptr && info_ptr) png_destroy_read_struct(&png_ptr,&info_ptr,0);
+    im->UserCount++;
+}
+void tnsStopUsingImage(tnsImage* im){
+    im->UserCount--;
+    if(im->UserCount<=0){ im->UserCount=0; tnsDeleteTexture(im->Texture); im->Texture=0; }
 }
 
 //====================================================[NEW RENDER KERNEL]

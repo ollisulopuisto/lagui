@@ -165,8 +165,14 @@ STRUCTURE(tnsTriangulateEdgeNode){
     tnsRenderLine *RL;
 };
 
-struct _tnsMain
-{
+STRUCTURE(tnsImage){
+    laListItem Item;
+    void* MemPNG;
+    tnsTexture* Texture;
+    int UserCount;
+};
+
+struct _tnsMain {
     laListItem Item;
 
     tnsMatrixStack stack;
@@ -257,6 +263,8 @@ struct _tnsMain
 
     laListHandle RenderBuffers;
     tnsRenderBuffer *ActiveRenderBuffer;
+
+    laListHandle Images;
 };
 
 typedef struct _tnsLineStripPoint tnsLineStripPoint;
@@ -1223,6 +1231,10 @@ int tnsGetTextureMemoryComponetCount(tnsTexture *t);
 
 void tnsUseNormal(int Use);
 
+tnsImage* tnsNewImage(void* MemPNG);
+void tnsUseImage(tnsImage* im);
+void tnsStopUsingImage(tnsImage* im);
+
 void tnsSetRayShaderUniformTextures(tnsOffscreen* doff);
 int tnsInit2DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int Multisample);
 tnsTexture *tnsCreate2DTexture(GLint glInternalFormat, int w, int h, int Multisample);
@@ -1237,7 +1249,7 @@ void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);
 void tnsUnbindTexture();
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample);
-void tnsUniformColorMode(tnsShader* s, int mode);
+void tnsUniformColorMode(tnsShader *s, int mode);
 void tnsUniformHCYGamma(tnsShader* s, float Gamma);
 void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace);
 void tnsUniformOutputColorSpace(tnsShader* s, int ColorSpace);

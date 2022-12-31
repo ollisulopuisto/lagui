@@ -12,7 +12,7 @@ find_package(OpenGL REQUIRED)
 find_package(X11 REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
-#find_package(PNG REQUIRED)
+find_package(PNG REQUIRED)
 
 set(LAGUI_SHARED_LIBS
     ${X11_LIBRARIES}
@@ -21,7 +21,7 @@ set(LAGUI_SHARED_LIBS
     ${OPENGL_LIBRARY}
     ${FREETYPE_LIBRARIES}
     ${X11_Xfixes_LIB}
-    #${PNG_LIBRARY}
+    ${PNG_LIBRARY}
     m X11 Xi Xcursor
     lagui
     CACHE INTERNAL "LaGUI shared libs"

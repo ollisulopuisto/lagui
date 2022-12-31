@@ -1174,10 +1174,8 @@ void laEnsurePanelInBound(laPanel *p, laUiList *uil){
     int uih=uil->B + bt->TM+bt->BM;
     if (p->BoundUi && !(p->SB||p->ST)) PH = TNS_MAX2(uih, p->MinH);
     if (p->MaxH && PH > p->MaxH) p->TH = p->MaxH;
-    else if (p->MinH && PH < p->MinH)
-        p->TH = p->MinH;
-    else
-        p->TH = PH;
+    else if (p->MinH && PH < p->MinH) p->TH = p->MinH;
+    else p->TH = PH;
 
     p->H = p->TH;
 
@@ -1199,6 +1197,8 @@ void laEnsurePanelInBound(laPanel *p, laUiList *uil){
     if (p->ST) p->TY = p->ST;
     if (p->SB && p->TH != ch - p->TY - p->SB) p->Refresh = LA_TAG_RECALC;
     if (p->SB) p->TH = ch - p->TY - p->SB;
+
+    if(p->CloseWhenMovedOut==2){ p->X=(cw-p->W)/2; p->Y=(ch-p->H)/2; }
 
     p->TX = p->X; p->TY = p->Y;
     p->TW = p->W; p->TH = p->H;
@@ -2496,6 +2496,29 @@ laPanel *laEnableIdlePanel(laPanel *Attachment, laOperator *a, laPropPack *Opera
 
     return p;
 }
+laPanel *laEnableSplashPanel(laUiDefineFunc ReplaceUiDefine, int L, int R, int B, int MaxGH, int MaxW, laEvent* e){
+    laPanel *p;
+    int GX, GY, GW, t = 0;
+    int b;
+    laUiDefineFunc def = ReplaceUiDefine;
+    int MinW;
+    if (!def) return;
+    GX = L; GY = B; GW = (R - L) > MaxW ? MaxW : (R - L);
+    p = laDesignPropPanel("TMP", GX, GY, GW, MaxGH, def, 0, 0);
+    p->Mode = LA_PANEL_FLOATING_TOP;
+    p->CloseWhenMovedOut=2; MAIN.PendingSplash=p;
+    laEnclosePanelContent(p, &p->UI);
+    if(MAIN.CurrentWindow->Operators.pFirst){
+        laSetOperatorLocalizer(MAIN.PendingSplash);
+        laInvokeUi(0, "LA_panel_operator", e, MAIN.PendingSplash, 0, 1);
+        MAIN.PendingSplash=0;
+    }
+
+    //laShowPanelWithExpandEffect(p);
+    lstPushItem(&MAIN.CurrentWindow->Panels, p);
+
+    return p;
+}
 laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *OperatorProps, laUiDefineFunc ReplaceUiDefine, laUiDefineFunc FallBackUiDefine, laPropPack *This,
                                int L, int R, int B, int MaxGH, int MaxW, laEvent *e){
     laOperator *ai = a;
@@ -3285,6 +3308,14 @@ laUiItem *laShowItemFull(laUiList *uil, laColumn *c, laPropPack *Base, const cha
     
     lstAppendItem(&uil->UiItems, ui);
 
+    return ui;
+}
+laUiItem *laShowImage(laUiList *uil, laColumn *c, tnsImage* Image, int Height){
+    laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
+    ui->C = c; ui->Extra=Image;
+    ui->Type=_LA_UI_IMAGE; ui->Type->Init(ui);
+    ui->SymbolID=Height;
+    lstAppendItem(&uil->UiItems, ui);
     return ui;
 }
 laUiItem *laShowNodeSocket(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, char* instructions){
@@ -6321,11 +6352,8 @@ int la_HandleEvents(laWindow *w){
     //pthread_spin_lock(&MAIN.csNotifier);
     while (tn = lstPopItem(&MAIN.ThreadNotifiers)){
         //pthread_spin_unlock(&MAIN.csNotifier);
-
         laNotifyUsers(tn->Path);
-
         FreeMem(tn);
-
         //if (MAIN.ThreadNotifiers.pFirst)
             //pthread_spin_lock(&MAIN.csNotifier);
     }

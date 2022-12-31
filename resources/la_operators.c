@@ -1521,6 +1521,12 @@ int OPMOD_Window(laOperator *a, laEvent *e){
         if(e->Type==LA_TIME_DELAY){
             laHideMenuBar(); }
     }else{
+        if(MAIN.PendingSplash){
+            laSetOperatorLocalizer(MAIN.PendingSplash);
+            laInvokeUi(a, "LA_panel_operator", e, MAIN.PendingSplash, 0, 1);
+            laRetriggerOperators();
+            MAIN.PendingSplash=0; return LA_RUNNING;
+        }
 
         laBlock* RootBlock=w->MaximizedBlock?w->MaximizedBlock:w->CurrentLayout->FirstBlock;
         if (la_ProcessBlockEdgeEvent(a, w->CurrentLayout, RootBlock, e)) return LA_RUNNING;
@@ -1529,8 +1535,7 @@ int OPMOD_Window(laOperator *a, laEvent *e){
         if (b && la_ProcessBlockEvent(a, b, e)) return LA_RUNNING;
         
         for (p = w->Panels.pFirst; p; p = p->Item.pNext){
-            int x = e->x;
-            int y = e->y;
+            int x = e->x; int y = e->y;
             laWindowToLocal(0, p, &x, &y);
             if (laIsInPanel(p, x, y) && p->Show){
                 laSetOperatorLocalizer(p);
@@ -1624,6 +1629,12 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     if(MAIN.DockingPanel){return LA_FINISHED; }
 
     if (!p->Show || (!laIsInPanel(p, x, y) && !uid->TargetIndexVali)){
+        if(p->CloseWhenMovedOut==2){
+            if(e->Type&LA_STATE_DOWN){
+                la_StopUiOperatorService(p); laDestroySinglePanel(p,0); return LA_FINISHED;
+            }
+            return LA_RUNNING;
+        }
         p->ShowCorner=0; laSetWindowCursor(LA_ARROW); return LA_FINISHED_PASS;
     }
 
@@ -1673,8 +1684,8 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     }
     lstClearPointer(&Locals);
     
-    if (p->Mode && e->Type&LA_MOUSE_EVENT && !uid->TargetIndexVali){ p->ShowCorner=0;
-        if (!p->IsMenuPanel && e->x + e->y > p->W + p->H - LA_SCROLL_W*2){ if(!a->Item.pPrev){ p->ShowCorner=1; laSetWindowCursor(LA_CORNER); }
+    if (p->Mode && e->Type&LA_MOUSE_EVENT && !uid->TargetIndexVali && !p->IsMenuPanel){ p->ShowCorner=0;
+        if (e->x + e->y > p->W + p->H - LA_SCROLL_W*2){ if(!a->Item.pPrev){ p->ShowCorner=1; laSetWindowCursor(LA_CORNER); }
             if(e->Type==LA_L_MOUSE_DOWN){ uid->TargetIndexVali = 2; uid->LastX=e->x;uid->LastY=e->y; }
             return LA_RUNNING;
         }else{
@@ -1737,7 +1748,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
     int IsClose=laIsCloseToPanel(p,x,y);
     int IsIn=laIsInPanel(p, x, y);
 
-    if(p->CloseWhenMovedOut && (!IsClose || (!IsIn && e->Type==LA_TIME_IDLE) || e->Type==LA_L_MOUSE_DOWN||e->Type==LA_R_MOUSE_DOWN)){ 
+    if(p->CloseWhenMovedOut && ((!IsClose) || (!IsIn && e->Type==LA_TIME_IDLE) || e->Type==LA_L_MOUSE_DOWN||e->Type==LA_R_MOUSE_DOWN)){ 
         la_StopUiOperatorService(p);
         laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
