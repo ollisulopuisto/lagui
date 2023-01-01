@@ -166,7 +166,7 @@ Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBl
 
     XStoreName(MAIN.dpy, win, title);
     //XMapWindow(MAIN.dpy, win);
-    glXMakeCurrent(MAIN.dpy, win, (*r_glc));
+    glXMakeCurrent(MAIN.dpy, win, MAIN.glc);
 
     int sync=SyncToVBlank?1:0; glXSwapIntervalEXTF(MAIN.dpy, win, sync);
 
@@ -1327,7 +1327,8 @@ void la_PanelDrawToWindow(laPanel *p, laWindow *w){
 void la_PanelDrawToOffsceen(laPanel *p, laUiList *uil){
     laEnsurePanelInBound(p,p->MenuRefer?p->MenuRefer:&p->UI);
     if (!p->OffScr){
-        p->OffScr = tnsCreate2DOffscreen(p->DefaultGLFormat?p->DefaultGLFormat:GL_RGBA8, p->W, p->H, MAIN.PanelMultisample, 0);
+        int GLFormat=(p->PanelTemplate&&p->PanelTemplate->DefaultGLFormat)?p->PanelTemplate->DefaultGLFormat:GL_RGBA8;
+        p->OffScr = tnsCreate2DOffscreen(GLFormat, p->W, p->H, MAIN.PanelMultisample, 0);
     }
     tnsDrawToOffscreen(p->OffScr, 1, 0);
 }
@@ -2169,7 +2170,6 @@ laPanel *laCreatePanelT(laBlock *b, laUiTemplate* uit){
 
     strSafeSet(&p->Title, uit->Title->Ptr);
     p->PanelTemplate = uit;
-    p->DefaultGLFormat=uit->DefaultGLFormat?uit->DefaultGLFormat:GL_RGBA8;
 
     p->Show = 1;
     p->PP.EndInstance = p;
@@ -2765,10 +2765,10 @@ void laAddPanelMessage(laPanelMessageList *pml, char *Message){
     lstAppendItem(&pml->Msg, pm);
 }
 
-void laRedrawAllWindows(){
+void laRedrawAllWindows(){ if((!MAIN.CurrentWindow) || (!MAIN.CurrentWindow->win)) return;
     for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext) la_UpdateUiPlacement(w);
 }
-void laRedrawCurrentWindow(){
+void laRedrawCurrentWindow(){ if((!MAIN.CurrentWindow) || (!MAIN.CurrentWindow->win)) return;
     if (MAIN.CurrentWindow) la_UpdateUiPlacement(MAIN.CurrentWindow);
 }
 void laRedrawCurrentPanel(){
@@ -5568,8 +5568,7 @@ int la_TestUiListMinumWidth(laUiList *uil){
             RowMode=0; rW=(int)((float)rW / ui->C->PreWidth + 2); if (W < rW) W = rW;
         }elif (ui->Type->GetMinWidth){
             tW = ui->Type->GetMinWidth(ui) + bt->LP + bt->RP;
-            tW = (int)((float)tW / ui->C->PreWidth + 2);
-            if(RowMode){ rW+=tW; }else{ if (W < tW) W = tW; }
+            if(RowMode){ rW+=tW; }else{ tW = (int)((float)tW / ui->C->PreWidth + 2); if (W < tW) W = tW; }
         }
         ui = ui->Item.pNext;
     }

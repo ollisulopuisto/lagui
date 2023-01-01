@@ -692,9 +692,12 @@ int IDN_CommentEval(laCommentNode* n){ return 1; }
 void laui_CommentNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laCommentNode*n=This->EndInstance;
     LA_BASE_NODE_HEADER(uil,c,This);
-    
-    laShowItemFull(uil,c,This,"content",LA_WIDGET_STRING_MULTI,0,0,0)->Flags|=LA_UI_FLAGS_NO_SCROLL_INACTIVE;
-}
+    laColumn* cl,*cr; laSplitColumn(uil,c,0.7); cl=laLeftColumn(c,0);cr=laRightColumn(c,1);
+    laUiItem* b=laOnConditionToggle(uil,cr,0,0,0,0,0);{
+        laShowItemFull(uil,cl,This,"content",LA_WIDGET_STRING_MULTI,0,0,0)->Flags|=LA_UI_FLAGS_NO_SCROLL_INACTIVE;
+    }laElse(uil,b);{
+        laShowItemFull(uil,cl,This,"content",LA_WIDGET_STRING_PLAIN,0,0,0)->Flags|=LA_TEXT_LINE_WRAP;
+    }laEndCondition(uil,b);}
 
 void IDN_RGB2OKHSLInit(laRGB2OKHSLNode* n, int NoCreate){
     if(!NoCreate){

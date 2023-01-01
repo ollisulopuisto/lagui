@@ -1128,7 +1128,6 @@ STRUCTURE(laPanel){
     //int         PanX, PanY;
 
     int Show;
-    int DefaultGLFormat;
     short Refresh;
     short ShowCorner;
     unsigned int FrameDistinguish;

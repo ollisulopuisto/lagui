@@ -365,6 +365,7 @@ void laset_WindowTitle(laWindow *w, char *content){
 void laset_WindowActiveLayout(laWindow *w, laLayout *l, int UNUSED_State){
     la_StopAllOperators();
     w->CurrentLayout = l;
+    if(!w->win){return;}
     laRenameWindow(w, l->ID->Ptr);
     laRedrawCurrentWindow();
 }
@@ -509,10 +510,10 @@ void* laget_CurrentRackPage(laRackPageCollection* c){
 }
 
 void laset_WindowColorSpace(laWindow* w, int space){
-    w->OutputColorSpace=space; laRedrawCurrentWindow();
+    w->OutputColorSpace=space; if(w->win) laRedrawCurrentWindow();
 }
 void laset_WindowShowStripes(laWindow* w, int stripes){
-    w->OutputShowStripes=stripes; laRedrawCurrentWindow();
+    w->OutputShowStripes=stripes; if(w->win) laRedrawCurrentWindow();
 }
 
 void *tnsget_TnsMain(void *unused,void *unused2){
@@ -656,12 +657,12 @@ void lapost_Panel(laPanel *p){
         if(p->Mode) laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, uit->Header);
     }
     if(p->IsMenuPanel){ laui_DefaultMenuBarActual(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0); }
-    if(p->Title) p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
-    XSync(MAIN.dpy,1);
+    //if(p->Title) p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
+    XSync(MAIN.dpy,0);
 }
 void lapost_UserPreferences(void* unused){
-    MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
-    tnsInvalidateFontCache();
+    //MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
+    //tnsInvalidateFontCache();
 }
 void laset_ColorPickerGamma(void* unused, real gamma){
     MAIN.ColorPickerGamma=gamma; laRedrawCurrentWindow();

@@ -1387,9 +1387,9 @@ void la_ImageDraw(laUiItem *ui, int h){
     int Full=ui->Flags&LA_UI_IMAGE_FULL_W;
     real r=(real)(ui->R-ui->L)/W; if(r<1){W*=r;H*=r;}
     real UseW=Full?(W):((real)LA_RH*ui->SymbolID/H*W);
-    real L=0,U=0,UseH=Full?H:(ui->B-ui->U);
+    real L=(ui->R-ui->L-UseW)/2,U=0,UseH=Full?H:(ui->B-ui->U);
     if(Full){ U=(ui->B-ui->U-H)/2; }
-    if(ui->Flags&LA_TEXT_ALIGN_LEFT){ L=(ui->R-ui->L-UseW)/2; }
+    if((ui->Flags&LA_TEXT_ALIGN_CENTER) || Full){ L=0; }
     elif(ui->Flags&LA_TEXT_ALIGN_RIGHT){ L=ui->R-ui->L-UseW; }
     tnsDraw2DTextureDirectly(im->Texture,ui->L+L,ui->U+U,UseW,UseH);
     tnsFlush();
