@@ -46,8 +46,11 @@ int laToUTF8(const uint32_t ch, char* out, char** next){
 int strToUnicode(uint32_t* target, unsigned char* const src){
     uint32_t UC,adv,i=0; unsigned char* source=src; while(target[i]=laToUnicode(source, &adv)) { source+=adv; i++; } target[i]=0; return i;
 }
+int strToUTF8Lim(unsigned char* target, uint32_t* const src, int count){
+    uint32_t* source=src; unsigned char* out=target; int i=0; while(laToUTF8(*source, out, &out)){ source++; i++; if(i>=count) break; } *out=0; return out-target;
+}
 int strToUTF8(unsigned char* target, uint32_t* const src){
-    uint32_t* source=src; unsigned char* out=target; while(laToUTF8(*source, out, &out)){ source++; } *out=0; return out-target;
+    strToUTF8Lim(target,src,INT_MAX);
 }
 int strlenU(uint32_t* str){ int i=0; while(str[i]!=0) i++; return i; }
 int strcpyU(uint32_t* target, uint32_t* const source ){ int i=0; while(source[i]!=0){ target[i]=source[i]; i++; } target[i]=0; }
@@ -1702,7 +1705,7 @@ void strBeginEdit(laStringEdit **se, char *FullStr){
 char* strGetEditString(laStringEdit *se, int SelectionOnly){
     if(!se) return 0; char* result=0; int next=0, max=0, len=0;
     arrEnsureLength(&result, 0, &max, sizeof(char)); int NextChar=0;
-    int Line=0, starti=0, endat=0;
+    int Line=0, starti=0, endat=INT_MAX;
     for(laStringLine* sl=se->Lines.pFirst;sl;sl=sl->Item.pNext,Line++){
         starti=0;
         if(SelectionOnly && Line<se->BeginLine){ continue; }
@@ -1710,9 +1713,9 @@ char* strGetEditString(laStringEdit *se, int SelectionOnly){
         int tlen=strlenU(&sl->Buf[starti]); int Extra=sl->Item.pNext?2:1;
         arrEnsureLength(&result, (len+tlen)*4+Extra, &max, sizeof(char));
         if(SelectionOnly && Line==se->EndLine){ endat=NextChar+se->EndBefore-starti; }
-        NextChar+=strToUTF8(&result[NextChar], &sl->Buf[starti]); len+=tlen;
+        NextChar+=strToUTF8Lim(&result[NextChar], &sl->Buf[starti], endat); len+=tlen;
         if(Extra==2){ result[NextChar]='\n'; NextChar+=1; }
-        if(SelectionOnly && Line==se->EndLine){ result[endat]=0; break; }
+        if(SelectionOnly && Line==se->EndLine){ break; }
     }
     return result;
 }

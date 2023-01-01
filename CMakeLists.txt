@@ -30,9 +30,18 @@ include_directories(
     lagui
 )
 
+set(LAGUI_FONTS
+    "fonts/NotoEmoji-Regular.ttf"
+    "fonts/NotoSansCJK-Regular.ttc"
+    "fonts/NotoSansMono-Regular.ttf"
+    "fonts/NotoSansSymbols-Regular.ttf"
+    "fonts/NotoSansSymbols2-Regular.ttf"
+)
+
 add_library(lagui ${HEADER_FILES} ${SOURCE_FILES})
 
 install(FILES ${HEADER_FILES} DESTINATION include/lagui)
 install(TARGETS lagui EXPORT lagui-targets DESTINATION lib/lagui)
 install(EXPORT lagui-targets DESTINATION lib/lagui)
 install(FILES lagui-config.cmake DESTINATION lib/lagui)
+install(FILES ${LAGUI_FONTS} DESTINATION $ENV{HOME}/.local/share/fonts/lagui)

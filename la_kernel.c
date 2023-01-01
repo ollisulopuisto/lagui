@@ -177,7 +177,6 @@ Window la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBl
     XClassHint ch; ch.res_name = "LAGUI_WINDOW"; ch.res_class = "LAGUI_WINDOW";
     XSetClassHint(MAIN.dpy, win, &ch);
 
-
 #define _NET_WM_STATE_ADD 1
     if(w<0&&h<0){
         XEvent xev;

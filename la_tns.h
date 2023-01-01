@@ -1223,7 +1223,7 @@ void tnsRecalculateVertNormal(tnsVert *v);
 void tnsRecalculateFaceAverageNormal(tnsFace *f);
 
 int tnsLoadVectorGraphPackage(const char *name, unsigned int size);
-int tnsGetMonoFontAdvance();
+real tnsGetMonoFontAdvance();
 int tnsInvalidateFontCache();
 int tnsLoadSystemFontMono(char* from, char* mono);
 int tnsLoadSystemFont(char* from, char* name);
