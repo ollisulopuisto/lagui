@@ -1206,9 +1206,9 @@ void la_ReferrerDeleted(void* This, laItemUserLinker* iul){
 }
 void memAssignRef(void* This, void** ptr, void* instance){
     laItemUserLinker* iul;
-    if(!This||!ptr) return;
+    if((!This)||(!ptr)) return;
     if(instance){
-        laUseDataBlock(instance, 0, 0, ptr, la_ReferencedBlockDeleted, 0)->Additional=This;
+        laItemUserLinker*iul=laUseDataBlock(instance, 0, 0, ptr, la_ReferencedBlockDeleted, 0); if(iul){iul->Additional=This;}
         laUseDataBlock(This, 0, 0, instance, la_ReferrerDeleted, 0);
     }else{
         laStopUsingDataBlock((*ptr), 0, This);
