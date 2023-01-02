@@ -312,9 +312,8 @@ void laset_FileBrowserSelectFile(laFileBrowser *fb, laFileItem *fi, int State){
         fb->Active = fi;
     }
 }
-void* la_FileBrowserGetFullPath(laFileBrowser *fb,char* buf){
-    buf[0]=0;
-    int plen;
+void la_FileBrowserGetFullPath(laFileBrowser *fb,char* buf){
+    buf[0]=0; int plen;
     if (!fb->SelectFolder && fb->FileName[0] == L'\0') return;
     plen = strlen(fb->Path);
     if (fb->Path[plen - 1] != L'/') strcat(fb->Path, "/");
@@ -969,7 +968,7 @@ laUiTemplate* laget_FirstPanelTemplate(void* unused1, void* unused2){
 void laset_NewPanelSetTemplate(laNewPanelData *np, laUiTemplate *uit, int State){
     np->SelectedTemplate = uit;
 }
-int laget_NewPanelGetActiveTemplate(laNewPanelData* np, laUiTemplate* uit){
+laUiTemplate* laget_NewPanelGetActiveTemplate(laNewPanelData* np, laUiTemplate* uit){
     return np->SelectedTemplate;
 }
 void laui_PanelTemplateSelect(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
@@ -1176,6 +1175,7 @@ int OPINV_NewWindow(laOperator* a, laEvent* e){
     }else{
         laDesignLayout(nw, "Empty Layout");
     }
+    laStartWindow(nw);
     laRedrawAllWindows();
 
     return LA_FINISHED;
@@ -1302,11 +1302,12 @@ int la_ProcessBlockEvent(laOperator *a, laBlock *b, laEvent *e){
                     LT = RT;
                 }
             }elif (e->Type == LA_MOUSEMOVE){
-                if (abs(e->x - uid->LastX) > 30 || abs(e->y - uid->LastY) > 30){
+                if (abs(e->x - uid->LastX) > LA_RH || abs(e->y - uid->LastY) > LA_RH){
                     if (MAIN.CurrentWindow->CurrentLayout->ClickedPanel){
                         l = MAIN.CurrentWindow->CurrentLayout;
                         l->DropToBlock = b;
                         l->DropLocation = la_DetectBlockDropLocation(b, e->x, e->y);
+                        laRefreshWindow();
                     }
                 }
             }elif (e->Type == LA_L_MOUSE_UP){
@@ -1341,13 +1342,13 @@ int la_ProcessBlockEvent(laOperator *a, laBlock *b, laEvent *e){
                 return 0;
             }
         }else{
-            b->OnButton=1;Ret=0;
-            if(laIsInBlockBotton1(b, e->x, e->y)){ b->OnButton=2; if(e->Type==LA_L_MOUSE_DOWN){laUnfoldBlockTitle(b);Executed=1;Ret=1;} }
-            elif(laIsInBlockBotton2(b, e->x, e->y)){ b->OnButton=2; if(e->Type==LA_L_MOUSE_DOWN){laMaximizeBlock(b);Executed=1;Ret=1;} }
+            if(!b->OnButton){ b->OnButton=1; laRefreshWindow(); } Ret=0;
+            if(laIsInBlockBotton1(b, e->x, e->y)){ if(b->OnButton!=2){b->OnButton=2;laRefreshWindow();} if(e->Type==LA_L_MOUSE_DOWN){laUnfoldBlockTitle(b);Executed=1;Ret=1;} }
+            elif(laIsInBlockBotton2(b, e->x, e->y)){ if(b->OnButton!=2){b->OnButton=2;laRefreshWindow();}  if(e->Type==LA_L_MOUSE_DOWN){laMaximizeBlock(b);Executed=1;Ret=1;} }
         }
 
         if (Executed){
-            b->CurrentPanel->Refresh |= LA_TAG_RECALC;
+            laRecalcPanel(b->CurrentPanel);
             la_RecalcBlockRecursive(b, b->X, b->Y, b->W, b->H);
         }
 
@@ -1356,7 +1357,7 @@ int la_ProcessBlockEvent(laOperator *a, laBlock *b, laEvent *e){
         }
         return Ret;
     }else{
-        b->OnButton=0;
+        if(b->OnButton){b->OnButton=0;laRefreshWindow();} 
     }
     return 0;
 }
@@ -1365,15 +1366,15 @@ int la_ProcessBlockEdgeEvent(laOperator *WindowAct, laLayout *l, laBlock *b, laE
     laWindow *w = WindowAct->Instance;
     if (e->Type == LA_MOUSEMOVE && ob && l->MovingBlock && l->IsMoving){
         if (ob->Vertical) ob->SplitRatio = (real)(e->y - ob->Y) / (real)(ob->H);
-        else
-            ob->SplitRatio = (real)(e->x - ob->X) / (real)(ob->W);
+        else ob->SplitRatio = (real)(e->x - ob->X) / (real)(ob->W);
         la_RecalcBlockRecursive(ob, ob->X, ob->Y, ob->W, ob->H);
-        if (ob->B1->CurrentPanel) ob->B1->CurrentPanel->Refresh |= LA_TAG_RECALC;
-        if (ob->B2->CurrentPanel) ob->B2->CurrentPanel->Refresh |= LA_TAG_RECALC;
+        if (ob->B1->CurrentPanel) laRecalcPanel(ob->B1->CurrentPanel);
+        if (ob->B2->CurrentPanel) laRecalcPanel(ob->B2->CurrentPanel);
         return 1;
     }
     if (ob = la_OnBlockSeperator(b, e)){
         ob->B1->OnButton=ob->B2->OnButton=0;
+        if(l->MovingBlock!=ob){ laRefreshWindow(); }
         l->MovingBlock = ob; laSetWindowCursor(ob->Vertical?LA_UP_AND_DOWN:LA_LEFT_AND_RIGHT);
         if (e->Type == LA_L_MOUSE_DOWN){
             l->IsMoving = 1;
@@ -1385,7 +1386,7 @@ int la_ProcessBlockEdgeEvent(laOperator *WindowAct, laLayout *l, laBlock *b, laE
         }
         return 1;
     }
-    if(l->MovingBlock){ l->MovingBlock = 0; laSetWindowCursor(LA_ARROW); }
+    if(l->MovingBlock){ l->MovingBlock = 0; laRefreshWindow(); laSetWindowCursor(LA_ARROW); }
     return 0;
 }
 
@@ -1494,6 +1495,7 @@ int OPMOD_Window(laOperator *a, laEvent *e){
         if (Recieve){
             la_ClearDockingTarget(); l->DropToBlock = Recieve;
             l->DropLocation = la_DetectBlockDropLocation(Recieve, e->x, e->y);
+            laRefreshWindow();
         }else{
             MAIN.CurrentWindow->CurrentLayout->DropToBlock = 0;
         }
@@ -1518,8 +1520,7 @@ int OPMOD_Window(laOperator *a, laEvent *e){
             return LA_RUNNING;
         }
         if(e->y>LA_2RH && e->x>LA_2RH){ if(!uid->Dragging)laRequestDelayEvent(0.5); uid->Dragging=1; }
-        if(e->Type==LA_TIME_DELAY){
-            laHideMenuBar(); }
+        if(e->Type==LA_TIME_DELAY){ laHideMenuBar(); }
     }else{
         if(MAIN.PendingSplash){
             laSetOperatorLocalizer(MAIN.PendingSplash);
@@ -1532,6 +1533,7 @@ int OPMOD_Window(laOperator *a, laEvent *e){
         if (la_ProcessBlockEdgeEvent(a, w->CurrentLayout, RootBlock, e)) return LA_RUNNING;
 
         b = w->MaximizedBlock?w->MaximizedBlock:laDetectBlockRecursive(w->CurrentLayout->FirstBlock, e->x, e->y);
+        laClearBlockButtonRecursive(RootBlock,b);
         if (b && la_ProcessBlockEvent(a, b, e)) return LA_RUNNING;
         
         for (p = w->Panels.pFirst; p; p = p->Item.pNext){
@@ -1626,7 +1628,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     laListHandle Locals = {0};
     int RET=LA_RUNNING|(p->IsMenuPanel?0:LA_PASS_ON);
 
-    if(MAIN.DockingPanel){return LA_FINISHED; }
+    if(MAIN.DockingPanel){ return LA_FINISHED; }
 
     if (!p->Show || (!laIsInPanel(p, x, y) && !uid->TargetIndexVali)){
         if(p->CloseWhenMovedOut==2){
@@ -1635,7 +1637,8 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
             }
             return LA_RUNNING;
         }
-        p->ShowCorner=0; laSetWindowCursor(LA_ARROW); return LA_FINISHED_PASS;
+        if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); }
+        return LA_FINISHED_PASS;
     }
 
     int NoPrimaryUI=(p==MAIN.CurrentWindow->MaximizedUiPanel);
@@ -1684,14 +1687,15 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     }
     lstClearPointer(&Locals);
     
-    if (p->Mode && e->Type&LA_MOUSE_EVENT && !uid->TargetIndexVali && !p->IsMenuPanel){ p->ShowCorner=0;
-        if (e->x + e->y > p->W + p->H - LA_SCROLL_W*2){ if(!a->Item.pPrev){ p->ShowCorner=1; laSetWindowCursor(LA_CORNER); }
+    if (p->Mode && e->Type&LA_MOUSE_EVENT && !uid->TargetIndexVali && !p->IsMenuPanel){
+        if (e->x + e->y > p->W + p->H - LA_SCROLL_W*2){
+            if((!a->Item.pPrev) && (!p->ShowCorner)){ p->ShowCorner=1; laSetWindowCursor(LA_CORNER);  laRefreshWindow(); }
             if(e->Type==LA_L_MOUSE_DOWN){ uid->TargetIndexVali = 2; uid->LastX=e->x;uid->LastY=e->y; }
             return LA_RUNNING;
         }else{
+            if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); }
             if(e->Type==LA_L_MOUSE_DOWN){  uid->TargetIndexVali = 1; uid->LastX=e->x;uid->LastY=e->y; return LA_RUNNING; }
         }
-        if(!p->ShowCorner){ laSetWindowCursor(LA_ARROW); }
     }
 
     if (e->Type == LA_MOUSEMOVE){
@@ -1847,7 +1851,9 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
         return LA_FINISHED_PASS;
     }
 
-    if (!laIsInPanel(p, e->x, e->y) && !uid->TargetIndexVali){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); return LA_RUNNING; }
+    if (!laIsInPanel(p, e->x, e->y) && !uid->TargetIndexVali){ 
+        if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); } return LA_RUNNING; 
+    }
 
     if(p->PanelTemplate && laKeyMapExecuteEvent(a, &p->PanelTemplate->KeyMap, e)) return LA_RUNNING_PASS;
 
@@ -1881,8 +1887,9 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
     lstClearPointer(&Locals);
 
     int insize=0; if (e->x + e->y > p->W + p->H - LA_SCROLL_W*2){ insize=1;
-        if(!a->Item.pPrev) p->ShowCorner=1; }else{p->ShowCorner=0; laSetWindowCursor(LA_ARROW); }
-    if(!a->Item.pPrev) p->ShowCorner=1;    if (e->Type == LA_L_MOUSE_DOWN){
+        if((!a->Item.pPrev) && (!p->ShowCorner)){ p->ShowCorner=1; laSetWindowCursor(LA_CORNER); laRefreshWindow(); }
+             }else{ if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); } }
+    if (e->Type == LA_L_MOUSE_DOWN){
         uid->LastX = e->x;
         uid->LastY = e->y;
         if(insize){ uid->TargetIndexVali = 2; laSetWindowCursor(LA_CORNER); }

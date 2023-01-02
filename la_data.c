@@ -97,8 +97,8 @@ laListHandle* laGetUserList(void* HyperUserMem, laProp* Which, int* IsLocal){
 
 laItemUserLinker *laUseDataBlock(void *HyperUserMem, laProp *Which, unsigned int FrameDistinguish, void *User, laUserRemoveFunc Remover, int ForceRecalc){
     laItemUserLinker *iul; laItemUserLinkerLocal *iull; int local;
-    if (!HyperUserMem) return;
-    laListHandle* users = laGetUserList(HyperUserMem, Which, &local); if(!users) return;
+    if (!HyperUserMem) return 0;
+    laListHandle* users = laGetUserList(HyperUserMem, Which, &local); if(!users) return 0;
     for (iul = users->pFirst; iul; iul = iul->Pointer.pNext){
         if(local && (iull=iul) && iull->Instance!=HyperUserMem) continue;
         if (iul->Which == Which && iul->Pointer.p == User){
@@ -480,9 +480,8 @@ void laNotifyUsersPP(laPropPack *pp){
             laPanel *p = iul->Pointer.p;
             if (iul->Which == pp->LastPs->p && iul->FrameDistinguish == p->FrameDistinguish){
                 //pthread_spin_lock(&MAIN.csNotifier);
-                if (iul->Which->PropertyType & LA_PROP_SUB || iul->ForceRecalc) p->Refresh |= LA_TAG_RECALC;
-                else
-                    p->Refresh |= LA_TAG_REDRAW;
+                if (iul->Which->PropertyType & LA_PROP_SUB || iul->ForceRecalc) laRecalcPanel(p);
+                else laRedrawPanel(p);
                 //pthread_spin_unlock(&MAIN.csNotifier);
             }
         }
@@ -507,7 +506,7 @@ void laNotifySubPropUsers(laProp *prop, void *Instance){
             laPanel *p = iul->Pointer.p;
             if (iul->Which == prop && iul->FrameDistinguish == p->FrameDistinguish){
                 //pthread_spin_lock(&MAIN.csNotifier);
-                p->Refresh |= LA_TAG_RECALC;
+                laRecalcPanel(p);
                 //pthread_spin_unlock(&MAIN.csNotifier);
             }
         }
@@ -522,8 +521,8 @@ void laNotifyInstanceUsers(void *Instance){
         if (iul->Remove == la_PropPanelUserRemover){
             laPanel *p = iul->Pointer.p;
             if (iul->FrameDistinguish == p->FrameDistinguish){
-                p->Refresh |= LA_TAG_REDRAW;
-                if(iul->Which&&iul->Which->PropertyType==LA_PROP_SUB){ p->Refresh|=LA_TAG_RECALC; }
+                laRedrawPanel(p);
+                if(iul->Which&&iul->Which->PropertyType==LA_PROP_SUB){ laRecalcPanel(p); }
             }
         }
     }
@@ -703,7 +702,7 @@ void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF B
     }
 }
 laProp* laPropContainerManageable(laPropContainer* pc, int offset_of_dummy_list){
-    if(!pc || pc->OtherAlloc || !offset_of_dummy_list) return;
+    if(!pc || pc->OtherAlloc || !offset_of_dummy_list) return 0;
 
     if(!MAIN.SaverDummyContainer){
         MAIN.SaverDummyContainer = laAddPropertyContainer("la_saver_dummy","Saver Dummy","Saver dummy",0,0,sizeof(laSaverDummy),0,0,2);
@@ -1130,7 +1129,7 @@ laPropContainer* laGetInstanceType(laPropPack* pp, void* instance){
     if(instance && sp->GetType){ return sp->GetType(instance); }
     return pp->LastPs->p->SubProp;
 }
-laUiDefineFunc* laGetPropertyUiDefine(laPropPack* pp, void* instance){
+laUiDefineFunc laGetPropertyUiDefine(laPropPack* pp, void* instance){
     if(pp->LastPs->p->UiDefine) return pp->LastPs->p->UiDefine;
     laPropContainer* pc=laGetInstanceType(pp, instance);
     if(pc && pc->UiDefine) return pc->UiDefine;
@@ -1164,7 +1163,7 @@ int laSetInt(laPropPack *pp, int n){
         if (p->Base.DetachedPP.LastPs){
             p->Detached[0] = n;
             laNotifyUsersPP(pp);
-            return;
+            return 1;
         }
         if (p->Set) p->Set(pp->LastPs->UseInstance, n);
         elif (pp->LastPs->p->Offset>=0){
@@ -1229,7 +1228,7 @@ int laSetFloat(laPropPack *pp, real n){
         if (p->Base.DetachedPP.LastPs){
             p->Detached[0] = n;
             laNotifyUsersPP(pp);
-            return;
+            return 1;
         }
         if (p->Set) p->Set(pp->LastPs->UseInstance, n);
         elif (pp->LastPs->p->Offset>=0){
@@ -1306,7 +1305,7 @@ int laSetIntArrayAll(laPropPack *pp, int n){
             p->Detached[i] = n;
         }
         laNotifyUsersPP(pp);
-        return;
+        return 1;
     }
     if (!pp->LastPs->UseInstance) return 0;
     if (pp->LastPs->p->PropertyType & LA_PROP_INT){
@@ -1333,7 +1332,7 @@ int laReadIntArrayAllArray(laPropPack *pp, int *arr){
             for (i; i < len; i++){
                 ((laIntProp *)pp->LastPs->p)->Detached[i] = arr[i];
             }
-            return;
+            return 1;
         }
         if (!pp->LastPs->UseInstance) return 0;
         if (((laIntProp *)pp->LastPs->p)->SetAllArr) ((laIntProp *)pp->LastPs->p)->SetAllArr(pp->LastPs->UseInstance, arr);
@@ -1384,7 +1383,7 @@ int laGetIntArray(laPropPack *pp, int *result){
         if (!pp->LastPs->UseInstance) return 0;
         if (!((laIntProp *)pp->LastPs->p)->GetAll){
             int len = laGetArrayLength(pp);
-            if(len==1){ *result=laGetInt(pp); return; }
+            if(len==1){ *result=laGetInt(pp); return 1; }
             if(pp->LastPs->p->Offset>=0){
                 int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
                 memcpy(result, src, len * sizeof(int));
@@ -1520,12 +1519,12 @@ int laGetFloatArray(laPropPack *pp, real *result){
         if (p->Base.DetachedPP.LastPs){
             int len = laGetArrayLength(pp);
             memcpy(result, p->Detached, len * sizeof(real));
-            return;
+            return 1;
         }
         if (!pp->LastPs->UseInstance) return 0;
         if (!((laFloatProp *)pp->LastPs->p)->GetAll){
             int len = laGetArrayLength(pp);
-            if(len==1){ *result=laGetFloat(pp); return; }
+            if(len==1){ *result=laGetFloat(pp); return 1; }
             if(pp->LastPs->p->Offset>=0){
                 real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
                 memcpy(result, src, len * sizeof(real));
@@ -1765,7 +1764,7 @@ int laEnumHasIcon(laPropPack *pp){
     }
     return 0;
 }
-laEnumItem *laGetEnumEntryLen(laPropPack *pp){
+int laGetEnumEntryLen(laPropPack *pp){
     int i = 0;
     laEnumItem *ei;
     if (pp->LastPs->p->PropertyType & LA_PROP_ENUM){
@@ -1924,14 +1923,14 @@ void laSetActiveInstance(laProp *sub, void *FromInstance, void *Instance){
             laNotifySubPropUsers(sp, FromInstance);
             return;
         }
-        if (!FromInstance) return 0;
+        if (!FromInstance) return;
         if (sp->SetState){
             laNotifySubPropUsers(sp, FromInstance);
-            return sp->SetState(FromInstance, Instance, LA_UI_ACTIVE);
+            sp->SetState(FromInstance, Instance, LA_UI_ACTIVE);
         }
         if (sp->Set){
             laNotifySubPropUsers(sp, FromInstance);
-            return sp->Set(FromInstance, Instance);
+            sp->Set(FromInstance, Instance);
         }
         if (sub->OffsetIsPointer && sub->Offset>=0){
             void **a = (void **)((BYTE *)FromInstance + sub->Offset);
@@ -2361,7 +2360,7 @@ void *la_ReadPointer(laUDF *udf){
     u64bit result = 0;
     if(!udf->FileContent){ fread(&result, sizeof(u64bit), 1, udf->DiskFile); }
     else{ memcpy(&result, udf->FileContent + udf->Seek, sizeof(u64bit)); udf->Seek += sizeof(u64bit); }
-    return result;
+    return (void *)result;
 }
 real la_ReadFloat(laUDF *udf){
     real result;
@@ -3740,7 +3739,7 @@ void laGetSubResourceDirectories(char* rootpath_with_slash, laListHandle* out){
     fclose(f);
 }
 void laRefreshUDFResourcesIn(char* rootpath){
-    char Final[1024];
+    char Final[2048];
     int len=strlen(rootpath);
     if (rootpath[len - 1] != '/') strcat(rootpath, "/");
 
@@ -3774,7 +3773,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
 }
 void laRefreshUDFRegistries(){
     laClearUDFRegistries();
-    char LookupM[1024];
+    char LookupM[PATH_MAX];
     for(laResourceFolder* rf = MAIN.ResourceFolders.pFirst;rf;rf=rf->Item.pNext){
         if(!rf->Path) continue;
         realpath(rf->Path->Ptr, LookupM);
@@ -4169,7 +4168,7 @@ int laIterateDB(laDBInst* parent, laPropPack* pp, laDiff* diff, laDBProp* dp){
 
     switch (p->PropertyType){
     case LA_PROP_SUB:
-        if (p->UDFIsRefer){ if(!parent) return;
+        if (p->UDFIsRefer){ if(!parent) return 0;
             inst = laGetActiveInstanceStrict(p, pp->LastPs->UseInstance);
             if(diff){
                 if(inst!=dp->Data) la_GiveDiffCommand(diff, parent, p, dp->Data); dp->Data=inst; any++;

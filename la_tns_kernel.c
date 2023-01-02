@@ -2276,6 +2276,8 @@ void tnsUseImage(tnsImage* im){
         im->Texture=tnsCreate2DTexture(GL_RGBA8,W,H,0);
         tnsBindTexture(im->Texture); glTexSubImage2D(GL_TEXTURE_2D,0,0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,buf);
         tnsUnbindTexture();
+
+        free(buf);
     }
 cleanup_png_read:
     if(png_ptr && info_ptr) png_destroy_read_struct(&png_ptr,&info_ptr,0);

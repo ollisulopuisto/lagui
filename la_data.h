@@ -746,7 +746,7 @@ int laGetPrefixP(laPropPack *p, char buf[8][64]);
 int laGetPrefix(laProp *p, char buf[8][64]);
 
 laPropContainer* laGetInstanceType(laPropPack* pp, void* instance);
-laUiDefineFunc* laGetPropertyUiDefine(laPropPack* pp, void* instance);
+laUiDefineFunc laGetPropertyUiDefine(laPropPack* pp, void* instance);
 
 int laSetInt(laPropPack *pp, int n);
 int laGetInt(laPropPack *pp);
@@ -762,7 +762,7 @@ int laSetFloatArrayAll(laPropPack *pp, real n);
 int laSetFloatArrayAllArray(laPropPack *pp, real *arr);
 int laGetFloatArray(laPropPack *pp, real *result);
 laEnumItem *laGetEnum(laPropPack *pp);
-laEnumItem *laGetEnumEntryLen(laPropPack *pp);
+int laGetEnumEntryLen(laPropPack *pp);
 laEnumItem *laGetEnumArrayIndexed(laPropPack *pp, int index);
 int laGetEnumArray(laPropPack *pp, laEnumItem **result);
 laEnumItem *laGetEnumFromIdentifier(laEnumProp *p, char *Identifier);

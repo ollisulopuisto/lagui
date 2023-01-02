@@ -149,10 +149,6 @@ void laui_IdentifierOnly(laUiList *uil, laPropPack *This, laPropPack *OP_UNUSED,
     laShowItemFull(uil, c, This, "identifier", LA_WIDGET_STRING_PLAIN,0, 0, 0);
 }
 
-void laui_SubShow(laPropPack *pp){
-    if (laGetInt(pp) & LA_PROP_SUB) return 1;
-    return 0;
-}
 void laRebuildPathRecursive(laProp *p, char *buf){
     if (p->Container){
         laRebuildPathRecursive(p->Container, buf);

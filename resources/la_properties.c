@@ -261,7 +261,7 @@ int laget_PropertySubContainerIconID(laProp *p){
     return p->SubProp->IconID;
 }
 
-int laget_TrashItemInstance(void *a){
+void* laget_TrashItemInstance(void *a){
     return a;
 }
 
@@ -292,7 +292,6 @@ void *laget_NextHiddenPanel(laPanel* p, void* unused_iter){
 void laset_WindowHiddenPanel(laWindow *window, laPanel* p){
     laShowPanelWithExpandEffect(p);
     laPopPanel(p);
-    return 0;
 }
 void laget_PanelTitle(laPanel *p, char *result){
     strCopyFull(result, p->Title->Ptr);
@@ -368,6 +367,9 @@ void laset_WindowActiveLayout(laWindow *w, laLayout *l, int UNUSED_State){
     if(!w->win){return;}
     laRenameWindow(w, l->ID->Ptr);
     laRedrawCurrentWindow();
+}
+void* laget_WindowActiveLayout(laWindow *w, void* unused){
+    return w->CurrentLayout;
 }
 //void laget_PanelSnappingTrueFalse(laPanel* p, int* result) {
 //	result[0] = p->SL > 0 ? 1 : 0;
@@ -647,8 +649,9 @@ void lapost_Panel(laPanel *p){
 
     la_EnsurePanelExtras(p);
 
-    p->Refresh = LA_TAG_RECALC;
+    laRecalcPanel(p);
     p->FrameDistinguish = 100;
+    if(p->IsMenuPanel || p->Block) p->Show=1;
 
     laUiTemplate* uit=p->PanelTemplate;
     if(uit&&uit->PropFunc){ uit->PropFunc(p); }
@@ -659,6 +662,9 @@ void lapost_Panel(laPanel *p){
     if(p->IsMenuPanel){ laui_DefaultMenuBarActual(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0); }
     //if(p->Title) p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
     XSync(MAIN.dpy,0);
+}
+void lapost_Block(laBlock *b){
+    la_AssignBlockPP(b);
 }
 void lapost_UserPreferences(void* unused){
     //MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
@@ -764,7 +770,7 @@ void tnstouched_Object(tnsObject *o, int hint){
 int tnsget_MeshObjectVertSize(tnsMeshObject* o){ return o->totv*sizeof(tnsVert);/*can't use maxv*/ }
 int tnsget_MeshObjectEdgeSize(tnsMeshObject* o){ return o->tote*sizeof(tnsEdge);/*can't use maxv*/ }
 void* tnsget_MeshObjectFaceRaw(tnsMeshObject* o, int* r_size, int* r_is_copy){
-    if(o->Mode==TNS_MESH_EDIT_MODE) return;
+    if(o->Mode==TNS_MESH_EDIT_MODE) return 0;
     int* arr=0; int next=0,max=0; int i=0;
     arrEnsureLength(&arr, i, &max, sizeof(int));
     arr[i]=o->totf; i++;
@@ -1154,7 +1160,7 @@ void la_RegisterInternalProps(){
 
         p = laAddPropertyContainer("ui_window", "Window Node", "Property Container For A System Window", 0,0, sizeof(laWindow), lapost_Window, lapostim_Window,1);{
             laAddStringProperty(p, "title", "Title", "The Title/Name Of A Panel", 0,0,0,0,1, offsetof(laWindow, Title), 0,0,0,0,LA_AS_IDENTIFIER);
-            laAddSubGroup(p, "layouts", "Layouts", "Layout List Of The Whole Window", "ui_layout",0,0,0,offsetof(laWindow, CurrentLayout), laget_WindowFirstLayout, 0,laget_ListNext, 0,0,laset_WindowActiveLayout, offsetof(laWindow, Layouts), 0);
+            laAddSubGroup(p, "layouts", "Layouts", "Layout List Of The Whole Window", "ui_layout",0,0,0,offsetof(laWindow, CurrentLayout), laget_WindowFirstLayout, laget_WindowActiveLayout,laget_ListNext, 0,0,laset_WindowActiveLayout, offsetof(laWindow, Layouts), 0);
             _LA_PROP_PANEL = laAddSubGroup(p, "panels", "Panels", "Panel list of this window", "ui_panel",0,0,0,-1,laget_SavePanel,0,lagetnext_SavePanel,0,0,0,offsetof(laWindow, Panels), 0);
             la_UDFAppendSharedTypePointer("_LA_PROP_PANEL", _LA_PROP_PANEL);
             laAddSubGroup(p, "maximized_block", "Maximized Block", "Maximized block in this window", "ui_block",0,0,0,offsetof(laWindow, MaximizedBlock), 0,0,0,0,0,0,0,LA_UDF_REFER|LA_UDF_IGNORE);
@@ -1177,7 +1183,7 @@ void la_RegisterInternalProps(){
 
         // UI LAYOUT ========================================================================================
 
-        p = laAddPropertyContainer("ui_block", "Layout Node", "Property Container For Single Layout", 0,laui_LayoutListItem, sizeof(laBlock), 0,0,1);{
+        p = laAddPropertyContainer("ui_block", "Ui Block", "Property container for single ui block", 0,0, sizeof(laBlock), lapost_Block,0,1);{
             laAddIntProperty(p, "location", "Location", "Block Location", 0,"X,Y", "px", 0,0,1, 0,0,offsetof(laBlock, X), 0,0,2, 0,0,0,0,0,0,0,LA_READ_ONLY);
             laAddIntProperty(p, "size", "Size", "Block Size", 0,"W,H", "px", 0,0,1, 0,0,offsetof(laBlock, W), 0,0,2, 0,0,0,0,0,0,0,LA_READ_ONLY);
             laAddFloatProperty(p, "split_ratio", "Split Ratio", "Split Ratio On Two Subs", 0,0,0,1, 0,0.05, 0.5, 0,offsetof(laBlock, SplitRatio), 0,0,0,0,0,0,0,0,0,0,0);

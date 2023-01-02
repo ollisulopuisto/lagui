@@ -553,6 +553,8 @@ STRUCTURE(laWindow){
     int OutputColorSpace;
     int OutputShowStripes;
     int IsFullScreen;
+    int Redraw;
+    int RedrawTouched;
 
     laPropPack PP;
     laPropStep FakePS;
@@ -1827,6 +1829,8 @@ void la_EnsurePanelExtras(laPanel *p);
 
 void laRedrawAllWindows();
 void laRedrawCurrentWindow();
+void laRedrawPanel(laPanel* p);
+void laRecalcPanel(laPanel* p);
 void laRedrawCurrentPanel();
 void laRecalcCurrentPanel();
 void laRecalcPanelImmediate(laPanel *p);
@@ -1849,6 +1853,7 @@ int laIsInBlock(laBlock *b, int X, int Y);
 int laIsInBlockHeader(laBlock *b, int X, int Y);
 int laIsInBlockBotton1(laBlock *b, int X, int Y);
 int laIsInBlockBotton2(laBlock *b, int X, int Y);
+laBlock *laClearBlockButtonRecursive(laBlock *b, laBlock *except);
 laBlock *laDetectBlockRecursive(laBlock *b, int X, int Y);
 
 laUiList *laPrepareUi(laPanel *p);
@@ -1938,7 +1943,7 @@ laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** Ba
                                  real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha,
                                  real TopMargin,  real LeftMargin,  real RightMargin,  real BottomMargin,
                                  real TopPadding, real LeftPadding, real RightPadding, real BottomPadding);
-laBoxedTheme *laGetTheme(const char *ThemeName);
+laTheme *laGetTheme(const char *ThemeName);
 laBoxedTheme *laGetBoxedTheme(const char *ThemeName, const char *BoxName);
 real* laThemeColor(laBoxedTheme* bt, int which);
 real* laAccentColor(int which);

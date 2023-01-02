@@ -681,7 +681,7 @@ int OPMOD_Canvas(laOperator *a, laEvent *e){
     int px = e->x, py = e->y;
 
     if (!laIsInUiItem(ui, e->x, e->y) && !ex->Dragging){
-        ex->OnX = INT_MAX; ex->OnY = INT_MAX; ui->State=LA_UI_NORMAL;
+        ex->OnX = INT_MAX; ex->OnY = INT_MAX; if(ui->State!=LA_UI_NORMAL){ ui->State=LA_UI_NORMAL; laRedrawCurrentPanel(); }
         return LA_FINISHED_PASS;
     }
 
@@ -711,7 +711,7 @@ int OPMOD_Canvas(laOperator *a, laEvent *e){
             }
         }
         int state=VeryClose?(btn?LA_UI_EDITING:LA_UI_ACTIVE):LA_UI_NORMAL;
-        if(state!=ui->State){ ui->State=state;laRedrawCurrentPanel(); }
+        if(state!=ui->State){ ui->State=state; laRedrawCurrentPanel(); }
     }
     //laLocalToPanel(a, &px, &py);
 
@@ -938,7 +938,7 @@ void *tnsget_detached_FirstScene(void *UNUSED1, void *UNUSED2);
 
 void laset_CanvasSelectMode(laCanvasExtra* ex, int mode){
     ex->SelectMode=mode; laUiItem* ui=ex->ParentUi;
-    tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
+    tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return;
     if(root->Active){ if(root->Active->Type==TNS_OBJECT_MESH && ((tnsMeshObject*)root->Active)->Mode==TNS_MESH_EDIT_MODE){ tnsMMeshEnsureSelection(root->Active, mode); } }
 }
 

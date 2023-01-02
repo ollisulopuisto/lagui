@@ -335,7 +335,7 @@ void *lstGetTop(laListHandle *Handle){
     return Handle->pFirst;
 };
 int lstRemoveItem(laListHandle* Handle, laListItem* li) {
-	if (!li->pPrev && Handle->pFirst != li) return;
+	if (!li->pPrev && Handle->pFirst != li) return 0;
 
 	if (!li->pPrev) Handle->pFirst = li->pNext;
 	else
@@ -1094,7 +1094,7 @@ void *memAcquireHyper(int Size){
     return mem;
 }
 void memFree(void *Data){
-    if (!Data) return 0;
+    if (!Data) return;
     int level; void* head = memGetHead(Data, &level);
     laMemoryPoolPart *mp;
     if(level==2) { mp = ((laMemNodeHyper*)head)->InPool; laDataBlockNoLongerExists(Data,&((laMemNodeHyper*)head)->Users);
@@ -1322,7 +1322,7 @@ int strHeadOfStringMatch(char *Str, char *SubStr){
     return 1;
 }
 int strSkipSegmet(char **pivot, char *content){
-    if (!pivot || !(*pivot) || !(*(*pivot)) || !content) return;
+    if (!pivot || !(*pivot) || !(*(*pivot)) || !content) return 0;
 
     if (strHeadOfStringMatch(*pivot, content)){
         (*pivot) += strlen(content);
