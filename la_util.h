@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -48,6 +48,14 @@ struct _##a
 #define DBL_TRIANGLE_LIM 1e-11
 #define DBL_EDGE_LIM 1e-9
 
+#ifndef LAGUI_GIT_BRANCH
+#define LAGUI_GIT_BRANCH "Release 1"
+#endif
+
+// No need to show hash when not compiled from git repo.
+//#ifndef LAGUI_GIT_HASH
+//#define LAGUI_GIT_HASH "?"
+//#endif
 
 #define LA_HYPER_CREATED_TIME(hi)\
 hi->TimeCreated.Year,hi->TimeCreated.Month,hi->TimeCreated.Day,hi->TimeCreated.Hour,hi->TimeCreated.Minute,hi->TimeCreated.Second

@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -1137,7 +1137,11 @@ void memTake(void *Data){
 void memFreeRemainingLeftNodes(){
     laListHandle* l; void* m;
     for(int i=0;i<65536;i++){
-        l=&MAIN.DBInstMemLeft->Entries[i]; while(m=lstPopPointer(l)){ memFree(m); printf("left freed %x\n",m); }
+        l=&MAIN.DBInstMemLeft->Entries[i]; while(m=lstPopPointer(l)){ memFree(m);
+#ifdef DEBUG
+            printf("left freed %x\n",m);
+#endif
+        }
     }
 }
 
@@ -1786,9 +1790,9 @@ void strMoveCursor(laStringEdit *se, int Left, int Select){
     BeforeIndex = se->CursorBefore - (Left ? 1 : -1);
 
     if(BeforeIndex<0){
-        strSetCursor(se, se->CursorLine-1, INT_MAX);
+        if(se->CursorLine>0) strSetCursor(se, se->CursorLine-1, INT_MAX);
     }elif(BeforeIndex>maxbefore && se->CursorLine<se->TotalLines-1){
-        strSetCursor(se, se->CursorLine+1, 0);
+        if(se->CursorLine>0) strSetCursor(se, se->CursorLine+1, 0);
     }else{
         se->CursorBefore = BeforeIndex>=maxbefore?maxbefore:BeforeIndex;
     }
@@ -1841,7 +1845,7 @@ void strCancelSelect(laStringEdit *se){
 }
 void strLazySelect(laStringEdit *se){
     if (!se || se->_BeginLine>=0) return;
-    se->_BeginLine = se->CursorLine;
+    se->_BeginLine = TNS_MAX2(se->CursorLine,0);
     se->_BeginBefore = se->CursorBefore;
 }
 void strEndSelect(laStringEdit *se){

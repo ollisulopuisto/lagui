@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -3687,6 +3687,7 @@ void laCloseUDF(laUDF *udf){
 
 int laLoadHyperResources(char* uid_search){
     int count=0;
+    logPrintNew("Loading extra resources \"%s\"\n",uid_search);
     for(laUDFOwnHyperItem* ohi=MAIN.UDFResources.pFirst;ohi;ohi=ohi->Item.pNext){
         if(strstr(ohi->NUID.String,uid_search)){ laRequestAdditionalRegistry(ohi->Registry); count++; };
     }

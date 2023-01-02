@@ -11,13 +11,10 @@ find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
 
 file(GLOB_RECURSE SOURCE_FILES 
-	./**.c
-	./**.cpp)
-	
-# Add header files
+	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp)
+
 file(GLOB_RECURSE HEADER_FILES 
-	./**.h
-	./**.hpp)
+	./*.h ./*.hpp ./resources/*.h ./resources/*.hpp)
 
 add_definitions(-w)
 
@@ -39,6 +36,21 @@ set(LAGUI_FONTS
 )
 
 add_library(lagui ${HEADER_FILES} ${SOURCE_FILES})
+
+execute_process(
+    COMMAND git rev-parse --abbrev-ref HEAD
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE LAGUI_GIT_BRANCH
+	OUTPUT_STRIP_TRAILING_WHITESPACE)
+	
+execute_process(
+    COMMAND git rev-parse HEAD
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE LAGUI_GIT_HASH
+	OUTPUT_STRIP_TRAILING_WHITESPACE)
+
+target_compile_definitions(lagui PRIVATE "-DLAGUI_GIT_BRANCH=\"${LAGUI_GIT_BRANCH}\"")
+target_compile_definitions(lagui PRIVATE "-DLAGUI_GIT_HASH=\"${LAGUI_GIT_HASH}\"")
 
 install(FILES ${HEADER_FILES} DESTINATION include/lagui)
 install(TARGETS lagui EXPORT lagui-targets DESTINATION lib/lagui)

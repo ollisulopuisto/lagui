@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -1389,7 +1389,7 @@ void la_ImageDraw(laUiItem *ui, int h){
     real UseW=Full?(W):((real)LA_RH*ui->SymbolID/H*W);
     real L=(ui->R-ui->L-UseW)/2,U=0,UseH=Full?H:(ui->B-ui->U);
     if(Full){ U=(ui->B-ui->U-H)/2; }
-    if((ui->Flags&LA_TEXT_ALIGN_CENTER) || Full){ L=0; }
+    if(ui->Flags&LA_TEXT_ALIGN_CENTER){ L=0; }
     elif(ui->Flags&LA_TEXT_ALIGN_RIGHT){ L=ui->R-ui->L-UseW; }
     tnsDraw2DTextureDirectly(im->Texture,ui->L+L,ui->U+U,UseW,UseH);
     tnsFlush();
@@ -2298,6 +2298,8 @@ int OPMOD_Button(laOperator *a, laEvent *e){
 
     char *str;
 
+    int call_ret=0;
+
     if (e->Type == LA_L_MOUSE_UP && ui->State!=LA_UI_NORMAL){
         ui->State = LA_UI_NORMAL;
         if (ui->AT){
@@ -2312,7 +2314,7 @@ int OPMOD_Button(laOperator *a, laEvent *e){
             ly = e->y;
             laLocalToWindow(a, a->ToPanel, &e->x, &e->y);
             e->Localized = 0;
-            laInvokeP(0, ui->AT, e, 0, ui->ExtraInstructions ? ui->ExtraInstructions->Ptr : 0, 0);
+            call_ret=laInvokeP(0, ui->AT, e, 0, ui->ExtraInstructions ? ui->ExtraInstructions->Ptr : 0, 0);
             e->x = lx;
             e->y = ly;
             e->Localized = 1;
@@ -2333,7 +2335,7 @@ int OPMOD_Button(laOperator *a, laEvent *e){
                 ly = e->y;
                 laLocalToWindow(a, a->ToPanel, &e->x, &e->y);
                 e->Localized = 0;
-                laInvokePCreateThis(0, ap->OperatorType, e, ui->PP.RawThis, ui->PP.Go->UseInstance, ui->ExtraInstructions ? ui->ExtraInstructions->Ptr : 0, ap->Base.ExtraInstructions);
+                call_ret=laInvokePCreateThis(0, ap->OperatorType, e, ui->PP.RawThis, ui->PP.Go->UseInstance, ui->ExtraInstructions ? ui->ExtraInstructions->Ptr : 0, ap->Base.ExtraInstructions);
                 if(a->StopNow) return LA_FINISHED;
                 laRetriggerOperators();
                 e->x = lx;
@@ -2353,6 +2355,8 @@ int OPMOD_Button(laOperator *a, laEvent *e){
                 laConfirmInt(a, 0, LA_CONFIRM_OK);
             }
         }
+
+        if(call_ret==LA_OPERATOR_CALLS_SHUTOFF) return LA_OPERATOR_CALLS_SHUTOFF;
 
         laRedrawCurrentPanel();
         if(ui->Flags&LA_UI_FLAGS_EXIT_WHEN_TRIGGERED) return LA_FINISHED_PASS;
@@ -2662,7 +2666,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
         ui->PP.EndInstance = Active;
     }
 
-    if (e->Type == LA_L_MOUSE_DOWN && (!laIsPropertyReadOnly(&ui->PP))){
+    if (e->Type == LA_L_MOUSE_DOWN && (!laIsPropertyReadOnly(&ui->PP)) && ui->Type!=_LA_UI_COLLECTION_SINGLE){
         laUiList *uil;
         for (uil = ui->Subs.pFirst; uil; uil = uil->Item.pNext){
             if (a->ConfirmData) return LA_RUNNING;

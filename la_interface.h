@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -1769,6 +1769,7 @@ void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFu
 
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
+void laDestroyLayout(laWindow *w, laLayout* l);
 void laFoldBlockTitle(laBlock* b);
 void laUnfoldBlockTitle(laBlock* b);
 void laMaximizeBlock(laBlock* b);

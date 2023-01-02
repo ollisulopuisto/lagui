@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -997,6 +997,15 @@ int OPINV_NewLayout(laOperator *a, laEvent *e){
     laRedrawCurrentWindow();
     return LA_FINISHED;
 }
+int OPCHK_RemoveLayout(laPropPack *This, laStringSplitor *Instructions){
+    laWindow* w=MAIN.CurrentWindow; if(w->Layouts.pFirst==w->Layouts.pLast) return 0;
+    return 1;
+}
+int OPINV_RemoveLayout(laOperator *a, laEvent *e){
+    laWindow* w=MAIN.CurrentWindow; if(w->Layouts.pFirst==w->Layouts.pLast) return LA_FINISHED;
+    laDestroyLayout(w,w->CurrentLayout); laRedrawCurrentWindow();
+    return LA_FINISHED;
+}
 int OPINV_NewPanel(laOperator *a, laEvent *e){
     laNewPanelData* np= CreateNew(laNewPanelData);
     a->CustomData = np;
@@ -1411,12 +1420,14 @@ real la_ScrollerHorizontalPan(int MousePanX, laPanel *p, laUiList *suil, laUiIte
 
 void laui_LayoutCycle(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
     laColumn *c;
-    laProp *p, *gp;
 
     c = laFirstColumn(uil);
     
     laShowItemFull(uil, c, 0, "la.windows.layouts", 0, 0, laui_IdentifierOnly, 0);
-    laShowItem(uil, c, 0, "LA_new_layout");
+    laUiItem* b=laBeginRow(uil,c,0,0);
+    laShowItem(uil, c, 0, "LA_new_layout")->Expand=1;
+    laShowItem(uil, c, 0, "LA_remove_layout")->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_NO_CONFIRM;
+    laEndRow(uil,b);
 }
 int OPINV_SwitchLayout(laOperator *a, laEvent *e){
     laWindow *w = MAIN.CurrentWindow; if (!w) return LA_FINISHED;
@@ -2049,6 +2060,8 @@ void la_RegisterBuiltinOperators(){
                           0, 0, 0, OPINV_Fullscreen, 0, L'🡵', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_new_layout", "New Layout", "Create a new layout in the window",
                           0, 0, 0, OPINV_NewLayout, 0, L'🞦', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
+    laCreateOperatorType("LA_remove_layout", "Remove Layout", "Remove current layout in the window",
+                          OPCHK_RemoveLayout, 0, 0, OPINV_RemoveLayout, 0, L'❌', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_panel_operator", "Panel Operator", "Handle Events On The Panel Level",
                           0, 0, OPEXT_Panel, OPINV_Panel, OPMOD_Panel, L'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_modal_panel_operator", "Modal Panel Operator", "Handle Events On Modal Panels Like Yes-No Boxes",

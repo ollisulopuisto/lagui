@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -109,6 +109,7 @@ void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *Opera
     if (OperatorProps && OperatorProps->LastPs){
         c = laFirstColumn(uil); gp = OperatorProps->LastPs->p;
         for (p = gp->SubProp->Props.pFirst; p; p = p->Item.pNext){
+            if(p->PropertyType!=LA_PROP_OPERATOR) continue;
             laShowItem(uil, c, OperatorProps, p->Identifier);
         }
     }
@@ -1389,7 +1390,11 @@ void laui_About(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laCol
             gc = laFirstColumn(gu);
             sprintf(buf, "LaGUI.%d.%d.%d", LA_VERSION_MAIN, LA_VERSION_SUB, LA_VERSION_MINOR);
             laShowLabel(gu, gc, buf, 0, 0)->Flags|=LA_TEXT_MONO;
-            sprintf(buf, "Program built on:[UTC+8] %s %s", __DATE__, __TIME__);
+            laShowLabel(gu, gc, LAGUI_GIT_BRANCH,0,0)->Flags|=LA_TEXT_MONO;
+#ifdef LAGUI_GIT_HASH
+            laShowLabel(gu, gc, LAGUI_GIT_HASH,0,0)->Flags|=LA_TEXT_MONO;
+#endif
+            sprintf(buf, "Built on:[UTC+8] %s %s", __DATE__, __TIME__);
             laShowLabel(gu, gc, buf, 0, 0)->Flags|=LA_TEXT_MONO;
             sprintf(buf, "UDF Identifier: %s",LA_UDF_IDENTIFIER);
             laShowLabel(gu, gc, buf, 0, 0)->Flags|=LA_TEXT_MONO;
@@ -1553,7 +1558,7 @@ void la_RegisterBuiltinTemplates(){
     laRegisterUiTemplate("LAUI_input_mapper","Input Mapper",laui_InputMapper,0,0,"Controlling",0,0,0);
     laRegisterUiTemplate("LAUI_drivers","Drivers",laui_Drivers,lauidetached_Drivers,0,0,0,0,0);
     laRegisterUiTemplate("LAUI_controllers", "Controllers", laui_GameController, lauidetached_GameController, 0,0,0,0,0);
-    laRegisterUiTemplate("LAUI_user_preferences", "User Preferences", laui_UserPreference, 0, 0, "System",0,0,0);
+    laRegisterUiTemplate("LAUI_user_preferences", "User Preferences", laui_UserPreference, 0, 0, "System",0,25,25);
     laRegisterUiTemplate("LAUI_about", "About", laui_About, 0, 0, 0, 0,15,25);
     laRegisterUiTemplate("LAUI_texture_inspector", "Texture Inspector", laui_TextureInspector, lauidetached_TextureInspector, 0, 0, 0,0,0);
     laRegisterUiTemplate("LAUI_data_manager", "Data Manager", laui_IdleDataManager, lauidetached_IdleDataManager, 0, 0, 0,25,25);

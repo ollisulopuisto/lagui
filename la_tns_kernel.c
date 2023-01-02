@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -4028,7 +4028,7 @@ void tnsDrawObjectOrigins(tnsObject *from, tnsObject *active, int AllOrigins){
     }
 }
 void tnsDrawCursor(tnsObject* root){
-    if(root->Type!=TNS_OBJECT_ROOT) return;
+    if(!root || root->Type!=TNS_OBJECT_ROOT) return;
     tnsMatrix44d vp; tnsVector4d t; tnsVector4d t1={0,0,0,1};
     tnsMultiply44d(vp,tnsGetProjectionMatrix(),tnsGetViewMatrix());
     tnsApplyTransform44d(t,vp,root->GLocation); real w=t[3]*0.05;

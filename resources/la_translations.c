@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -19,6 +19,13 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Set Min","调成最小",
+"Set Max","调成最大",
+"Restore Default","恢复默认值",
+"Paste","粘贴",
+"Copy","复制",
+"Copy Selection","复制选择内容",
+"Get File Path","获取文件路径",
 "Show Splash","显示闪屏",
 "🡻 Minimized","🡻 隐藏的面板",
 "Length","长度",

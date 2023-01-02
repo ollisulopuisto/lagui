@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -147,17 +147,19 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsPushMatrix();
     tnsPopMatrix(); //those are necessary when ui is the first in list;
 
-    glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
-    tnsEnableShaderv(T->immShader);
-    tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
-    glPointSize(6); glLineWidth(3);
-    tnsDrawObjectTree(root, 0, 0, e->SelectMode);
-    glPointSize(1); glLineWidth(3);
+    if(root){
+        glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
+        tnsEnableShaderv(T->immShader);
+        tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
+        glPointSize(6); glLineWidth(3);
+        tnsDrawObjectTree(root, 0, 0, e->SelectMode);
+        glPointSize(1); glLineWidth(3);
 
-    glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); glEnable(GL_POLYGON_OFFSET_LINE); glEnable(GL_POLYGON_OFFSET_POINT); glPolygonOffset(1,1);
-    tnsDrawObjectTree(root, root->Active, 1, 0);
-    glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glLineWidth(1);
+        glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); glEnable(GL_POLYGON_OFFSET_LINE); glEnable(GL_POLYGON_OFFSET_POINT); glPolygonOffset(1,1);
+        tnsDrawObjectTree(root, root->Active, 1, 0);
+        glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        glLineWidth(1);
+    }
 
     if (!e->LineDrawingMode && e->ShowFloorGrid){
         tnsUseNoTexture();
@@ -166,12 +168,14 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
         tnsFlush();
     }
 
-    glDisable(GL_DEPTH_TEST);
-    tnsDrawCursor(root);
-    glPointSize(8);
-    tnsDrawObjectOrigins(root,root->Active,0); tnsFlush();
-    glPointSize(1);
-    glEnable(GL_DEPTH_TEST);
+    if(root){
+        glDisable(GL_DEPTH_TEST);
+        tnsDrawCursor(root);
+        glPointSize(8);
+        tnsDrawObjectOrigins(root,root->Active,0); tnsFlush();
+        glPointSize(1);
+        glEnable(GL_DEPTH_TEST);
+    }
 
     //laInvoke(0,"M_select",e,&ui->ExtraPP,0,0);
 

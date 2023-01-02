@@ -1,6 +1,6 @@
 /*
 * LaGUI: A graphical application framework.
-* Copyright (C) 2022 Wu Yiming
+* Copyright (C) 2022-2023 Wu Yiming
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -252,7 +252,9 @@ void la_DestroyWindow(laWindow *wnd){
 }
 
 void laRenameWindow(laWindow* wnd, char* name){
+    if(!wnd) return;
     strSafeSet(&wnd->Title, name);
+    if(!wnd->win) return;
     XStoreName(MAIN.dpy, wnd->win, name);
 }
 
@@ -1888,6 +1890,13 @@ void la_AssignBlockPP(laBlock* b){
     b->PP.LastPs->UseInstance = b;
     b->PP.LastPs->Type = L'.';
 }
+void laDestroyLayout(laWindow *w, laLayout* l){
+    if((!l->Item.pPrev) && (!l->Item.pNext)) return;
+    laDestroyBlocksRecursive(l->FirstBlock);
+    strSafeDestroy(&l->ID);
+    if(w->CurrentLayout==l){ w->CurrentLayout=l->Item.pPrev?l->Item.pPrev:l->Item.pNext; }
+    lstRemoveItem(&w->Layouts,l); memFree(l);
+}
 laLayout *laDesignLayout(laWindow *w, char *Title){
     laLayout *l = memAcquireHyper(sizeof(laLayout));
 
@@ -2765,7 +2774,12 @@ void laAddPanelMessage(laPanelMessageList *pml, char *Message){
 }
 
 void laRedrawAllWindows(){ if((!MAIN.CurrentWindow) || (!MAIN.CurrentWindow->win)) return;
-    for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext) la_UpdateUiPlacement(w);
+    laWindow* cur=MAIN.CurrentWindow;
+    for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
+        MAIN.CurrentWindow=w;
+        la_UpdateUiPlacement(w);
+    }
+    MAIN.CurrentWindow=cur;
 }
 void laRedrawCurrentWindow(){ if((!MAIN.CurrentWindow) || (!MAIN.CurrentWindow->win)) return;
     if (MAIN.CurrentWindow) la_UpdateUiPlacement(MAIN.CurrentWindow);
@@ -6411,6 +6425,7 @@ int la_ProcessSysMessage(){
     int InputCount = 0, CharCount=0;
     KeySym InputKeysym = 0;
     Status InputStatus = 0;
+    laWindow* wnd ;
 
     int SendDelay=0,SendIdle=0;
     if(!MAIN.DelayTriggered && MAIN.TimeAccum-MAIN.DelayStart>MAIN.DelayTime) SendDelay=1;
@@ -6432,8 +6447,9 @@ int la_ProcessSysMessage(){
             la_CommandResizeWindow(e.xconfigure.window, e.xconfigure.x, e.xconfigure.y, e.xconfigure.width, e.xconfigure.height);
             break;
         case Expose:
-            //glXSwapBuffers(MAIN.dpy,e.xexpose.window);
-            //SwapBuffers(GetDC(hwnd));
+            wnd = lstFindItem(e.xexpose.window, la_IsThisSysWindow, &MAIN.Windows);
+            if(!wnd) break;
+            laRefreshWindow(wnd);
             break;
         case MotionNotify:
             la_SendMouseEvent(e.xmotion.window, LA_MOUSEMOVE, e.xmotion.x,e.xmotion.y);
@@ -6465,7 +6481,9 @@ int la_ProcessSysMessage(){
             if (InputCount){ MAIN.InputBuf[InputCount]=0; } strToUnicode(MAIN.InputBufU,MAIN.InputBuf); int UCount=strlenU(MAIN.InputBufU);
             for(int i=0;i<UCount;i++){ if(la_AllowInput(MAIN.InputBufU[i])) la_SendInputEvent(e.xkey.window, MAIN.InputBufU[i]); }
             if(InputKeysym=XkbKeycodeToKeysym(e.xkey.display, e.xkey.keycode, 0, 0)){
+#ifdef DEBUG
                 printf("pressed KEY: %d\n", (int)InputKeysym);
+#endif
                 la_SendKeyboardEvent(e.xkey.window, LA_KEY_DOWN, la_TranslateSpecialKey(InputKeysym));
             }
             break;
