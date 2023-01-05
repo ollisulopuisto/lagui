@@ -823,6 +823,7 @@ void la_SaveEvent(Window hwnd, laEvent *e, int use_last_pos){
     e->AngleX=rad(MAIN.PointerIsEraser?MAIN.EraserAngleX:MAIN.StylusAngleX);
     e->AngleY=rad(MAIN.PointerIsEraser?MAIN.EraserAngleY:MAIN.StylusAngleY);
     e->IsEraser=MAIN.PointerIsEraser;
+    e->GoodPressure=MAIN.IsPen;
 
     lstAppendItem(el, (laListItem *)e);
     laMappingRequestEval();

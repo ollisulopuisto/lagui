@@ -181,7 +181,7 @@ STRUCTURE(laEvent){
     int p1, p2;
     uint32_t Input;
 
-    int IsEraser;
+    int GoodPressure,IsEraser;
     real Pressure,AngleX,AngleY;
 
     void *Localized;
