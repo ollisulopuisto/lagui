@@ -80,7 +80,7 @@ void la_InitControllers(){
     for(int i=0;i<16;i++){
         int fd;
         int version; uint8_t axes, buttons;
-	    int btnmapok = 1;
+        int btnmapok = 1;
         sprintf(&path[numpos],"%d",i);
         if ((fd=open(path, O_RDONLY|O_NONBLOCK))<0) { continue; }
 

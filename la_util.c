@@ -1420,19 +1420,17 @@ void strReplaceCharacter(char *Str, char Find, char Replace){
         p++;
     }
 }
-void strToUpperCase(char *Str){
-    char *p = Str;
-    if (!p) return;
+void strToUpper(char *Str){
+    char *p = Str; if (!p) return;
     while (*p){
-        if (*p >= L'a' && *p <= L'z') *p += L'A' - L'a';
+        if (*p >= 'a' && *p <= 'z') *p += 'A' - 'a';
         p++;
     }
 }
-void strToLowerCase(char *Str){
-    char *p = Str;
-    if (!p) return;
+void strToLower(char *Str){
+    char *p = Str; if (!p) return;
     while (*p){
-        if (*p >= L'A' && *p <= L'A') *p -= L'A' - L'a';
+        if (*p >= 'A' && *p <= 'Z') *p -= 'A' - 'a';
         p++;
     }
 }
