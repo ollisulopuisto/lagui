@@ -583,7 +583,7 @@ int laGetReady(){
 
     la_RegenerateWireColors();
 
-    logPrint("Initialization Completed\n");
+    logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;
 }
 
