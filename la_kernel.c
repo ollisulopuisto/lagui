@@ -587,8 +587,8 @@ int laGetReady(){
     MAIN.InitDone=1;
 }
 
-void laShutoff(){
-    if(MAIN.SavePreferenceOnExit){ laSaveUserPreferences(); }
+void laShutoff(int SavePrefereces){
+    if(MAIN.SavePreferenceOnExit && SavePrefereces){ laSaveUserPreferences(); }
     transDumpMissMatchRecord("TranslationDump.txt");
 
     if(MAIN.Cleanup) MAIN.Cleanup();
@@ -786,7 +786,7 @@ int la_OnWindowDestroy(Window wnd){
         int empty=0; int mod=laRegisterModifications(1,1,&empty,0);
         if(mod || empty){ laInvoke(0, "LA_managed_save", 0,0,"on_exit=true;",0); return 0; }
 
-        laShutoff();
+        laShutoff(1);
         return 1;
     }
 
@@ -6582,7 +6582,7 @@ void la_DrawWindow(laWindow *w){
     la_WindowDefDraw(w, 0);
 }
 int laFinalize(){
-    if(!laValidateProperties()){ laShutoff(); return 0; }
+    if(!laValidateProperties()){ laShutoff(0); return 0; }
     
     laUiTemplate* uit;
     while(uit=lstPopItem(&MAIN.InitPanelTemplates)) lstAppendItem(&MAIN.PanelTemplates,uit);
@@ -6616,7 +6616,7 @@ void laMainLoop(){
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){
             NextW = w->Item.pNext;
-            if(!la_HandleEvents(w)){ laShutoff(); return; }
+            if(!la_HandleEvents(w)){ laShutoff(1); return; }
         }
 
         if(MAIN.PreDraw){ MAIN.PreDraw(); }

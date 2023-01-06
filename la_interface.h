@@ -1755,7 +1755,7 @@ void la_ScanWacomDevices(Display *display, int deviceid);
 
 void laSetFontFolderPath(char* absolute);
 int laGetReady();
-void laShutoff();
+void laShutoff(int SavePreferences);
 void laSaveUserPreferences();
 void laEnsureUserPreferences();
 void laAddExtraExtension(int FileType, ...);

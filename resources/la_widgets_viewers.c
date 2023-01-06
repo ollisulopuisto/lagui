@@ -774,8 +774,6 @@ int OPINV_3DOr2DViewAdjust(laOperator *a, laEvent *e){
     ex->LastX = e->x;
     ex->LastY = e->y;
 
-    printf("%d %d\n",e->x,e->y);
-
     return LA_RUNNING;
 }
 int OPEXT_3DOr2DViewAdjust(laOperator *a, int Mark){
@@ -897,7 +895,6 @@ int OPMOD_CanvasMove(laOperator *a, laEvent *e){
             ex->PanX -= (e->x - uex->LastX) * ex->ZoomX;
             ex->PanY += (e->y - uex->LastY) * ex->ZoomY;
         }
-    printf("%d %d\n",e->x,e->y);
         uex->LastX = e->x;
         uex->LastY = e->y;
         laRedrawCurrentPanel();
