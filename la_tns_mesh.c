@@ -499,7 +499,7 @@ void tnsMMeshRefreshIndex(tnsMeshObject* mo){
 void tnsClearMesh(tnsMeshObject* mo){
     arrFree(&mo->v, &mo->maxv); mo->totv=0;
     arrFree(&mo->e, &mo->maxe); mo->tote=0;
-    for(int i=0;i<mo->totf;i++){ if(mo->f[i].loop) free(mo->f[i].loop); }
+    if(mo->f) for(int i=0;i<mo->totf;i++){ if(mo->f[i].loop) free(mo->f[i].loop); }
     arrFree(&mo->f, &mo->maxf); mo->totf=0;
 }
 void tnsClearMMesh(tnsMeshObject* mo){

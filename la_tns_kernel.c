@@ -240,7 +240,7 @@ LA_SHADER_LIB_FXAA
     float d=dot(uViewDir,normalize(fViewDir));\n\
     float target=cos(uFOV/2.);\n\
     vec4 color=vec4(1.,1.,1.,1.); float mul=0.;\n\
-    if(d<(target+0.005)&&d>target) mul=1.0;\n\
+    //if(d<(target+0.005)&&d>target) mul=1.0;\n\
     vec2 uv=gl_FragCoord.xy/textureSize(TexColor,0);\n\
     vec4 buffer_color=fxaa(TexColor,uv,textureSize(TexColor,0));\n\
     //vec4 buffer_color=texture2D(TexColor,uv);\n\
