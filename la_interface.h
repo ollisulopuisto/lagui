@@ -18,19 +18,23 @@
 
 #pragma once
 
+#include <GL/glew.h>
+//#include <GL/glxew.h>
+#include <GL/gl.h>
+
+#ifdef __linux__
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/Xresource.h>
 #include <X11/Xlocale.h>
 #include <X11/XKBlib.h>
 #include <X11/Xatom.h>
-
-#include <GL/glew.h>
-//#include <GL/glxew.h>
-#include <GL/gl.h>
 #include <GL/glx.h>
 #include <GL/glext.h>
-#include <GL/glu.h>
+#endif
+#ifdef _WIN32
+#include <GL/wglew.h>
+#endif
 
 #include "la_5.h"
 #include "la_data.h"
@@ -96,6 +100,20 @@
 #define LA_KEY_ALT       (1<<22)
 #define LA_KEY_DELETE    (1<<23)
 #define LA_KEY_TAB       (1<<24)
+#ifdef _WIN32
+#define XK_F1  1
+#define XK_F2  2
+#define XK_F3  3
+#define XK_F4  4
+#define XK_F5  5
+#define XK_F6  6
+#define XK_F7  7
+#define XK_F8  8
+#define XK_F9  9
+#define XK_F10 10
+#define XK_F11 11
+#define XK_F12 12
+#endif
 #define LA_KEY_F1        XK_F1
 #define LA_KEY_F2        XK_F2
 #define LA_KEY_F3        XK_F3
@@ -153,7 +171,7 @@ NEED_STRUCTURE(laUiItem);
 NEED_STRUCTURE(laColumn);
 
 typedef void (*laUiDrawFunc)(void *, int);               //Instance,Theme
-typedef void (*laPanelDrawFunc)(void *, void *, void *); //Window,Instance,Theme
+typedef void (*laPanelDrawFunc)(void *, void *, void *); //SYSWINDOW,Instance,Theme
 //typedef void(*laUiDefineFunc)(laUiList*,laPropPack*,laPropPack*,laColumn*);//uil,collection inst+"This" inst,actuator inst,Extra column list.
 typedef void (*laOperatorArgumentParserFunc)(laStringSplitor *, uint32_t *, char *); //icon id,display string buf
 typedef int (*laUiGetHeightFunc)(laUiItem *);
@@ -272,9 +290,11 @@ STRUCTURE(laExtraPreferencePage){
 
 STRUCTURE(laProgressDisplay){
     char String[256];
-    Window* w;
+#ifdef __linux__
+    SYSWINDOW* w;
     GC gc;
     XGCValues gc_values;
+#endif
     laTimeRecorder TimeCalled;
     real p1,p2;
     int Called,Shown;
@@ -306,6 +326,7 @@ STRUCTURE(LA){
 
     char *InputBuf; int InputBufNext, InputBufMax;
     int32_t *InputBufU; int InputBufUNext, InputBufUMax;
+#ifdef __linux__
     Atom MsgDelWindow;
     Atom bufid;
     Atom fmtid;
@@ -316,17 +337,24 @@ STRUCTURE(LA){
 	Atom UTF8;
 	Atom selection;
     Atom wmstate,wmfullscr,wmfullscroff;
+#endif
     laSafeString* CopyPending;
 
     int GLMajor,GLMinor,BufferSamples;
-    Display* dpy;
+    SYSTEMDISPLAY* dpy;
+    SYSGLCONTEXT glc;
+#ifdef _WIN32
+    HINSTANCE hinstance;
+    HDC hdc;
+#endif
+#ifdef __linux__
     XVisualInfo* xvi;
     GLXFBConfig BestFBC;
-    GLXContext glc;
     Colormap cmap;
     XIM im;
     XIC ic;
     int xi_opcode;
+#endif
     int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY, StylusMaxPressure;
     int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY, EraserMaxPressure;
     int PointerIsEraser,IsPen;
@@ -543,8 +571,11 @@ NEED_STRUCTURE(laUiItem);
 STRUCTURE(laWindow){
     laListItem Item;
 
-    Window* win;
-    GLXContext glc;
+    SYSWINDOW* win;
+    SYSGLCONTEXT glc;
+#ifdef _WIN32
+    HDC hdc;
+#endif
 
     int X,Y,W,H;
     int CW,CH;
@@ -1580,7 +1611,9 @@ void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
 void logPrintNew(char* format, ...);
 
-int LA_WindowProc(Window win, int message, int wparam, int lparam);
+#ifdef _WIN32
+LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 void la_RegisterMainOperators();
 void la_RegisterUiOperatorsBasic();
@@ -1745,14 +1778,14 @@ STRUCTURE(laManagedSaveExtra){
 void la_MakeTranslations();
 
 laCanvasTemplate *la_GetCanvasTemplate(char *TargetContainerID, char* TemplateID);
-laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int hyper);
-laPropContainer* laCanvasHasExtraProps(laCanvasTemplate *ct, int size, int hyper);
+laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int Hyper);
+laPropContainer* laCanvasHasExtraProps(laCanvasTemplate *ct, int size, int Hyper);
 laUiType *la_RegisterUiType(const char *Identifer, int ForType, const char *UseOperator, laBoxedTheme **bt, laUiDrawFunc *Draw, laUiGetHeightFunc GetHeight, laUiInitFunc Init, laUiDestroyFunc Destroy);
 
 void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
 
-void la_ScanWacomDevices(Display *display, int deviceid);
+void la_ScanWacomDevices(SYSTEMDISPLAY *display, int deviceid);
 
 void laSetFontFolderPath(char* absolute);
 int laGetReady();
@@ -1831,6 +1864,7 @@ void la_PropPanelUserRemover(void* This, laItemUserLinker* iul);
 void la_EnsurePanelExtras(laPanel *p);
 
 void laRedrawAllWindows();
+void laRefreshWindow();
 void laRedrawCurrentWindow();
 void laRedrawPanel(laPanel* p);
 void laRecalcPanel(laPanel* p);

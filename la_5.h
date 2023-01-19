@@ -44,11 +44,14 @@
 //#include "LA_AV.h"
 //#include <direct.h>
 //#include <io.h>
+#include <stddef.h> //offsetof
+#include <stdio.h>
 
+#ifdef __linux__
 #include <unistd.h>
 #include <dirent.h>
 #include <locale.h>
-#include <stddef.h> //offsetof
-#include <stdio.h>
-#include <time.h>
 #include <sys/stat.h>
+#endif
+
+#include <time.h>

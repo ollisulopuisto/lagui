@@ -125,8 +125,13 @@ void tnsSwitchToCurrentWindowContext(void *wnd){
 //
     //int s = wglMakeCurrent(hdc, hglrc);
     laWindow* win = wnd;
+#ifdef __linux__
     glXMakeCurrent(MAIN.dpy,win->win, MAIN.glc);//on intel it should not be win->glc?
     //glXMakeContextCurrent(MAIN.dpy, win->win, win->win, win->glc);
+#endif
+#ifdef _WIN32
+    wglMakeCurrent(win->hdc, win->glc);
+#endif
 };
 void tnsViewportWithScissor(int x, int y, int w, int h){
     tnsShader *current_shader = 0;
@@ -1346,6 +1351,7 @@ void tnsDeleteBuiltinShaders(){
     tnsDeleteShaderProgram(T->ShadowShader); T->ShadowShader=0;
     tnsDeleteShaderProgram(T->RayShader); T->RayShader=0;
 }
+void tnsQuitFontManager();
 void tnsQuit(){
     tnsQuitFontManager();
 
@@ -2566,8 +2572,8 @@ void tnsPassColorBetweenOffscreens(tnsOffscreen *from, tnsOffscreen *to,
         GL_COLOR_BUFFER_BIT, FilterMode);
 }
 void tnsDrawToScreen(){
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    glDrawBuffer(GL_BACK);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    //glDrawBuffer(GL_BACK); printf("%d\n", glGetError());
     T->IsOffscreen = 0;
     T->BindedShader = 0;
 }
@@ -2956,6 +2962,7 @@ int tnsStringGetWidthU(uint32_t *contentU, int Count, int UseMono){
 }
 
 int tnsDrawLCD7_ProgressX11(real x, real y, real Percent){
+#ifdef __linux__
     real hgap=LA_RH/15; real vgap=LA_RH/5;
     real MA=FM->UsingFont->MonoAdvance;
     real w=MA-hgap*2, h=LA_RH-vgap*2; y+=vgap; x+=hgap-MA; real shear=h/12;
@@ -2977,6 +2984,8 @@ int tnsDrawLCD7_ProgressX11(real x, real y, real Percent){
         x-=MA;
     }
     return 1;
+#endif
+    return 0;
 }
 int tnsMakeLCD7(real x, real y, real w, real h, int ch){
     int uc=ch; real shear=h/12;
@@ -3262,7 +3271,7 @@ void tnsGlobalTransformValueChanged(tnsObject* o){
 void tnsSetCurrentRoot(tnsObject *o){
     if(o->Type!=TNS_OBJECT_ROOT) return;
     T->World.ActiveRoot=o;
-    // memAssignRef(s, &s->CurrentObject, o); we can't use this apparently because World is not hyper 2.
+    // memAssignRef(s, &s->CurrentObject, o); we can't use this apparently because World is not Hyper 2.
     // XXX: Needs fake mempool/user, or T->World prop redesign because T is runtime allocated.
 }
 void tnsInitObjectBase(tnsObject *o, tnsObject *under, char *Name, int Type,
@@ -3792,27 +3801,27 @@ tnsMaterial *tnsFindMaterial(char *name){
 extern LA MAIN;
 
 void tnssRGB2XYZ(tnsVector3d rgb,tnsVector3d xyz){
-	tnsMatrix44d mat={{0.4124564,0.3575761,0.1804375,0},
-				      {0.2126729,0.7151522,0.0721750,0},
-				      {0.0193339,0.1191920,0.9503041,0},{0,0,0,0}};
+	tnsMatrix44d mat={0.4124564,0.3575761,0.1804375,0,
+				      0.2126729,0.7151522,0.0721750,0,
+				      0.0193339,0.1191920,0.9503041,0,0,0,0,0};
     tnsApplyRotation33d(xyz,mat,rgb);
 }
 void tnsClay2XYZ(tnsVector3d rgb,tnsVector3d xyz){
-	tnsMatrix44d mat={{0.5767309,0.1855540,0.1881852,0},
-				      {0.2973769,0.6273491,0.0752741,0},
-				      {0.0270343,0.0706872,0.9911085,0},{0,0,0,0}};
+	tnsMatrix44d mat={0.5767309,0.1855540,0.1881852,0,
+				      0.2973769,0.6273491,0.0752741,0,
+				      0.0270343,0.0706872,0.9911085,0,0,0,0,0};
     tnsApplyRotation33d(xyz,mat,rgb);
 }
 void tnsXYZ2sRGB(tnsVector3d xyz,tnsVector3d rgb){
-	tnsMatrix44d mat={{3.2404542,-1.5371385,-0.4985314,0},
-				      {-0.9692660,1.8760108,0.0415560,0},
-				      {0.0556434,-0.2040259,1.0572252,0},{0,0,0,0}};
+	tnsMatrix44d mat={3.2404542,-1.5371385,-0.4985314,0,
+				      -0.9692660,1.8760108,0.0415560,0,
+				      0.0556434,-0.2040259,1.0572252,0,0,0,0,0};
     tnsApplyRotation33d(rgb,mat,xyz);
 }
 void tnsXYZ2Clay(tnsVector3d xyz,tnsVector3d rgb){
-	tnsMatrix44d mat={{2.0413690,-0.5649464,-0.3446944},
-                      {-0.9692660,1.8760108,0.0415560},
-                      {0.0134474,-0.1183897,1.0154096},{0,0,0,0}};
+	tnsMatrix44d mat={2.0413690,-0.5649464,-0.3446944,0,
+                      -0.9692660,1.8760108,0.0415560,0,
+                      0.0134474,-0.1183897,1.0154096,0,0,0,0,0};
     tnsApplyRotation33d(rgb,mat,xyz);
 }
 

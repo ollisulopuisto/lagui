@@ -14,27 +14,44 @@ find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
 find_package(PNG REQUIRED)
 
-set(LAGUI_SHARED_LIBS
-    ${X11_LIBRARIES}
-    ${X11_X11_LIB}
-    ${GLEW_LIBRARIES}
-    ${OPENGL_LIBRARY}
-    ${FREETYPE_LIBRARIES}
-    ${X11_Xfixes_LIB}
-    ${PNG_LIBRARY}
-    m X11 Xi Xcursor
-    lagui
-    CACHE INTERNAL "LaGUI shared libs"
-)
-
-set(LAGUI_INCLUDE_DIRS_ALL
-    ${CMAKE_SOURCE_DIR}
-    ${X11_INCLUDE_DIR}
-    ${GLEW_INCLUDE_PATH}
-    ${FREETYPE_INCLUDE_DIRS}
-    ${LAGUI_INCLUDE_DIRS}
-    CACHE INTERNAL "Include dirs of LaGUI and dependencies"
-)
+if (CMAKE_SYSTEM_NAME MATCHES "Linux")
+    set(LAGUI_SHARED_LIBS
+        ${X11_LIBRARIES}
+        ${X11_X11_LIB}
+        ${GLEW_LIBRARIES}
+        ${OPENGL_LIBRARY}
+        ${FREETYPE_LIBRARIES}
+        ${X11_Xfixes_LIB}
+        ${PNG_LIBRARY}
+        m X11 Xi Xcursor
+        lagui
+        CACHE INTERNAL "LaGUI shared libs"
+    )
+    set(LAGUI_INCLUDE_DIRS_ALL
+        ${CMAKE_SOURCE_DIR}
+        ${X11_INCLUDE_DIR}
+        ${GLEW_INCLUDE_PATH}
+        ${FREETYPE_INCLUDE_DIRS}
+        ${LAGUI_INCLUDE_DIRS}
+        CACHE INTERNAL "Include dirs of LaGUI and dependencies"
+    )
+elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
+    set(LAGUI_SHARED_LIBS
+        ${GLEW_LIBRARIES}
+        ${OPENGL_LIBRARY}
+        ${FREETYPE_LIBRARIES}
+        ${PNG_LIBRARY}
+        lagui
+        CACHE INTERNAL "LaGUI shared libs"
+    )
+    set(LAGUI_INCLUDE_DIRS_ALL
+        ${CMAKE_SOURCE_DIR}
+        ${GLEW_INCLUDE_PATH}
+        ${FREETYPE_INCLUDE_DIRS}
+        ${LAGUI_INCLUDE_DIRS}
+        CACHE INTERNAL "Include dirs of LaGUI and dependencies"
+    )
+endif()
 
 # Build Types
 set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE}

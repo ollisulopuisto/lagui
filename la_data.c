@@ -3213,7 +3213,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                         if (!Parent && !IsExceptionNode){
                             if (p->UDFIsSingle && pp->EndInstance){ Instance = pp->EndInstance; la_ResetInstance(Instance, pc, IsItem); replaced=1; }
                             else{
-                                // if overwrite, find the instance here for hyper2, if not hyper 2 then notice can't overwrite.
+                                // if overwrite, find the instance here for hyper2, if not Hyper 2 then notice can't overwrite.
                                 if (pc->Hyper == 2){
                                     if(Mode==LA_UDF_MODE_OVERWRITE && ItemType == LA_UDF_HYPER_ITEM){
                                         laUID uid; la_PeekHyperUID(udf, &uid.String);
@@ -3740,6 +3740,7 @@ void laGetSubResourceDirectories(char* rootpath_with_slash, laListHandle* out){
     fclose(f);
 }
 void laRefreshUDFResourcesIn(char* rootpath){
+#ifdef __linux__
     char Final[2048];
     int len=strlen(rootpath);
     if (rootpath[len - 1] != '/') strcat(rootpath, "/");
@@ -3771,8 +3772,10 @@ void laRefreshUDFResourcesIn(char* rootpath){
         laGetSubResourceDirectories(rootpath, &additionals);
         while(s=lstPopPointer(&additionals)){ laRefreshUDFResourcesIn(s->Ptr); strSafeDestroy(&s); }
     }
+#endif
 }
 void laRefreshUDFRegistries(){
+#ifdef __linux__
     laClearUDFRegistries();
     char LookupM[PATH_MAX];
     for(laResourceFolder* rf = MAIN.ResourceFolders.pFirst;rf;rf=rf->Item.pNext){
@@ -3780,6 +3783,7 @@ void laRefreshUDFRegistries(){
         realpath(rf->Path->Ptr, LookupM);
         laRefreshUDFResourcesIn(LookupM);
     }
+#endif
 }
 
 void laStopManageUDF(laManagedUDF* m){

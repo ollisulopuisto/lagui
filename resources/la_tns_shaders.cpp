@@ -472,7 +472,7 @@ vec3 okhsv_to_srgb(vec3 hsv){
 		srgb_transfer_function(rgb.g),
 		srgb_transfer_function(rgb.b)
 	);
-}
+})" R"(
 vec3 srgb_to_okhsv(vec3 rgb){
 	vec3 lab = linear_srgb_to_oklab(vec3(
 		srgb_transfer_function_inv(rgb.r),

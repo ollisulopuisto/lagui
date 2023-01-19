@@ -38,11 +38,11 @@ int OPINV_SetCursor(laOperator *a, laEvent *e){
     {
         if(!ex->ViewingCamera){ return LA_FINISHED_PASS; }
         real vv[4], gp[4]; tnsMatrix44d proj; tnsMatrix44d inv;
-        real focus=ex->ViewingCamera->FocusDistance, near=ex->ViewingCamera->ZMin, far=ex->ViewingCamera->ZMax;
+        real focus=ex->ViewingCamera->FocusDistance, _near=ex->ViewingCamera->ZMin, _far=ex->ViewingCamera->ZMax;
         tnsGetCameraViewProjection(proj,ui->R-ui->L,ui->B-ui->U,ex->ViewingCamera); tnsInverse44d(inv,proj);
         vv[0]=(real)(e->x-ui->L)/(real)(ui->R-ui->L)*2-1; vv[0]*=focus;
         vv[1]=(real)(ui->B-e->y)/(real)(ui->B-ui->U)*2-1; vv[1]*=focus;
-        vv[2]=tnsGetRatiod(1/near,1/far,1/focus)*focus;
+        vv[2]=tnsGetRatiod(1/_near,1/_far,1/focus)*focus;
         vv[3]=focus;
         tnsApplyTransform44dTrue(gp, inv, vv);
         tnsVectorMultiSelf3d(gp,1/gp[3]);

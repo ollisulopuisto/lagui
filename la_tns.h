@@ -65,9 +65,6 @@ typedef float tnsVector3f[3];
 
 typedef int tnsVector2i[2];
 
-//typedef double tnsMatrix33d[9];
-//typedef double tnsMatrix44d[16];
-//
 typedef struct _tnsMatrixStackItem tnsMatrixStackItem;
 struct _tnsMatrixStackItem
 {
@@ -1265,6 +1262,7 @@ void tnsCopyScreenTo2DTexture(tnsTexture *target, int x_lower_left, int y_lower_
 void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);
 void tnsUnbindTexture();
+void tnsUniformUseNormal(tnsShader* s, int Use);
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample);
 void tnsUniformColorMode(tnsShader *s, int mode);
 void tnsUniformHCYGamma(tnsShader* s, float Gamma);

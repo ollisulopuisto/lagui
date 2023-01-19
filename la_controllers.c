@@ -18,16 +18,16 @@
 
 #include "la_5.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <math.h>
 
+#ifdef __linux__
 #include <fcntl.h>
 #include <sys/ioctl.h>
 #include <linux/input.h>
 #include <linux/joystick.h>
 #include <errno.h>
 #include <X11/extensions/XInput2.h>
+#endif
 
 extern LA MAIN;
 
@@ -74,6 +74,7 @@ laController* la_FindControllerWithID(int id){
 }
 
 void la_InitControllers(){
+#ifdef __linux__
     char path[32]="/dev/input/js";
     char name[128]={0};
     int numpos=strlen(path);
@@ -91,9 +92,11 @@ void la_InitControllers(){
 
         laController* c=la_NewController(name, path, fd, axes, buttons);
     }
+#endif
 }
 
 void la_UpdateControllerStatus(){
+#ifdef __linux__
     laJoystickEvent event; int HasEvent=0;
     for(laController* c=MAIN.Controllers.pFirst;c;c=c->Item.pNext){ if(c->Error) continue;
         int bytes; while((bytes=read(c->fd, &event, sizeof(laJoystickEvent)))>0){
@@ -111,6 +114,7 @@ void la_UpdateControllerStatus(){
         if(bytes<=0){ struct stat buffer; if(stat(c->Path->Ptr,&buffer)<0){ c->Error=1; HasEvent=1; } }
     }
     if(HasEvent){ laNotifyUsers("la.controllers"); laMappingRequestEval(); }
+#endif
 }
 
 void la_RefreshControllers(){
@@ -119,7 +123,9 @@ void la_RefreshControllers(){
 }
 int OPINV_RefreshControllers(){
     la_RefreshControllers();
+#ifdef __linux__
     la_ScanWacomDevices(MAIN.dpy,XIAllDevices);
+#endif
     return LA_FINISHED;
 }
 

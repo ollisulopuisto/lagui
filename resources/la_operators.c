@@ -195,7 +195,8 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     real Ratio = 0;
 
     if (fb->Path[len - 1] != L'/') strcat(fb->Path, "/");
-    
+
+#ifdef __linux__
     struct dirent **NameList=0;
     int NumFiles=scandir(fb->Path,&NameList,0,alphasort);
 
@@ -234,33 +235,33 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
             //lstAppendItem(&fb->FileList, fi);
         }
     }
+    for (int i = 0; i < NumFiles; i++) { free(NameList[i]); } free(NameList);
+#endif
 
     lstCombineLists(&fb->FileList, &Files);
-    
-    for (int i=0;i<NumFiles;i++){ free(NameList[i]); } free(NameList);
 
     while (dl = lstPopItem(&fb->Disks)) memFree(dl);
 
-    //NumDisks = GetLogicalDriveStrings(256, DiskLabels) / 4;
+    NumDisks = GetLogicalDriveStrings(256, DiskLabels) / 4;
 
-    //while (*pd)
-    //{
-    //    char Name[3] = "*:";
-    //    Name[0] = *pd;
-    //    if (GetDiskFreeSpaceEx(Name, &FreeAvailable, &TotalSpace, &FreeSpace_UNUSED))
-    //    {
-    //        dl = memAcquireSimple(sizeof(laDiskItem));
-    //        dl->ID = *pd;
-    //        dl->Total_GB = (real)TotalSpace / 1073741824.0f;   //B->GB
-    //        dl->Free_GB = (real)FreeAvailable / 1073741824.0f; //B->GB
+#ifdef _WIN32
+    while (*pd){
+        char Name[3] = "*:";
+        Name[0] = *pd;
+        if (GetDiskFreeSpaceEx(Name, &FreeAvailable, &TotalSpace, &FreeSpace_UNUSED)){
+            dl = memAcquireSimple(sizeof(laDiskItem));
+            dl->ID = *pd;
+            dl->Total_GB = (real)TotalSpace / 1073741824.0f;   //B->GB
+            dl->Free_GB = (real)FreeAvailable / 1073741824.0f; //B->GB
 
-    //        if (Name[0] == fb->Path[0])
-    //            fb->RootDisk = dl;
+            if (Name[0] == fb->Path[0])
+                fb->RootDisk = dl;
 
-    //        lstAppendItem(&fb->Disks, dl);
-    //    }
-    //    pd += 4;
-    //}
+            lstAppendItem(&fb->Disks, dl);
+        }
+        pd += 4;
+    }
+#endif
 
     fb->Active = 0;
 }
@@ -455,10 +456,12 @@ int OPINV_FileBrowserConfirm(laOperator *a, laEvent *e){
         laFileBrowser* fb=a->This->LastPs->UseInstance;
         if(fb->WarnFileExists){
             char path[2048]; la_FileBrowserGetFullPath(fb, path);
+#ifdef __linux__
             if(access(path, F_OK)==0){
                 laEnableYesNoPanel(a,0,"File exists","Selected file already exists. Overwrite the file?",e->x-LA_RH,e->y-LA_RH,200,e);
                 fb->StatusWaitingWarning=1; return LA_RUNNING;
             }
+#endif
         }
         laConfirmInt(a, 0, LA_CONFIRM_OK); return LA_FINISHED_PASS;
     }
@@ -478,6 +481,7 @@ int OPMOD_FileBrowserConfirm(laOperator *a, laEvent *e){
     return LA_RUNNING;
 }
 
+void la_DestroyUDFContentNodeTreeRecursive(laUDFContentNode* ucn, int FreeRoot);
 int OPEXT_UDFOperation(laOperator *a, laEvent *e){
     laUDFPreviewExtra *upe = a->CustomData;
     laUDFContentNode *ucni, *NextUCNI;
@@ -513,7 +517,6 @@ int OPMOD_UDFRead(laOperator *a, laEvent *e){
 
     return LA_RUNNING;
 }
-void la_DestroyUDFContentNodeTreeRecursive(laUDFContentNode *ucn, int FreeRoot);
 int OPINV_UDFSaveInstance(laOperator *a, laEvent *e){
     laInvoke(a, "LA_file_dialog", e, 0, 0, 0);
     a->CustomData = memAcquireSimple(sizeof(laUDFPreviewExtra));
@@ -981,12 +984,14 @@ int OPINV_Fullscreen(laOperator *a, laEvent *e){
     int full=1;
     if(strArgumentMatch(a->ExtraInstructionsP,"restore","true")){ full=0; }
     if(strArgumentMatch(a->ExtraInstructionsP,"toggle","true")){ full=w->IsFullScreen?0:1; }
+#ifdef __linux__
     XClientMessageEvent msg = {
         .type = ClientMessage, .display = MAIN.dpy, .window = w->win,
         .message_type = XInternAtom(MAIN.dpy, "_NET_WM_STATE", True), .format = 32,
         .data = {.l = {full, XInternAtom(MAIN.dpy, "_NET_WM_STATE_FULLSCREEN", True), None, 0, 1 }}
     };
     XSendEvent(MAIN.dpy, XRootWindow(MAIN.dpy, XDefaultScreen(MAIN.dpy)), False, SubstructureRedirectMask | SubstructureNotifyMask, (XEvent*) &msg);
+#endif
     w->IsFullScreen=full;
     laRedrawCurrentWindow();
     return LA_FINISHED;
@@ -1480,7 +1485,9 @@ int la_GenericTopPanelProcessing(laOperator* a, laEvent* e){
     return 0;
 }
 int la_GeneratePasteEvent(laWindow* w){
+#ifdef __linux__
     XConvertSelection(MAIN.dpy, MAIN.bufid, MAIN.fmtid, MAIN.propid, w->win, CurrentTime);
+#endif
 }
 int OPINV_SystemPaste(laOperator *a, laEvent *e){ la_GeneratePasteEvent(MAIN.CurrentWindow); return LA_FINISHED; }
 int OPINV_Window(laOperator *a, laEvent *e){
@@ -2027,15 +2034,15 @@ void la_RegisterBuiltinOperators(){
 
     laCreateOperatorType("LA_translation_dump", "Dump Untranslated Text", "Dump Untranslated Text To File", 0, 0, 0, OPINV_TranslationDumpMisMatch, 0, L'📥', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_open_internet_link", "Goto", "Open Internet Link", 0, 0, 0, OPINV_OpenInternetLink, 0, L'🌐', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_system_paste", "Window Paste", "Generate a syetem paste event",  0, 0, 0, OPINV_SystemPaste, 0, L'📋', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
+    laCreateOperatorType("LA_system_paste", "SYSWINDOW Paste", "Generate a syetem paste event",  0, 0, 0, OPINV_SystemPaste, 0, L'📋', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_string_copy", "Copy", "Copy string to clip board", 0, 0, 0, OPINV_StringCopy, 0, L'🗍', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
 
-    laCreateOperatorType("LA_window_operator", "Window Operator", "Handle All Unhandled Events",  0, 0, 0, OPINV_Window, OPMOD_Window, L'🖦', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
+    laCreateOperatorType("LA_window_operator", "SYSWINDOW Operator", "Handle All Unhandled Events",  0, 0, 0, OPINV_Window, OPMOD_Window, L'🖦', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
 
-    at = laCreateOperatorType("LA_switch_layout", "Switch Layout", "Cycle All Layouts In Current Window", 0, 0, 0, OPINV_SwitchLayout, OPMOD_FinishOnData, L'↔', LA_ACTUATOR_SYSTEM);
+    at = laCreateOperatorType("LA_switch_layout", "Switch Layout", "Cycle All Layouts In Current SYSWINDOW", 0, 0, 0, OPINV_SwitchLayout, OPMOD_FinishOnData, L'↔', LA_ACTUATOR_SYSTEM);
     at->UiDefine=laui_LayoutCycle;
 
-    at = laCreateOperatorType("LA_new_window", "New Window", "Create a new window", 0, 0, 0, OPINV_NewWindow, 0, L'🗗', LA_ACTUATOR_SYSTEM);
+    at = laCreateOperatorType("LA_new_window", "New SYSWINDOW", "Create a new window", 0, 0, 0, OPINV_NewWindow, 0, L'🗗', LA_ACTUATOR_SYSTEM);
 
     laCreateOperatorType("LA_combine_child_blocks", "Combine Child Block", "If Child Blocks Are Two Panel Blocks, Then Combine Them.",
                           OPCHK_CombineChildBlocks, 0, 0, OPINV_CombineChildBlocks, 0, L'□' , LA_ACTUATOR_SYSTEM);
@@ -2147,7 +2154,7 @@ void la_RegisterBuiltinOperators(){
             laAddEnumItemAs(ep, "meta", "Meta Data", "Meta Data Package", LA_FILETYPE_META, L'🖹');
             laAddEnumItemAs(ep, "blend", "Blend", "Blend File", LA_FILETYPE_BLEND, L'🖹');
             laAddEnumItemAs(ep, "pdf", "PDF", "PDF File", LA_FILETYPE_PDF, L'🖹');
-            laAddEnumItemAs(ep, "exe", "Executable", "Window Executable", LA_FILETYPE_EXEC, L'🖦');
+            laAddEnumItemAs(ep, "exe", "Executable", "SYSWINDOW Executable", LA_FILETYPE_EXEC, L'🖦');
             laAddEnumItemAs(ep, "sys", "System", "System Files", LA_FILETYPE_SYS, L'🖹');
             laAddEnumItemAs(ep, "folder", "Folder", "Folder", LA_FILETYPE_FOLDER, L'📁');
             laAddEnumItemAs(ep, "lasdexchange", "LaSDExchange", "LA Scene Descriptive Exchange File", LA_FILETYPE_LASDEXCHANGE, 0);

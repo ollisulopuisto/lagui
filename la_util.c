@@ -62,7 +62,9 @@ struct tm *laGetFullTime(){
 }
 
 void laRecordTime(laTimeRecorder *tr){
+#ifdef __linux__
     clock_gettime(CLOCK_REALTIME, &tr->ts);
+#endif
 }
 real laTimeElapsedSecondsf(laTimeRecorder *End, laTimeRecorder *Begin){
     real sec=End->ts.tv_sec-Begin->ts.tv_sec; sec+=((End->ts.tv_nsec-Begin->ts.tv_nsec)/1e9);
@@ -74,8 +76,8 @@ void laSetAuthorInfo(char *Name, char *CopyrightString){
     strSafeSet(&MAIN.Author.CopyrightString, CopyrightString);
 }
 
-void memCreateNUID(char* buf,laMemNodeHyper* hyper){
-    sprintf(buf, "%08X-%hd%02hd%02hd%02hd%02hd%02hd", hyper, LA_HYPER_CREATED_TIME(hyper));
+void memCreateNUID(char* buf,laMemNodeHyper* Hyper){
+    sprintf(buf, "%08X-%hd%02hd%02hd%02hd%02hd%02hd", Hyper, LA_HYPER_CREATED_TIME(Hyper));
 }
 
 void memHyperInfo(laPropPack* pp, char* buf){
@@ -119,9 +121,9 @@ void memMakeHyperData(laMemNodeHyper* hi){
     memCreateNUID(hi->NUID.String,hi);
 }
 void memMarkClean(void* HyperUserMem){
-    int hyper=0;
-    laMemNodeHyper* h = memGetHead(HyperUserMem, &hyper);
-    if(hyper!=2) return;
+    int Hyper=0;
+    laMemNodeHyper* h = memGetHead(HyperUserMem, &Hyper);
+    if(Hyper!=2) return;
     h->Modified=0;
 }
 
@@ -2031,6 +2033,10 @@ void strMoveView(laStringEdit *se, int DownLines, int RightCharacters){
 }
 
 int laCopyFile(char *to, char *from){
+#ifdef _WIN32
+    if(CopyFile(from, to, 0)) return 1; return 0;
+#endif
+#ifdef __linux__
     int fd_to, fd_from; char buf[4096];
     ssize_t nread; int saved_errno;
 
@@ -2057,6 +2063,7 @@ out_error:
     close(fd_from); if (fd_to >= 0) close(fd_to);
     errno = saved_errno;
     return -1;
+#endif //linux
 }
 
 //======================================================[ translation ]

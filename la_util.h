@@ -29,11 +29,29 @@
 #include "ft2build.h"
 #include "freetype/freetype.h"
 #include "la_icon.h"
-#include "pthread.h"
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __linux__
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
 #include <wchar.h>
+#define SYSWINDOW Window
+#define SYSGLCONTEXT GLXContext
+#define SYSTEMDC DC
+#define SYSTEMRC RC
+#define SYSTEMDISPLAY Display
+#endif
+#ifdef _WIN32
+#include <Windows.h>
+#define SYSWINDOW HWND
+#define SYSGLCONTEXT HGLRC
+#define SYSTEMDC HDC
+#define SYSTEMRC HRC
+#define SYSTEMDISPLAY int
+#define PATH_MAX 4096
+#endif
+
 
 #define NEED_STRUCTURE(a) \
 typedef struct _##a a;
@@ -420,7 +438,7 @@ int laTimeElapsedMilliseconds(laTimeRecorder* End, laTimeRecorder* Begin);
 
 void laSetAuthorInfo(char * Name, char * CopyrightString);
 
-void memCreateNUID(char* buf,laMemNodeHyper* hyper);
+void memCreateNUID(char* buf,laMemNodeHyper* Hyper);
 
 NEED_STRUCTURE(laPropPack);
 
