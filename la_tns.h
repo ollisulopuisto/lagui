@@ -23,9 +23,26 @@
 #include <float.h>
 
 #ifdef __cplusplus
-extern "C" const char* TNS_SHADER_COLOR_COMMON;
-#else
+extern "C" {
+#endif
 extern const char* TNS_SHADER_COLOR_COMMON;
+extern const char* TNS_VERTEX_SIMPLE_MATCAP;
+extern const char* TNS_FRAGMENT_SIMPLE_MATCAP;
+extern const char* TNS_VERTEX_GRID;
+extern const char* TNS_FRAGMENT_TRANSPARNT_GRID;
+extern const char* LA_IMM_VERTEX_SHADER;
+extern const char* LA_IMM_FRAGMENT_SHADER;
+extern const char* LA_RAY_VERTEX_SHADER;
+extern const char* LA_SHADER_LIB_FXAA;
+extern const char* LA_RAY_FRAGMENT_SHADER;
+extern const char* LA_SCENE_VERTEX_SHADER;
+extern const char* LA_SCENE_FRAGMENT_SHADER;
+extern const char* LA_CASCADE_SHADOW_VERTEX_SHADER;
+extern const char* LA_CASCADE_SHADOW_FRAGMENT_SHADER;
+extern const char* LA_SELECTION_VERTEX_SHADER;
+extern const char* LA_SELECTION_FRAGMENT_SHADER;
+#ifdef __cplusplus
+}
 #endif
 
 #define TNS_PI 3.1415926535897932384626433832795
@@ -602,7 +619,7 @@ STRUCTURE(tnsMakeTransformNode){
 
 NEED_STRUCTURE(tnsBatch)
 
-#define TNS_ID_TO_COLOR(color, i)\
+#define TNS_ID_TO_COLOR(color, i) \
     {color[0]=(real)((i & 0x000000FF)>>0)/255.0; color[1]=(real)((i & 0x0000FF00)>>8)/255.0; color[2]=(real)((i & 0x00FF0000)>>16)/255.0;}
 
 #define TNS_MATERIAL_DRAW_MODE_SOLID 0
@@ -837,7 +854,7 @@ STRUCTURE(tnsEdgeHash){
 #define TNS_DOUBLE_CLOSE_ENOUGH(a, b) \
     (((a) + DBL_EDGE_LIM) >= (b) && ((a)-DBL_EDGE_LIM) <= (b))
 
-    //#define TNS_DOUBLE_CLOSE_ENOUGH(a,b)\
+    //#define TNS_DOUBLE_CLOSE_ENOUGH(a,b) \
 //(((a)+0.00000000001)>=(b) && ((a)-0.0000000001)<=(b))
 
 #define TNS_FLOAT_CLOSE_ENOUGH_WIDER(a, b) \
@@ -1016,17 +1033,17 @@ real tnsDirectionToRad(tnsVector2d Dir);
 void tnsConvert44df(tnsMatrix44d from, tnsMatrix44f to);
 int tnsTrangleLineBoundBoxTest(tnsRenderTriangle *rt, tnsRenderLine *rl);
 
-#define tnsVectorSet2(to, x,y)\
+#define tnsVectorSet2(to, x,y) \
     {(to)[0]=x;(to)[1]=y;}
-#define tnsVectorSet3(to, x,y,z)\
+#define tnsVectorSet3(to, x,y,z) \
     {(to)[0]=x;(to)[1]=y;(to)[2]=z;}
-#define tnsVectorSet4(to, x,y,z,w)\
+#define tnsVectorSet4(to, x,y,z,w) \
     {(to)[0]=x;(to)[1]=y;(to)[2]=z;(to)[3]=w;}
-#define tnsVectorSet2v(to, from)\
+#define tnsVectorSet2v(to, from) \
     tnsVectorSet2(to,(from)[0],(from)[1])
-#define tnsVectorSet3v(to, from)\
+#define tnsVectorSet3v(to, from) \
     tnsVectorSet3(to,(from)[0],(from)[1],(from)[2])
-#define tnsVectorSet4v(to, from)\
+#define tnsVectorSet4v(to, from) \
     tnsVectorSet4(to,(from)[0],(from)[1],(from)[2],(from)[3])
 
 real tnsDistIdv2(real x1, real y1, real x2, real y2);

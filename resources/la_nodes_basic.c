@@ -65,7 +65,7 @@ laNodeCategory* LA_NODE_CATEGORY_AUX;
 laNodeCategory* LA_NODE_CATEGORY_DRIVER;
 laNodeCategory* LA_NODE_CATEGORY_COLOR;
 
-#define LA_IDN_CONTROLLER_RESET_SOCKET(ns)\
+#define LA_IDN_CONTROLLER_RESET_SOCKET(ns) \
     {ns->IntVal[0]=0; ns->Out->DataType=LA_PROP_INT; ns->Offset=0; ns->Out->Data=&ns->IntVal;}
 
 void IDN_ControllerInit(laInputControllerNode* n, int NoCreate){
@@ -469,7 +469,7 @@ int IDN_MathVisit(laMathNode* n, laListHandle* l){
     lstAppendPointer(l, n);
     return LA_DAG_FLAG_PERM;
 }
-#define LA_GET_SRC_AS_FLOAT(var, socket)\
+#define LA_GET_SRC_AS_FLOAT(var, socket) \
     {if(socket->Source->DataType&LA_PROP_FLOAT) var=*((real*)socket->Source->Data);\
     if(socket->Source->DataType&(LA_PROP_INT|LA_PROP_ENUM)) var=*((int*)socket->Source->Data);}
 int IDN_MathEval(laMathNode* n){
@@ -637,7 +637,7 @@ int IDN_VectorMathVisit(laVectorMathNode* n, laListHandle* l){
     lstAppendPointer(l, n);
     return LA_DAG_FLAG_PERM;
 }
-#define LA_GET_SRC_AS_FLOAT_THINGS(var, socket, maxlen)\
+#define LA_GET_SRC_AS_FLOAT_THINGS(var, socket, maxlen) \
     {if(socket->Source->DataType&LA_PROP_FLOAT){ real*adr=socket->Source->Data; maxlen=TNS_MIN2(TNS_MAX2(1,socket->Source->ArrLen),maxlen); for(int i=0;i<maxlen;i++){ var[i]=adr[i]; } }\
     if(socket->Source->DataType&(LA_PROP_INT|LA_PROP_ENUM)){ int*adr=socket->Source->Data; maxlen=TNS_MIN2(TNS_MAX2(1,socket->Source->ArrLen),maxlen); for(int i=0;i<maxlen;i++){ var[i]=adr[i]; } }\
     }
@@ -1163,8 +1163,8 @@ void la_RegisterInputMapperOperators(){
     laAddEnumItemAs(p,"MUL", "Multiply", "L x R", LA_MATRIX_NODE_OP_MUL, 0);
     laAddEnumItemAs(p,"INV", "Invert", "Invert L or R", LA_MATRIX_NODE_OP_INV, 0);
 
-#define REGISTER_MATH_NODE\
-    laPropContainerExtraFunctions(pc,0,0,0,0,laui_DefaultNodeOperationsPropUiDefine);\
+#define REGISTER_MATH_NODE \
+    laPropContainerExtraFunctions(pc,0,0,0,0,laui_DefaultNodeOperationsPropUiDefine); \
     laAddSubGroup(pc,"base","Base","Base node","la_base_node",0,0,0,0,0,0,0,0,0,0,0,LA_UDF_LOCAL);\
     laAddFloatProperty(pc, "vl", "L", "Left value", 0,0,0,0,0,0,0,0,offsetof(laMathNode, ValueL),0,0,0,0,0,0,0,0,0,0,0);\
     laAddFloatProperty(pc, "vr", "R", "Right value", 0,0,0,0,0,0,0,0,offsetof(laMathNode, ValueR),0,0,0,0,0,0,0,0,0,0,0);\

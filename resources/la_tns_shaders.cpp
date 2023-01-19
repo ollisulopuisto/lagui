@@ -17,6 +17,7 @@
 */
 
 #include "la_5.h"
+
 extern "C" const char* TNS_SHADER_COLOR_COMMON=R"(
 #define M_PI 3.1415926535897932384626433832795
 float cbrt( float x ){
@@ -528,3 +529,314 @@ vec3 XYZ2Clay(vec3 xyz){
 	return xyz*mat;
 }
 )";
+
+
+extern "C" const char* TNS_VERTEX_SIMPLE_MATCAP = R"(#version 330
+uniform mat4 mProjection;
+uniform mat4 mModel;
+uniform mat4 mView;
+
+in vec4 vVertex;
+in vec3 vNormal;
+smooth out vec3 fNormal;
+
+void main(){
+    gl_Position = mProjection * mView  * mModel * vVertex;
+    vec3 N = ( mView * mModel * vec4(vNormal,0)).xyz;
+    fNormal = normalize(N);
+})";
+
+extern "C" const char* TNS_FRAGMENT_SIMPLE_MATCAP = R"(#version 330
+smooth in vec3 fNormal;
+float Interpolate(float between1,float between2,float value1,float value2,float key){
+    float i = (key-between1)/(between2-between1);
+    return value1*(1-i)+value2*i;
+}
+void main(){
+    float value = dot(vec3(0,0,1),fNormal);
+    if(value<0.65) value=0.15;
+    else if(value>=0.65 && value<0.85) value=Interpolate(0.65,0.85,0.15,0.75,value);
+    else if(value>=0.85 && value<0.95) value=0.75;
+    else if(value>=0.95) value=0.9;
+    gl_FragColor = vec4(vec3(0.84, 0.41, 0.16)*value,1);
+})";
+
+extern "C" const char* TNS_VERTEX_GRID = R"(#version 330
+
+uniform mat4 mProjection;
+uniform mat4 mModel;
+uniform mat4 mView;
+
+in vec4 vVertex;
+in vec4 vColor;
+in vec2 vUV;
+out vec4 fColor;
+out vec2 uv;
+
+void main(){
+    vec4 pos = mProjection * mView * mModel * vVertex;
+    gl_Position = pos;
+    fColor = vColor;
+    uv = vUV;
+})";
+
+extern "C" const char* TNS_FRAGMENT_TRANSPARNT_GRID = R"(#version 330
+
+in vec4 fColor;
+in vec2 uv;
+
+void main(){
+    vec4 c = fColor;
+    c.a = sin(uv.x)*sin(uv.y)>0?c.a:0;
+    gl_FragColor = c;
+})";
+
+extern "C" const char* LA_IMM_VERTEX_SHADER = R"(#version 330
+uniform mat4 mProjection;\
+uniform mat4 mModel;\
+uniform mat4 mView;\
+in vec4 vVertex;\
+in vec4 vColor;\
+in vec3 vNormal;\
+in vec2 vUV;\
+out vec4 fColor;\
+out vec2 fUV;\
+flat out vec3 fNormal;\
+out vec3 fGPos;\
+void main(){\
+    gl_Position = mProjection * mView * mModel * vVertex;\
+    fColor = vColor;\
+    fUV=vUV;\
+    fGPos=vec3((mModel * vVertex).xyz);\
+    fNormal= (mModel * vec4(vNormal,0.)).xyz;\
+})";
+
+extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 330
+uniform sampler2D TexColor;\
+uniform sampler2DMS TexColorMS;\
+uniform int TextureMode;
+uniform int ColorMode;
+uniform int MultiplyColor;
+uniform int SampleAmount;
+uniform int UseNormal;
+uniform int InputColorSpace;
+uniform int OutputColorSpace;
+uniform int ShowStripes;
+uniform float HCYGamma;
+uniform vec3 uViewPos;
+in vec4 fColor;
+in vec2 fUV;
+flat in vec3 fNormal;
+in vec3 fGPos;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec3 outNormal;
+layout(location = 2) out vec3 outGPos;
+#with TNS_SHADER_COLOR_COMMON
+vec3 ConvertColorSpace(vec3 color){
+    if(InputColorSpace!=OutputColorSpace){
+        if(ColorMode==0){
+            if(InputColorSpace==0) color=to_linear_srgb(color);
+            else if(InputColorSpace==1) color=to_linear_clay(color);
+        } 
+        vec3 xyz; if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1)); color=okhsl_to_linear_srgb(color); }
+        if(InputColorSpace==1){ xyz=Clay2XYZ(color); }
+        if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }
+        if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); }
+        if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); }
+    }else{
+        if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1)); color=okhsl_to_srgb(color); }
+        else if(ColorMode==0){ color=color; }
+        else{
+            if(OutputColorSpace==0){ color=to_log_srgb(color); }
+            if(OutputColorSpace==1){ color=to_log_clay(color); }
+        }
+    }
+    if(ShowStripes!=0){
+        if(color.r>1.00001||color.g>1.00001||color.b>1.00001||color.r<0||color.g<0||color.b<0){ color=mix(color,vec3(0.5,0.5,0.5),(sin((gl_FragCoord.x+gl_FragCoord.y)/2)>0)?1:0.5); }
+    }
+    return color;
+}
+void main(){
+    vec4 color=vec4(1,0,1,1);
+    if(TextureMode==0){ color = fColor;}
+    else if(TextureMode==1){color = vec4(fColor.rgb,fColor.a*texture2D(TexColor,fUV.st).r);}
+    else if(TextureMode==2){
+        color=texture2D(TexColor,fUV.st);
+        if(MultiplyColor!=0){color*=fColor;}
+    }else if(TextureMode==3){
+        color=vec4(0,0,0,0);
+        ivec2 texSize = textureSize(TexColorMS);
+        for(int i=0;i<SampleAmount;i++) color+=texelFetch(TexColorMS, ivec2(fUV * texSize),i);
+        color/=SampleAmount;
+        if(MultiplyColor!=0){color*=fColor;}
+    }
+    if(UseNormal!=0){
+        float light_factor=dot(fNormal,vec3(0,0,1));
+        float view=dot(fNormal,fGPos-uViewPos);
+        float factor=abs(light_factor);
+        if(light_factor*view>0){ factor=0; }
+        color=vec4(color.rgb*mix(0.2,1.,factor),color.a);
+        vec3 oNormal=fNormal; if(view<0){ oNormal=-fNormal; }
+        outNormal = oNormal;
+    }
+    color=vec4(ConvertColorSpace(color.rgb),color.a); color.a=clamp(color.a,0,1);
+    outColor = color; 
+    outGPos = fGPos;
+})";
+
+extern "C" const char* LA_RAY_VERTEX_SHADER = R"(#version 330
+in vec3 vUV;
+in vec4 vVertex;
+out vec3 fViewDir;
+void main(){
+    gl_Position=vVertex;
+    fViewDir = vUV;
+})";
+
+extern "C" const char* LA_SHADER_LIB_FXAA = R"(
+#define DIFF_LUM_ABS_HOLD 0.0833 
+#define DIFF_LUM_RES_HOLD 0.166
+float luminance(vec3 col) {
+    return dot(col, vec3(0.2126729f,  0.7151522f, 0.0721750f));
+}
+vec4 fxaa(in sampler2D tex, vec2 uv, vec2 texsize) {
+    vec3 e = vec3(-1., 1., 0.);
+    vec2 offuv = uv;
+	vec3 colnw = texture(tex, uv + e.xy / texsize).rgb;
+    vec3 coln  = texture(tex, uv + e.zy / texsize).rgb;
+    vec3 colne = texture(tex, uv + e.yy / texsize).rgb;
+    vec3 colw  = texture(tex, uv + e.xz / texsize).rgb;
+    vec4 colm4  = texture(tex, uv + e.zz / texsize);
+    vec3 colm  = colm4.rgb;
+    vec3 cole  = texture(tex, uv + e.yz / texsize).rgb;
+    vec3 colsw = texture(tex, uv + e.xx / texsize).rgb;
+    vec3 cols  = texture(tex, uv + e.zx / texsize).rgb;
+    vec3 colse = texture(tex, uv + e.yx / texsize).rgb;
+    float lnw = luminance(colnw), ln = luminance(coln), lne = luminance(colne),
+          lw  = luminance(colw),  lm = luminance(colm), le  = luminance(cole),
+          lsw = luminance(colsw), ls = luminance(cols), lse = luminance(colse);
+    float maxl = max(ln, max(ls, max(lw, max(le, lm))));
+    float minl = min(ln, min(ls, min(lw, min(le, lm))));
+    float diff = maxl - minl;
+    if (diff < max(DIFF_LUM_ABS_HOLD, DIFF_LUM_RES_HOLD * maxl)) return colm4;
+    float filterfactor = 0.;
+    filterfactor += 2. * (ln + lw + ls + le) + lnw + lne + lsw + lse;
+    filterfactor /= 12.;
+    filterfactor = abs(filterfactor - lm);
+    filterfactor = clamp(filterfactor / diff, 0., 1.);
+    float blend = smoothstep(0., 1., filterfactor);
+    blend *= blend;
+    float hedge = 2.*(ln + ls - 2.*lm) + (lne + lse - 2.*le) + (lnw + lsw - 2.*lw);
+    float vedge = 2.*(le + lw - 2.*lm) + (lne + lnw - 2.*ln) + (lse + lsw - 2.*ls);
+    float ish = step(vedge, hedge);
+    float psoff = ish >= 1.0 ? 1./texsize.y : 1./texsize.x;
+    float pleft = ish >= 1.0 ? ln : le;
+    float pright = ish >= 1.0 ? ls : lw;
+    if (abs(pleft - lm) < abs(pright - lm)) psoff = -psoff;
+    if (ish >= 1.0) { offuv.y += psoff * blend; }else{ offuv.x += psoff * blend; }
+    return vec4(texture(tex, offuv).rgb,colm4.a);  
+})";
+
+extern "C" const char* LA_RAY_FRAGMENT_SHADER = R"(#version 330
+uniform vec3 uViewDir;
+uniform vec3 uViewPos;
+uniform float uFOV;
+in vec3 fViewDir;
+uniform sampler2D TexColor;
+uniform sampler2D TexNormal;
+uniform sampler2D TexGPos;
+#with LA_SHADER_LIB_FXAA
+void main(){
+    float d=dot(uViewDir,normalize(fViewDir));
+    float target=cos(uFOV/2.);
+    vec4 color=vec4(1.,1.,1.,1.); float mul=0.;
+    //if(d<(target+0.005)&&d>target) mul=1.0;
+    vec2 uv=gl_FragCoord.xy/textureSize(TexColor,0);
+    vec4 buffer_color=fxaa(TexColor,uv,textureSize(TexColor,0));
+    //vec4 buffer_color=texture2D(TexColor,uv);
+    gl_FragColor = mul*color+buffer_color;
+})";
+
+extern "C" const char* LA_SCENE_VERTEX_SHADER = R"(#version 330
+uniform mat4 mProjection;
+uniform mat4 mModel;
+uniform mat4 mView;
+uniform mat4 mShadow;
+in vec4 vVertex;
+in vec4 vColor;
+in vec4 vNormal;
+in vec2 vUV;
+out vec4 fColor;
+//out vec4 fNormal;
+out vec2 fUV;
+out vec4 fGPos;
+void main(){
+    gl_Position= mProjection * mView * mModel * vVertex;
+    fUV=vUV;
+    //fNormal=vNormal;
+    fColor=vColor;
+    fGPos= mShadow * mModel * vVertex;\
+})";
+
+extern "C" const char* LA_SCENE_FRAGMENT_SHADER = R"(#version 330
+uniform sampler2D TexColor;
+uniform sampler2DMS TexColorMS;\
+uniform int TextureMode;
+uniform int SampleAmount;
+uniform int MultiplyColor;
+in vec4 fColor;
+//in vec4 fNormal;
+in vec2 fUV;
+in vec4 fGPos;
+vec4 GetTexture(vec2 uv){
+    vec4 color=vec4(1,0,1,1);
+    if(TextureMode==1 || TextureMode==2){ return texture2D(TexColor,uv); }
+    else if(TextureMode==3){
+        ivec2 texSize = textureSize(TexColorMS);
+        for(int i=0;i<SampleAmount;i++) color+=texelFetch(TexColorMS, ivec2(fUV * texSize),i);
+        color/=SampleAmount;
+        if(MultiplyColor!=0){color*=fColor;}
+        return color;
+    }
+    else return vec4(1,0,1,1);
+}
+float GetShadow(vec4 GPos){
+    vec3 projCoords = GPos.xyz / GPos.w;
+    projCoords = projCoords * 0.5 + 0.5;
+    float closestDepth = GetTexture(projCoords.xy).r;
+    float currentDepth = projCoords.z;
+    float shadow = currentDepth > (closestDepth+0.001)  ? 0.5 : 1.0;
+    return shadow;
+}
+void main(){
+    gl_FragColor=GetShadow(fGPos)*fColor;
+})";
+
+extern "C" const char* LA_CASCADE_SHADOW_VERTEX_SHADER = R"(#version 330
+in vec4 vVertex;
+uniform mat4 mModel;
+uniform mat4 mShadow;
+void main(){
+    gl_Position=mShadow*mModel*vVertex;
+})";
+
+extern "C" const char* LA_CASCADE_SHADOW_FRAGMENT_SHADER = "#version 330\nvoid main(){gl_FragDepth = gl_FragCoord.z;}";
+
+extern "C" const char* LA_SELECTION_VERTEX_SHADER = R"(#version 330
+in vec4 vVertex;
+in vec3 vColor;
+uniform mat4 mProjection;
+uniform mat4 mModel;
+uniform mat4 mView;
+flat out vec3 fIdColor;
+void main(){
+    gl_Position = mProjection * mView * mModel * vVertex;
+    fIdColor = vColor;
+})";
+
+extern "C" const char* LA_SELECTION_FRAGMENT_SHADER = R"(#version 330
+flat in vec3 fIdColor;
+void main(){
+    gl_FragColor=vec4(fIdColor,1.);
+})";
+

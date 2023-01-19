@@ -504,7 +504,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     tnsInitBuiltinShaders();
 
     tnsSetuptnsFontManager();
-#define LOAD_FONT(font)\
+#define LOAD_FONT(font) \
     if(!tnsLoadSystemFont(MAIN.SysFontDir, font)) printf("Can't load font \"" font "\"\n");
 
     LOAD_FONT("NotoSansCJK-Regular.ttc");

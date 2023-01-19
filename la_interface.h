@@ -1350,20 +1350,20 @@ void laRegisterNode(laBaseNodeType* type, laPropContainer* pc,
 
 void latouched_NodeInSocket(void* unused, int hint);
 
-#define LA_BASE_NODE_HEADER(uil,c,This)\
+#define LA_BASE_NODE_HEADER(uil,c,This) \
     {laSplitColumn(uil,c,0.2);laColumn*c1=laLeftColumn(c,1);c=laRightColumn(c,0);\
     laShowHeightAdjuster(uil,c1,This,"base.__gap",0);}
 
-#define LA_IDN_REGISTER(uitext,icon,a,pc,init,destroy,visit,eval,type)\
+#define LA_IDN_REGISTER(uitext,icon,a,pc,init,destroy,visit,eval,type) \
     laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type),"UDFRES_" #type, #type, uitext,icon);
 
-#define LA_SRC_AND_PARENT(socket)\
+#define LA_SRC_AND_PARENT(socket) \
     ((socket)->Source && (socket)->Source->Parent)
 
-#define LA_VISIT_NODE(node)\
+#define LA_VISIT_NODE(node) \
     {int result=node->Type->Visit(node,l); if(result!=LA_DAG_FLAG_PERM) return LA_DAG_FLAG_ERR;}
 
-#define LA_GUARD_THIS_NODE(n)\
+#define LA_GUARD_THIS_NODE(n) \
     {if(n->Base.Eval==LA_DAG_FLAG_PERM) return LA_DAG_FLAG_PERM; if(n->Base.Eval==LA_DAG_FLAG_TEMP) return LA_DAG_FLAG_ERR; n->Base.Eval=LA_DAG_FLAG_TEMP; }
 
 extern laBaseNodeType LA_IDN_KEYBOARD;

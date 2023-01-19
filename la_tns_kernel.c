@@ -22,310 +22,6 @@
 #include "freetype/ftadvanc.h"
 #include <png.h>
 
-char TNS_VERTEX_SIMPLE_MATCAP[] = "#version 330\n"
-"uniform mat4 mProjection;\n"
-"uniform mat4 mModel;\n"
-"uniform mat4 mView;\n"
-"\n"
-"in vec4 vVertex;\n"
-"in vec3 vNormal;\n"
-"smooth out vec3 fNormal;\n"
-"\n"
-"void main(){\n"
-"    gl_Position = mProjection * mView  * mModel * vVertex;\n"
-"    vec3 N = ( mView * mModel * vec4(vNormal,0)).xyz;\n"
-"    fNormal = normalize(N);\n"
-"}";
-char TNS_FRAGMENT_SIMPLE_MATCAP[] = "#version 330\n"
-"\n"
-"smooth in vec3 fNormal;"
-"\n"
-"float Interpolate(float between1,float between2,float value1,float value2,float key){\n"
-"    float i = (key-between1)/(between2-between1);\n"
-"    return value1*(1-i)+value2*i;"
-"}\n"
-"void main(){\n"
-"    float value = dot(vec3(0,0,1),fNormal);\n"
-"    if(value<0.65) value=0.15;\n"
-"    else if(value>=0.65 && value<0.85) value=Interpolate(0.65,0.85,0.15,0.75,value);\n"
-"    else if(value>=0.85 && value<0.95) value=0.75;\n"
-"    else if(value>=0.95) value=0.9;\n"
-"    gl_FragColor = vec4(vec3(0.84, 0.41, 0.16)*value,1);\n"
-"}";
-
-char TNS_VERTEX_GRID[] = "#version 330\n"
-"\n"
-"uniform mat4 mProjection;\n"
-"uniform mat4 mModel;\n"
-"uniform mat4 mView;\n"
-"\n"
-"in vec4 vVertex;\n"
-"in vec4 vColor;\n"
-"in vec2 vUV;\n"
-"out vec4 fColor;\n"
-"out vec2 uv;\n"
-"\n"
-"void main(){\n"
-"    vec4 pos = mProjection * mView * mModel * vVertex;\n"
-"    gl_Position = pos;\n"
-"    fColor = vColor;\n"
-"    uv = vUV;\n"
-"}";
-
-char TNS_FRAGMENT_TRANSPARNT_GRID[] = "#version 330\n"
-"\n"
-"in vec4 fColor;\n"
-"in vec2 uv;\n"
-"\n"
-"void main(){\n"
-"    vec4 c = fColor;\n"
-"    c.a = sin(uv.x)*sin(uv.y)>0?c.a:0;\n"
-"    gl_FragColor = c;\n"
-"}";
-
-const char LA_IMM_VERTEX_SHADER[] = "#version 330\n\
-uniform mat4 mProjection;\
-uniform mat4 mModel;\
-uniform mat4 mView;\
-in vec4 vVertex;\
-in vec4 vColor;\
-in vec3 vNormal;\
-in vec2 vUV;\
-out vec4 fColor;\
-out vec2 fUV;\
-flat out vec3 fNormal;\
-out vec3 fGPos;\
-void main(){\
-    gl_Position = mProjection * mView * mModel * vVertex;\
-    fColor = vColor;\
-    fUV=vUV;\
-    fGPos=vec3((mModel * vVertex).xyz);\
-    fNormal= (mModel * vec4(vNormal,0.)).xyz;\
-}";
-const char LA_IMM_FRAGMENT_SHADER[] = "#version 330\n\
-uniform sampler2D TexColor;\
-uniform sampler2DMS TexColorMS;\
-uniform int TextureMode;\n\
-uniform int ColorMode;\n\
-uniform int MultiplyColor;\n\
-uniform int SampleAmount;\n\
-uniform int UseNormal;\n\
-uniform int InputColorSpace;\n\
-uniform int OutputColorSpace;\n\
-uniform int ShowStripes;\n\
-uniform float HCYGamma;\n\
-uniform vec3 uViewPos;\n\
-in vec4 fColor;\n\
-in vec2 fUV;\n\
-flat in vec3 fNormal;\n\
-in vec3 fGPos;\n\
-layout(location = 0) out vec4 outColor;\n\
-layout(location = 1) out vec3 outNormal;\n\
-layout(location = 2) out vec3 outGPos;\n\
-#with TNS_SHADER_COLOR_COMMON\n\
-vec3 ConvertColorSpace(vec3 color){\n\
-    if(InputColorSpace!=OutputColorSpace){\n\
-        if(ColorMode==0){\n\
-            if(InputColorSpace==0) color=to_linear_srgb(color);\n\
-            else if(InputColorSpace==1) color=to_linear_clay(color);\n\
-        } \n\
-        vec3 xyz; if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1)); color=okhsl_to_linear_srgb(color); }\n\
-        if(InputColorSpace==1){ xyz=Clay2XYZ(color); }\n\
-        if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }\n\
-        if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); }\n\
-        if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); }\n\
-    }else{\n\
-        if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1)); color=okhsl_to_srgb(color); }\n\
-        else if(ColorMode==0){ color=color; }\n\
-        else{\n\
-            if(OutputColorSpace==0){ color=to_log_srgb(color); }\n\
-            if(OutputColorSpace==1){ color=to_log_clay(color); }\n\
-        }\n\
-    }\n\
-    if(ShowStripes!=0){\n\
-        if(color.r>1.00001||color.g>1.00001||color.b>1.00001||color.r<0||color.g<0||color.b<0){ color=mix(color,vec3(0.5,0.5,0.5),(sin((gl_FragCoord.x+gl_FragCoord.y)/2)>0)?1:0.5); }\n\
-    }\n\
-    return color;\n\
-}\n\
-void main(){\n\
-    vec4 color=vec4(1,0,1,1);\n\
-    if(TextureMode==0){ color = fColor;}\n\
-    else if(TextureMode==1){color = vec4(fColor.rgb,fColor.a*texture2D(TexColor,fUV.st).r);}\n\
-    else if(TextureMode==2){\n\
-        color=texture2D(TexColor,fUV.st);\n\
-        if(MultiplyColor!=0){color*=fColor;}\n\
-    }else if(TextureMode==3){\n\
-        color=vec4(0,0,0,0);\n\
-        ivec2 texSize = textureSize(TexColorMS);\n\
-        for(int i=0;i<SampleAmount;i++) color+=texelFetch(TexColorMS, ivec2(fUV * texSize),i);\n\
-        color/=SampleAmount;\n\
-        if(MultiplyColor!=0){color*=fColor;}\n\
-    }\n\
-    if(UseNormal!=0){\n\
-        float light_factor=dot(fNormal,vec3(0,0,1));\n\
-        float view=dot(fNormal,fGPos-uViewPos);\n\
-        float factor=abs(light_factor);\n\
-        if(light_factor*view>0){ factor=0; }\n\
-        color=vec4(color.rgb*mix(0.2,1.,factor),color.a);\n\
-        vec3 oNormal=fNormal; if(view<0){ oNormal=-fNormal; }\n\
-        outNormal = oNormal;\n\
-    }\n\
-    color=vec4(ConvertColorSpace(color.rgb),color.a); color.a=clamp(color.a,0,1);\n\
-    outColor = color; \n\
-    outGPos = fGPos;\n\
-}";
-const char LA_RAY_VERTEX_SHADER[] = "#version 330\n\
-in vec3 vUV;\n\
-in vec4 vVertex;\n\
-out vec3 fViewDir;\n\
-void main(){\n\
-    gl_Position=vVertex;\n\
-    fViewDir = vUV;\n\
-}";
-
-#define LA_SHADER_LIB_FXAA \
-"#define DIFF_LUM_ABS_HOLD 0.0833 \n\
-#define DIFF_LUM_RES_HOLD 0.166\n\
-float luminance(vec3 col) {\n\
-    return dot(col, vec3(0.2126729f,  0.7151522f, 0.0721750f));\n\
-}\n\
-vec4 fxaa(in sampler2D tex, vec2 uv, vec2 texsize) {\n\
-    vec3 e = vec3(-1., 1., 0.);\n\
-    vec2 offuv = uv;\n\
-	vec3 colnw = texture(tex, uv + e.xy / texsize).rgb;\n\
-    vec3 coln  = texture(tex, uv + e.zy / texsize).rgb;\n\
-    vec3 colne = texture(tex, uv + e.yy / texsize).rgb;\n\
-    vec3 colw  = texture(tex, uv + e.xz / texsize).rgb;\n\
-    vec4 colm4  = texture(tex, uv + e.zz / texsize);\n\
-    vec3 colm  = colm4.rgb;\n\
-    vec3 cole  = texture(tex, uv + e.yz / texsize).rgb;\n\
-    vec3 colsw = texture(tex, uv + e.xx / texsize).rgb;\n\
-    vec3 cols  = texture(tex, uv + e.zx / texsize).rgb;\n\
-    vec3 colse = texture(tex, uv + e.yx / texsize).rgb;\n\
-    float lnw = luminance(colnw), ln = luminance(coln), lne = luminance(colne),\n\
-          lw  = luminance(colw),  lm = luminance(colm), le  = luminance(cole),\n\
-          lsw = luminance(colsw), ls = luminance(cols), lse = luminance(colse);\n\
-    float maxl = max(ln, max(ls, max(lw, max(le, lm))));\n\
-    float minl = min(ln, min(ls, min(lw, min(le, lm))));\n\
-    float diff = maxl - minl;\n\
-    if (diff < max(DIFF_LUM_ABS_HOLD, DIFF_LUM_RES_HOLD * maxl)) return colm4;\n\
-    float filterfactor = 0.;\n\
-    filterfactor += 2. * (ln + lw + ls + le) + lnw + lne + lsw + lse;\n\
-    filterfactor /= 12.;\n\
-    filterfactor = abs(filterfactor - lm);\n\
-    filterfactor = clamp(filterfactor / diff, 0., 1.);\n\
-    float blend = smoothstep(0., 1., filterfactor);\n\
-    blend *= blend;\n\
-    float hedge = 2.*(ln + ls - 2.*lm) + (lne + lse - 2.*le) + (lnw + lsw - 2.*lw);\n\
-    float vedge = 2.*(le + lw - 2.*lm) + (lne + lnw - 2.*ln) + (lse + lsw - 2.*ls);\n\
-    float ish = step(vedge, hedge);\n\
-    float psoff = ish >= 1.0 ? 1./texsize.y : 1./texsize.x;\n\
-    float pleft = ish >= 1.0 ? ln : le;\n\
-    float pright = ish >= 1.0 ? ls : lw;\n\
-    if (abs(pleft - lm) < abs(pright - lm)) psoff = -psoff;\n\
-    if (ish >= 1.0) { offuv.y += psoff * blend; }else{ offuv.x += psoff * blend; }\n\
-    return vec4(texture(tex, offuv).rgb,colm4.a);  \n\
-}\n"
-
-const char LA_RAY_FRAGMENT_SHADER[] = "#version 330\n\
-uniform vec3 uViewDir;\n\
-uniform vec3 uViewPos;\n\
-uniform float uFOV;\n\
-in vec3 fViewDir;\n\
-uniform sampler2D TexColor;\n\
-uniform sampler2D TexNormal;\n\
-uniform sampler2D TexGPos;\n"
-LA_SHADER_LIB_FXAA
-"void main(){\n\
-    float d=dot(uViewDir,normalize(fViewDir));\n\
-    float target=cos(uFOV/2.);\n\
-    vec4 color=vec4(1.,1.,1.,1.); float mul=0.;\n\
-    //if(d<(target+0.005)&&d>target) mul=1.0;\n\
-    vec2 uv=gl_FragCoord.xy/textureSize(TexColor,0);\n\
-    vec4 buffer_color=fxaa(TexColor,uv,textureSize(TexColor,0));\n\
-    //vec4 buffer_color=texture2D(TexColor,uv);\n\
-    gl_FragColor = mul*color+buffer_color;\n\
-}";
-const char LA_SCENE_VERTEX_SHADER[] = "#version 330\n\
-uniform mat4 mProjection;\n\
-uniform mat4 mModel;\n\
-uniform mat4 mView;\n\
-uniform mat4 mShadow;\n\
-in vec4 vVertex;\n\
-in vec4 vColor;\n\
-in vec4 vNormal;\n\
-in vec2 vUV;\n\
-out vec4 fColor;\n\
-//out vec4 fNormal;\n\
-out vec2 fUV;\n\
-out vec4 fGPos;\n\
-void main(){\n\
-    gl_Position= mProjection * mView * mModel * vVertex;\n\
-    fUV=vUV;\n\
-    //fNormal=vNormal;\n\
-    fColor=vColor;\n\
-    fGPos= mShadow * mModel * vVertex;\
-}";
-const char LA_SCENE_FRAGMENT_SHADER[] = "#version 330\n\
-uniform sampler2D TexColor;\n\
-uniform sampler2DMS TexColorMS;\
-uniform int TextureMode;\n\
-uniform int SampleAmount;\n\
-uniform int MultiplyColor;\n\
-in vec4 fColor;\n\
-//in vec4 fNormal;\n\
-in vec2 fUV;\n\
-in vec4 fGPos;\n\
-vec4 GetTexture(vec2 uv){\n\
-    vec4 color=vec4(1,0,1,1);\n\
-    if(TextureMode==1 || TextureMode==2){ return texture2D(TexColor,uv); }\n\
-    else if(TextureMode==3){\n\
-        ivec2 texSize = textureSize(TexColorMS);\n\
-        for(int i=0;i<SampleAmount;i++) color+=texelFetch(TexColorMS, ivec2(fUV * texSize),i);\n\
-        color/=SampleAmount;\n\
-        if(MultiplyColor!=0){color*=fColor;}\n\
-        return color;\n\
-    }\n\
-    else return vec4(1,0,1,1);\n\
-}\n\
-float GetShadow(vec4 GPos){\n\
-    vec3 projCoords = GPos.xyz / GPos.w;\n\
-    projCoords = projCoords * 0.5 + 0.5;\n\
-    float closestDepth = GetTexture(projCoords.xy).r;\n\
-    float currentDepth = projCoords.z;\n\
-    float shadow = currentDepth > (closestDepth+0.001)  ? 0.5 : 1.0;\n\
-    return shadow;\n\
-}\n\
-void main(){\n\
-    gl_FragColor=GetShadow(fGPos)*fColor;\n\
-}";
-
-const char LA_CASCADE_SHADOW_VERTEX_SHADER[] = "#version 330\n\
-in vec4 vVertex;\n\
-uniform mat4 mModel;\n\
-uniform mat4 mShadow;\n\
-void main(){\n\
-    gl_Position=mShadow*mModel*vVertex;\n\
-}";
-const char LA_CASCADE_SHADOW_FRAGMENT_SHADER[] = "#version 330\nvoid main(){gl_FragDepth = gl_FragCoord.z;}";
-
-const char LA_SELECTION_VERTEX_SHADER[] = "#version 330\n\
-in vec4 vVertex;\n\
-in vec3 vColor;\n\
-uniform mat4 mProjection;\n\
-uniform mat4 mModel;\n\
-uniform mat4 mView;\n\
-flat out vec3 fIdColor;\n\
-void main(){\n\
-    gl_Position = mProjection * mView * mModel * vVertex;\n\
-    fIdColor = vColor;\n\
-}";
-const char LA_SELECTION_FRAGMENT_SHADER[] = "#version 330\n\
-flat in vec3 fIdColor;\n\
-void main(){\n\
-    gl_FragColor=vec4(fIdColor,1.);\n\
-}";
-
 #define HF 0.5
 
 //  1  2
@@ -614,7 +310,10 @@ void tnsShaderApplyShadowMatrix(tnsShader *tns, tnsMatrix44d m){
 }
 
 char* tnsEnsureShaderCommoms(char* Content){
-    return strSub(Content,"#with TNS_SHADER_COLOR_COMMON",TNS_SHADER_COLOR_COMMON);
+    char* c=0;
+    c=strSub(Content,"#with TNS_SHADER_COLOR_COMMON",TNS_SHADER_COLOR_COMMON);
+    c=strSub(c,"#with LA_SHADER_LIB_FXAA",LA_SHADER_LIB_FXAA);
+    return c;
 }
 int tnsNewVertexShader(char *Content){
     int status = 0;
@@ -627,15 +326,16 @@ int tnsNewVertexShader(char *Content){
     VertexShaderObject = glCreateShader(GL_VERTEX_SHADER);
 
     char* UseContent=tnsEnsureShaderCommoms(Content);
-    glShaderSource(VertexShaderObject, 1, &UseContent, 0); free(UseContent);
+    glShaderSource(VertexShaderObject, 1, &UseContent, 0);
     glCompileShader(VertexShaderObject);
     glGetShaderiv(VertexShaderObject, GL_COMPILE_STATUS, &status);
     if (status == GL_FALSE){
         glGetShaderInfoLog(VertexShaderObject, sizeof(error), 0, error);
         printf("Vertex shader error:\n%s", error);
-        glDeleteShader(VertexShaderObject);
+        glDeleteShader(VertexShaderObject); free(UseContent);
         return -1;
     }
+    free(UseContent);
 
     return VertexShaderObject;
 }
@@ -650,15 +350,16 @@ int tnsNewFragmentShader(char *Content){
     FragmentShaderObject = glCreateShader(GL_FRAGMENT_SHADER);
 
     char* UseContent=tnsEnsureShaderCommoms(Content);
-    glShaderSource(FragmentShaderObject, 1, &UseContent, 0); free(UseContent);
+    glShaderSource(FragmentShaderObject, 1, &UseContent, 0);
     glCompileShader(FragmentShaderObject);
     glGetShaderiv(FragmentShaderObject, GL_COMPILE_STATUS, &status);
     if (status == GL_FALSE){
         glGetShaderInfoLog(FragmentShaderObject, sizeof(error), 0, error);
         printf("Fragment shader error:\n%s", error);
-        glDeleteShader(FragmentShaderObject);
+        glDeleteShader(FragmentShaderObject); free(UseContent);
         return -1;
     }
+    free(UseContent);
 
     return FragmentShaderObject;
 }
@@ -673,16 +374,17 @@ int tnsNewGeometryShader(char *Content){
     GeometryShaderObject = glCreateShader(GL_GEOMETRY_SHADER);
 
     char* UseContent=tnsEnsureShaderCommoms(Content);
-    glShaderSource(GeometryShaderObject, 1, &UseContent, 0); free(UseContent);
+    glShaderSource(GeometryShaderObject, 1, &UseContent, 0);
     glCompileShader(GeometryShaderObject);
     glGetShaderiv(GeometryShaderObject, GL_COMPILE_STATUS, &status);
     if (status == GL_FALSE){
         glGetShaderInfoLog(GeometryShaderObject, sizeof(error), 0, error);
         printf("Geometry shader error:\n%s", error);
-        glDeleteShader(GeometryShaderObject);
+        glDeleteShader(GeometryShaderObject); free(UseContent);
         return -1;
     }
-
+    free(UseContent);
+    
     return GeometryShaderObject;
 }
 

@@ -1007,9 +1007,9 @@ STRUCTURE(MMakeData){
     laListHandle Islands; int NumIslands;
 };
 
-#define M_SHOULD_INCL_PRIM(m)\
+#define M_SHOULD_INCL_PRIM(m) \
     ((!(m->flags&TNS_MESH_FLAG_PICKED)) && (m->flags&TNS_MESH_FLAG_SELECTED))
-#define M_SHOULD_USE_OE(oe,sf)\
+#define M_SHOULD_USE_OE(oe,sf) \
     (((!oe->fl)&&((!sf)||(oe->fr!=sf)))||((!oe->fr)&&((!sf)||(oe->fl!=sf))))
 
 MIslandInfo* la_NewMIsland(MMakeData* md){ MIslandInfo* ii=memAcquireSimple(sizeof(MIslandInfo)); lstAppendItem(&md->Islands, ii); md->NumIslands++; return ii; }

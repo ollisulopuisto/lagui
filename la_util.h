@@ -35,14 +35,14 @@
 #include <errno.h>
 #include <wchar.h>
 
-#define NEED_STRUCTURE(a)\
+#define NEED_STRUCTURE(a) \
 typedef struct _##a a;
 
-#define STRUCTURE(a)\
+#define STRUCTURE(a) \
 typedef struct _##a a;\
 struct _##a
 
-#define lengthof(a)\
+#define lengthof(a) \
 (sizeof(a)/sizeof(a[0]))
 
 #define DBL_TRIANGLE_LIM 1e-11
@@ -57,7 +57,7 @@ struct _##a
 //#define LAGUI_GIT_HASH "?"
 //#endif
 
-#define LA_HYPER_CREATED_TIME(hi)\
+#define LA_HYPER_CREATED_TIME(hi) \
 hi->TimeCreated.Year,hi->TimeCreated.Month,hi->TimeCreated.Day,hi->TimeCreated.Hour,hi->TimeCreated.Minute,hi->TimeCreated.Second
 
 
@@ -252,7 +252,7 @@ STRUCTURE(laStringEdit) {
 	int MouseSelecting;
 };
 
-#define LA_SWAP(T,x,y)\
+#define LA_SWAP(T,x,y) \
 	{ T SWAP = x; x = y; y = SWAP; }
 
 #define LA_MEMORY_POOL_1MB   1048576
@@ -387,19 +387,19 @@ STRUCTURE(laBaseNode){
 };
 
 
-#define CreateNew(Type)\
+#define CreateNew(Type) \
     calloc(sizeof(Type),1)
 
-#define CreateNew_Size(size)\
+#define CreateNew_Size(size) \
     calloc(size,1)
 
-#define CreateNewBuffer(Type,Num)\
+#define CreateNewBuffer(Type,Num) \
     calloc(sizeof(Type),Num);
 
-#define FreeMem(ptr)\
+#define FreeMem(ptr) \
     nutFreeMem((&ptr))
 
-#define elif\
+#define elif \
         else if
 
 #define LA_UNAVAILABLE_NAME "- Unknown -"
@@ -655,5 +655,5 @@ void transInitTranslation_zh_cn();
 
 void laOpenInternetLink(char* url);
 
-#define SEND_PANIC_ERROR(msg)\
+#define SEND_PANIC_ERROR(msg) \
 	{printf(msg); exit(0);}
