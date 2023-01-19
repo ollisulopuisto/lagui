@@ -318,6 +318,7 @@ STRUCTURE(LA){
     Atom wmstate,wmfullscr,wmfullscroff;
     laSafeString* CopyPending;
 
+    int GLMajor,GLMinor,BufferSamples;
     Display* dpy;
     XVisualInfo* xvi;
     GLXFBConfig BestFBC;
@@ -1755,6 +1756,7 @@ void la_ScanWacomDevices(Display *display, int deviceid);
 
 void laSetFontFolderPath(char* absolute);
 int laGetReady();
+int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples);
 void laShutoff(int SavePreferences);
 void laSaveUserPreferences();
 void laEnsureUserPreferences();
