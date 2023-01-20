@@ -2142,7 +2142,13 @@ void transState(void *UNUSED, int val){
 }
 
 void laOpenInternetLink(char *url){
-    laSafeString* s=0; strSafePrint(&s, "xdg-open %s", url);
+    laSafeString* s=0;
+#ifdef __linux__
+    strSafePrint(&s, "xdg-open %s", url);
+#endif
+#ifdef _WIN32
+    strSafePrint(&s, "start %s", url);
+#endif
     system(s->Ptr);
     strSafeDestroy(&s);
 

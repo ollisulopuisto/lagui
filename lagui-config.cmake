@@ -41,7 +41,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${OPENGL_LIBRARY}
         ${FREETYPE_LIBRARIES}
         ${PNG_LIBRARY}
-        lagui
+        lagui shlwapi
         CACHE INTERNAL "LaGUI shared libs"
     )
     set(LAGUI_INCLUDE_DIRS_ALL

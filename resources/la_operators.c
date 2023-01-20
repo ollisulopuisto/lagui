@@ -189,9 +189,9 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     char *pd = DiskLabels;
     int len = strlen(fb->Path);
     int NumDisks = 0;
-    long long FreeAvailable = 0;
-    long long FreeSpace_UNUSED = 0;
-    long long TotalSpace = 0;
+    u64bit FreeAvailable = 0;
+    u64bit FreeSpace_UNUSED = 0;
+    u64bit TotalSpace = 0;
     real Ratio = 0;
 
 #ifdef __linux__
@@ -501,11 +501,15 @@ int OPINV_FileBrowserConfirm(laOperator *a, laEvent *e){
         if(fb->WarnFileExists){
             char path[2048]; la_FileBrowserGetFullPath(fb, path);
 #ifdef __linux__
-            if(access(path, F_OK)==0){
+            if(access(path, F_OK)==0)
+#endif
+#ifdef _WIN32
+            if (PathFileExists(path))
+#endif
+            {
                 laEnableYesNoPanel(a,0,"File exists","Selected file already exists. Overwrite the file?",e->x-LA_RH,e->y-LA_RH,200,e);
                 fb->StatusWaitingWarning=1; return LA_RUNNING;
             }
-#endif
         }
         laConfirmInt(a, 0, LA_CONFIRM_OK); return LA_FINISHED_PASS;
     }

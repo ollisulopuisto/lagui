@@ -44,6 +44,7 @@
 #endif
 #ifdef _WIN32
 #include <Windows.h>
+#include "Shlwapi.h"
 #define SYSWINDOW HWND
 #define SYSGLCONTEXT HGLRC
 #define SYSTEMDC HDC
@@ -66,6 +67,7 @@ struct _##a
 #ifdef _WIN32
 #define LA_PATH_SEP '\\'
 #define LA_PATH_SEPSTR "\\"
+#define realpath(N,R) _fullpath((R),(N),PATH_MAX)
 #else
 #define LA_PATH_SEP '/'
 #define LA_PATH_SEPSTR "/"

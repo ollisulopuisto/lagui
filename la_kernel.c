@@ -314,6 +314,7 @@ SYSWINDOW la_CreateWindowWin32(int x, int y, int w, int h, char* title, int Sync
 void la_DestroySystemWindowWin32(laWindow* w) {
     wglDeleteContext(w->glc);
     ReleaseDC(w->win, w->hdc);
+    DestroyWindow(w->win);
 };
 #endif
 
@@ -953,6 +954,7 @@ void la_CommandResizeWindow(SYSWINDOW hwnd, int x, int y, int w, int h){
     RECT rc; GetClientRect(window->win, &rc);
     window->CW = rc.right - rc.left;
     window->CH = rc.bottom - rc.top;
+    window->W = window->CW; window->H = window->CH;
     window->X = rc.left; window->Y = rc.top;
 #endif
 #ifdef __linux__
@@ -982,12 +984,13 @@ int la_OnWindowDestroy(SYSWINDOW wnd){
 
     la_DestroyWindow(w);
 
-#ifdef __linux__
     int done=0; for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
+#ifdef __linux__
         if(done) glXSwapIntervalEXTF(MAIN.dpy, w->win, 0);
-        else { glXSwapIntervalEXTF(MAIN.dpy, w->win, 1); done=1; while(l=lstPopItem(&h)){ lstAppendItem(&w->Layouts, l); } }
-    }
+        else { glXSwapIntervalEXTF(MAIN.dpy, w->win, 1); done = 1; }
 #endif
+        while (l = lstPopItem(&h)) { lstAppendItem(&w->Layouts, l); }
+    }
 
     return 0;
 }

@@ -1147,8 +1147,8 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     tnsColorArray4d(colors, 146);
     tnsMakeCircle2d(verts, 72, c, ui->U + r, r, 1);
     for(int i=0;i<73;i++){ tnsVectorSet2(&verts[2+i*4],c,ui->U + r); }
-    tnsVectorSet4v(&verts[288],&verts[0]);
-    tnsVectorSet4v(&verts[290],&verts[2]);
+    tnsVectorSet2v(&verts[288],&verts[0]);
+    tnsVectorSet2v(&verts[290],&verts[2]);
     tnsVertexArray2d(verts, 146);
     tnsPackAs(GL_TRIANGLE_STRIP);
 
@@ -2673,11 +2673,11 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
             if (laIsInBound(e->x, e->y, uil->L, uil->R, uil->U, uil->B)){
                 laRecalcCurrentPanel();
                 laPropPack PP={0}; la_CopyPropPack(&ui->PP, &PP); //needed because layout can be switched after set active.
-                laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, uil->Instance);
-                laRecordAndPushProp(&PP,0); laMarkPropChanged(&PP);
-                char* cmd; if ((!(cmd = strGetArgumentString(ui->Instructions, "feedback")))||(!strSame(cmd,"NONE"))){
+                char* cmd; if ((!(cmd = strGetArgumentString(ui->Instructions, "feedback"))) || (!strSame(cmd, "NONE"))) {
                     laConfirmInt(a, 0, LA_CONFIRM_DATA);
                 }
+                laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, uil->Instance);
+                laRecordAndPushProp(&PP,0); laMarkPropChanged(&PP);
                 return LA_RUNNING_PASS;
             }
         }

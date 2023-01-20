@@ -1358,7 +1358,7 @@ void tnsQuit(){
     tnsObject*o; 
     while(o=lstPopItem(&T->World.AllObjects)){ tnsDestroyObject(o); }
     while(o=lstPopItem(&T->World.RootObjects)){ tnsDestroyRootObject(o); }
-    memFreeRemainingLeftNodes();
+    //memFreeRemainingLeftNodes();
 
     tnsDeleteBuiltinShaders();
 
