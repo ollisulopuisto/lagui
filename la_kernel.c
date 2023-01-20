@@ -277,7 +277,7 @@ void la_SetupPxlFormat(HDC hdc, int* nRegularFormat, int* nMSFormat) {
     }
     SetPixelFormat(hdc, *nRegularFormat, &cpfd);
 };
-void la_SetupGLEnviornment(laWindow* window, HWND hwnd) {
+void la_SetupGLEnviornment(laWindow* window, HWND hwnd, int Sync) {
     GLint Attrib[] = { WGL_CONTEXT_MAJOR_VERSION_ARB, MAIN.GLMajor,
                   WGL_CONTEXT_MINOR_VERSION_ARB, MAIN.GLMinor,
         WGL_CONTEXT_PROFILE_MASK_ARB,WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
@@ -297,6 +297,9 @@ void la_SetupGLEnviornment(laWindow* window, HWND hwnd) {
 
     //wglShareLists(hglrc, MAIN.glc);
     wglMakeCurrent(hdc, hglrc);
+
+    //int sync = Sync ? 1 : 0; wglSwapIntervalEXT(sync);
+    wglSwapIntervalEXT(-1);
 
     window->win = hwnd; window->glc = hglrc; window->hdc = hdc;
 };
@@ -325,7 +328,7 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     window->win = hwnd;
 
 #ifdef _WIN32
-    la_SetupGLEnviornment(window, hwnd);
+    la_SetupGLEnviornment(window, hwnd, SyncToVBlank);
     RECT rc; GetClientRect(window->win, &rc);
     window->CW = rc.right - rc.left;
     window->CH = rc.bottom - rc.top;
@@ -343,6 +346,9 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
 int la_DestroySystemWindow(laWindow* wnd){
 #ifdef __linux__
     la_DestroySystemWindowX11(wnd);
+#endif
+#ifdef _WIN32
+    la_DestroySystemWindowWin32(wnd);
 #endif
 }
 
@@ -621,6 +627,8 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
 
     MAIN.GLMajor = GLMajor; MAIN.GLMinor = GLMinor; MAIN.BufferSamples = BufferSamples;
 
+    SetProcessDPIAware();
+
     GLenum err;
     PIXELFORMATDESCRIPTOR pfd;
     HINSTANCE* hinst = &MAIN.hinstance;
@@ -643,28 +651,6 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
         printf("glewGetErrorString: %s\n", glewGetErrorString(err));
         return 0;
     }
-
-    wglMakeCurrent(0, 0);
-    wglDeleteContext(MAIN.glc);
-    ReleaseDC(hwnd, hdc);
-    DestroyWindow(hwnd);
-
-    int a, b;
-    hwnd = CreateWindowEx(WS_EX_ACCEPTFILES, LA_GUI_WNDCLASS_NAME,
-        "Temp Window For Accessing GLEW!",
-        WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, 100, 100,
-        0, 0, *hinst, 0);
-    hdc = GetDC(hwnd);
-    la_SetupPxlFormat(hdc, &a, &b);
-    GLint Attrib[] = { WGL_CONTEXT_MAJOR_VERSION_ARB, MAIN.GLMajor,
-        WGL_CONTEXT_MINOR_VERSION_ARB, MAIN.GLMinor,
-        WGL_CONTEXT_PROFILE_MASK_ARB, WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB, 0};
-    hglrc = wglCreateContextAttribsARB(hdc, 0, Attrib);
-
-    if (!hglrc) SEND_PANIC_ERROR("Can't Create Opengl Context!\n", );
-    MAIN.glc = hglrc;
-    MAIN.hdc = hdc;
-    wglMakeCurrent(hdc, hglrc);
 
 #endif
 
@@ -6536,9 +6522,7 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
     case WM_MOUSEWHEEL:
         if ((wheelmark = HIWORD(wparam)) > 0) WheelDir = LA_MOUSEUP;
         else if ((wheelmark = HIWORD(wparam)) < 0) WheelDir = LA_MOUSEDOWN;
-
         la_SendMouseEvent(hwnd, WheelDir|LA_KEY_MOUSE_SCROLL, PARAM_2_FROM(lparam));
-
         break;
 
     case WM_SYSCOMMAND:
@@ -6573,15 +6557,15 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
 
     case WM_CHAR:
         buf[0] = wparam;
-        la_SendInputEvent(hwnd, buf);
+        //la_SendInputEvent(hwnd, buf);
         break;
 
     case WM_SHOWWINDOW:
         //SendCommandEvent(hwnd, EVT_WND_SIZE_FINISH);
         break;
 
-    case WM_DESTROY:
-        la_OnWindowDestroy(hwnd);
+    case WM_CLOSE:
+        if (!la_OnWindowDestroy(hwnd)) return 0; return 1;
         break;
     default:
         return DefWindowProc(hwnd, message, wparam, lparam);
@@ -6875,14 +6859,11 @@ int la_ProcessSysMessage(){
     return 1;
 #endif //linux
 #ifdef _WIN32
-    MSG msg;
-    int Processed = 0;
-    if (PeekMessage(&msg, 0, 0, 0, PM_NOREMOVE) != 0)
-        Processed = 1;
+    MSG msg; int Processed = 0;
+    if (PeekMessage(&msg, 0, 0, 0, PM_NOREMOVE) != 0) Processed = 1;
 
     while (PeekMessage(&msg, 0, 0, 0, PM_REMOVE)) {
-        TranslateMessage(&msg);
-        DispatchMessage(&msg);
+        TranslateMessage(&msg); DispatchMessage(&msg);
     };
 #endif
 };
@@ -6965,10 +6946,8 @@ void laMainLoop(){
         Pause = (1.0 / MAIN.TopFramerate - TimeInterval);
 
         if (Pause > 0){
-#ifdef __linux__
-            int ms = Pause * 1000000.0;
-            usleep(ms);
-#endif
+            int us = Pause * 1000000.0;
+            usleep(us);
         }
 
         MAIN.TimeAccum += (MAIN.LastFrameTime = Pause+TimeInterval);

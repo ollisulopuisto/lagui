@@ -2108,7 +2108,7 @@ int laValidateProperties(){
 
 void la_GetWorkingDirectoryInternal(){
     char mbuf[2048]; getcwd(mbuf,2048);
-    int len=strlen(mbuf);if(mbuf[len]!='/'){ mbuf[len]='/'; mbuf[len+1]=0; }
+    int len=strlen(mbuf);if(mbuf[len]!=LA_PATH_SEP){ mbuf[len]=LA_PATH_SEP; mbuf[len+1]=0; }
     strSafeSet(&MAIN.WorkingDirectory, mbuf);
 }
 
@@ -3488,7 +3488,7 @@ laManagedUDF* la_FindManagedUDF(char* FileName){
 laManagedUDF* la_EnsureManagedUDF(char* FileName, int PutAtTop){
     laManagedUDF* m;
     if(!(m=la_FindManagedUDF(FileName))){
-        m=memAcquire(sizeof(laManagedUDF)); strSafeSet(&m->BaseName, strGetLastSegment(FileName,'/'));
+        m=memAcquire(sizeof(laManagedUDF)); strSafeSet(&m->BaseName, strGetLastSegment(FileName,LA_PATH_SEP));
         if(PutAtTop) lstPushItem(&MAIN.ManagedUDFs, m); else lstAppendItem(&MAIN.ManagedUDFs, m);
     }
     return m;
@@ -3743,7 +3743,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
 #ifdef __linux__
     char Final[2048];
     int len=strlen(rootpath);
-    if (rootpath[len - 1] != '/') strcat(rootpath, "/");
+    if (rootpath[len - 1] != LA_PATH_SEP) strcat(rootpath, LA_PATH_SEPSTR);
 
     struct dirent **NameList=0;
     int NumFiles=scandir(rootpath,&NameList,0,alphasort);

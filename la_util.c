@@ -65,9 +65,18 @@ void laRecordTime(laTimeRecorder *tr){
 #ifdef __linux__
     clock_gettime(CLOCK_REALTIME, &tr->ts);
 #endif
+#ifdef _WIN32
+    QueryPerformanceCounter(&tr->tm);
+#endif
 }
 real laTimeElapsedSecondsf(laTimeRecorder *End, laTimeRecorder *Begin){
+#ifdef __linux__
     real sec=End->ts.tv_sec-Begin->ts.tv_sec; sec+=((End->ts.tv_nsec-Begin->ts.tv_nsec)/1e9);
+#endif
+#ifdef _WIN32
+    LARGE_INTEGER perfCnt; QueryPerformanceFrequency(&perfCnt);
+    real sec = ((real)(End->tm.QuadPart - Begin->tm.QuadPart))/ perfCnt.QuadPart;
+#endif
     return sec;
 }
 
@@ -2150,3 +2159,36 @@ void laOpenInternetLink(char *url){
     //
     //return;
 }
+
+#ifdef _WIN32
+void usleep(unsigned int usec){
+    HANDLE timer;
+    LARGE_INTEGER ft;
+
+    static int init = 0;
+
+    if (init == 0){
+        init = 1;
+        const HINSTANCE ntdll = LoadLibrary("ntdll.dll");
+        if (ntdll != NULL){
+            typedef long(NTAPI* pNtQueryTimerResolution)(unsigned long* MinimumResolution, unsigned long* MaximumResolution, unsigned long* CurrentResolution);
+            typedef long(NTAPI* pNtSetTimerResolution)(unsigned long RequestedResolution, char SetResolution, unsigned long* ActualResolution);
+            pNtQueryTimerResolution NtQueryTimerResolution = (pNtQueryTimerResolution)GetProcAddress(ntdll, "NtQueryTimerResolution");
+            pNtSetTimerResolution   NtSetTimerResolution = (pNtSetTimerResolution)GetProcAddress(ntdll, "NtSetTimerResolution");
+            if (NtQueryTimerResolution != NULL && NtSetTimerResolution != NULL){
+                unsigned long minimum, maximum, current;
+                NtQueryTimerResolution(&minimum, &maximum, &current);
+                NtSetTimerResolution(maximum, (char)1, &current);
+            }
+            FreeLibrary(ntdll);
+        }
+    }
+
+    ft.QuadPart = -(10 * (__int64)usec);
+
+    timer = CreateWaitableTimer(NULL, TRUE, NULL);
+    SetWaitableTimer(timer, &ft, 0, NULL, NULL, 0);
+    WaitForSingleObject(timer, INFINITE);
+    CloseHandle(timer);
+}
+#endif

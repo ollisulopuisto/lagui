@@ -63,6 +63,14 @@ struct _##a
 #define lengthof(a) \
 (sizeof(a)/sizeof(a[0]))
 
+#ifdef _WIN32
+#define LA_PATH_SEP '\\'
+#define LA_PATH_SEPSTR "\\"
+#else
+#define LA_PATH_SEP '/'
+#define LA_PATH_SEPSTR "/"
+#endif
+
 #define DBL_TRIANGLE_LIM 1e-11
 #define DBL_EDGE_LIM 1e-9
 
@@ -357,7 +365,12 @@ STRUCTURE(laAVLTreeReal64) {
 };
 
 STRUCTURE(laTimeRecorder) {
+#ifdef __linux__
 	struct timespec ts;
+#endif
+#ifdef _WIN32
+	LARGE_INTEGER tm;
+#endif
 };
 
 STRUCTURE(laTranslationNode) {
@@ -675,3 +688,5 @@ void laOpenInternetLink(char* url);
 
 #define SEND_PANIC_ERROR(msg) \
 	{printf(msg); exit(0);}
+
+void usleep(unsigned int usec);
