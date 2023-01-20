@@ -689,4 +689,6 @@ void laOpenInternetLink(char* url);
 #define SEND_PANIC_ERROR(msg) \
 	{printf(msg); exit(0);}
 
+#ifdef _WIN32
 void usleep(unsigned int usec);
+#endif
