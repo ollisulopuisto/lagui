@@ -2079,7 +2079,7 @@ void la_AssignWindowPP(laWindow* w){
     w->PP.LastPs = &w->FakePS;
     w->PP.LastPs->p = _LA_PROP_WINDOW;
     w->PP.LastPs->UseInstance = w;
-    w->PP.LastPs->Type = L'.';
+    w->PP.LastPs->Type = U'.';
 }
 laWindow *laDesignWindow(int X, int Y, int W, int H){
     laWindow *n = memAcquire(sizeof(laWindow));
@@ -2110,7 +2110,7 @@ void la_AssignBlockPP(laBlock* b){
     b->PP.LastPs = &b->FakePS;
     b->PP.LastPs->p = _LA_PROP_BLOCK;
     b->PP.LastPs->UseInstance = b;
-    b->PP.LastPs->Type = L'.';
+    b->PP.LastPs->Type = U'.';
 }
 void laDestroyLayout(laWindow *w, laLayout* l){
     if((!l->Item.pPrev) && (!l->Item.pNext)) return;
@@ -2326,7 +2326,7 @@ void la_EnsurePanelExtras(laPanel *p){
 
     p->PropLinkPP.EndInstance = p;
     p->PropLinkPP.LastPs = &p->PropLinkFakePS;
-    p->PropLinkPP.LastPs->Type = L'.';
+    p->PropLinkPP.LastPs->Type = U'.';
     p->PropLinkFakePS.p = p->PropLinkFakeProp;
 }
 laPanel* la_GivePanelNode(){
@@ -2381,7 +2381,7 @@ laPanel *la_NewPanel(laUiTemplate* uit, int X, int Y, int W, int H, int MaxW, in
     p->PP.LastPs = &p->FakePS;
     p->PP.LastPs->p = _LA_PROP_PANEL;
     p->PP.LastPs->UseInstance = p;
-    p->PP.LastPs->Type = L'.';
+    p->PP.LastPs->Type = U'.';
 
     la_EnsurePanelExtras(p);
 
@@ -2406,7 +2406,7 @@ laPanel *laCreatePanelT(laBlock *b, laUiTemplate* uit){
     p->PP.LastPs = &p->FakePS;
     p->PP.LastPs->p = _LA_PROP_PANEL;
     p->PP.LastPs->UseInstance = p;
-    p->PP.LastPs->Type = L'.';
+    p->PP.LastPs->Type = U'.';
 
     la_EnsurePanelExtras(p);
     
@@ -3343,7 +3343,7 @@ int laCheckAndMergeSubColumnsUiList(laUiList *TopUil, laColumn *c, int DoMerge){
 }
 
 laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int Hyper){
-    ut->ExtraProps = laAddPropertyContainer(ut->Identifier, 0,0,L'◳',0,size,0,0,Hyper);
+    ut->ExtraProps = laAddPropertyContainer(ut->Identifier, 0,0,U'◳',0,size,0,0,Hyper);
     ut->FakeProp = memAcquire(sizeof(laSubProp));
     ut->FakeProp->Base.SubProp = ut->ExtraProps;
     ut->FakeProp->Base.Identifier = ut->Identifier;
@@ -3354,7 +3354,7 @@ laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int Hyper){
     return ut->ExtraProps;
 }
 laPropContainer* laCanvasHasExtraProps(laCanvasTemplate *ct, int size, int Hyper){
-    ct->ExtraProps = laAddPropertyContainer(ct->Identifier->Ptr, 0,0,L'◳',0,size,0,0,Hyper);
+    ct->ExtraProps = laAddPropertyContainer(ct->Identifier->Ptr, 0,0,U'◳',0,size,0,0,Hyper);
     ct->FakeProp = memAcquire(sizeof(laSubProp));
     ct->FakeProp->Base.SubProp = ct->ExtraProps;
     ct->FakeProp->Base.Identifier = ct->Identifier->Ptr;
@@ -3418,7 +3418,7 @@ laCanvasTemplate *la_GetCanvasTemplate(char* TargetContainerID, char* TemplateID
 void la_AssignPropExtras(laUiItem* ui){
     if(!ui->Type || !ui->Type->FakeProp) return;
     ui->FakePs.p = ui->Type->FakeProp;
-    ui->FakePs.Type = L'.';
+    ui->FakePs.Type = U'.';
     ui->FakePs.UseInstance = ui;
     ui->ExtraPP.LastPs = &ui->FakePs;
 }
@@ -3426,7 +3426,7 @@ void la_AssignCanvasPropExtras(laUiItem* ui){
     if(!ui->CanvasTemplate || !ui->CanvasTemplate->FakeProp) return;
     laCanvasTemplate*ct=ui->CanvasTemplate;
     ui->FakePs.p = ct->FakeProp;
-    ui->FakePs.Type = L'.';
+    ui->FakePs.Type = U'.';
     ui->FakePs.UseInstance = ui;
     ui->ExtraPP.EndInstance = ui->Extra;
     ui->ExtraPP.LastPs = &ui->FakePs;
@@ -5968,7 +5968,7 @@ laOperator *la_CreateOperator(laOperatorType *at){
         a->PP.LastPs->p->SubProp = at->PC;
         a->PP.LastPs->p->PropertyType = LA_PROP_SUB;
         a->PP.LastPs->p->Identifier = at->PC->Identifier;
-        a->PP.LastPs->Type = L'.';
+        a->PP.LastPs->Type = U'.';
     }
 
     return a;
@@ -6159,7 +6159,7 @@ int laInvokeP(laOperator *From, laOperatorType *at, laEvent *e, laPropPack *This
         lstAppendItem(&MAIN.CurrentWindow->PendingOperators, a);
         a->State = rev;
         a->PP.EndInstance = a->CustomData;
-        if (a->PP.LastPs) a->PP.LastPs->Type = L'.';
+        if (a->PP.LastPs) a->PP.LastPs->Type = U'.';
     }else
         la_DestroyOperator(&a, 0, 0);
 
@@ -6719,7 +6719,7 @@ int la_HandleEvents(laWindow *w){
     return 1;
 }
 int la_AllowInput(uint32_t ch){
-    if(ch>=32 || ch==L'\n' || ch==L'\t' || ch==L'\b') return 1;
+    if(ch>=32 || ch==U'\n' || ch==U'\t' || ch==U'\b') return 1;
     return 0;
 }
 int laCopyToClipboard(unsigned char * text){

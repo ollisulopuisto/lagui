@@ -2652,7 +2652,7 @@ int tnsLoadSystemFontMono(char* from, char* mono){
 
     int full_adv=0,half_adv=0;
     for(int i=0;i<f->NumFaces;i++){
-        if(!FT_Get_Advance(f->ftface[i],L'我',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &full_adv)) break;
+        if(!FT_Get_Advance(f->ftface[i],U'我',FT_LOAD_TARGET_NORMAL | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP, &full_adv)) break;
     }
     for(int i=-2;i<11;i++){
         char* option;
@@ -2936,7 +2936,7 @@ int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLim
     for (i = 0; i < len && UC; i+=advance){
         UC = contentU?contentU[i]:laToUnicode(&content[i], &advance);
         tnsFontSingleCharacter *fsc;
-        if (UC == L'\n'){
+        if (UC == U'\n'){
             if(sx>MaxSX) MaxSX=sx;
             sx = 0; sy += LA_RH; rows++;
             continue;
@@ -3033,7 +3033,7 @@ void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, i
     for (i = 0; i < len && UC; i+=advance){
         UC = contentU?contentU[i]:laToUnicode(&content[i], &advance);
 
-        if (UC == L'\n'){ if(!OneLine){sx = L; sy += LA_RH; continue;}else{ UC=' '; } }
+        if (UC == U'\n'){ if(!OneLine){sx = L; sy += LA_RH; continue;}else{ UC=' '; } }
 
         if (sx + dx > R+1){
             if(Flags&LA_TEXT_LINE_WRAP){ sx=L; sy+=LA_RH; }else{ break; }
@@ -3075,7 +3075,7 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
         tnsFontSingleCharacter *fsc;
         real cx, cy;
 
-        if (UC == L'\n'){ if(!OneLine){sx = L; sy += LA_RH; continue;}else{ UC=' '; } }
+        if (UC == U'\n'){ if(!OneLine){sx = L; sy += LA_RH; continue;}else{ UC=' '; } }
 
         fsc = tfntFetchCharacterW(UC, Flags&LA_TEXT_MONO);
 
@@ -3084,7 +3084,7 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
             if(Flags&LA_TEXT_LINE_WRAP){
                 sx=L; sy+=LA_RH;
             }else{
-                if(Flags&LA_TEXT_OVERFLOW_ARROW){ fsc = tfntFetchCharacterW(L'▷', 0); sx=R-fsc->advx; BreakNow=1; }
+                if(Flags&LA_TEXT_OVERFLOW_ARROW){ fsc = tfntFetchCharacterW(U'▷', 0); sx=R-fsc->advx; BreakNow=1; }
                 else break;
             }
         }

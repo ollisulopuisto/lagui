@@ -1242,14 +1242,14 @@ char *strGetNextString(char **pivot, char *NextMark){
     int FloatArg = 0;
     int i,advance;
 
-    if (**pivot == L'\0') return 0;
+    if (**pivot == U'\0') return 0;
 
-    if (*NextMark == L'~') FloatArg = 1;
+    if (*NextMark == U'~') FloatArg = 1;
 
     //   container@identifier=window  container#window  contianer%
     int UC=1;
     while (!lenth){
-        for (countP; *countP != L'.' && *(*pivot) != L'\0' && UC && *countP && *countP != L'@' && *countP != L'=' && *countP != L'#' && *countP != L'$';){
+        for (countP; *countP != U'.' && *(*pivot) != U'\0' && UC && *countP && *countP != U'@' && *countP != U'=' && *countP != U'#' && *countP != U'$';){
             if((*countP)=='\\'){
                 countP++; lenth++; }
             UC = laToUnicode(countP, &advance);
@@ -1261,7 +1261,7 @@ char *strGetNextString(char **pivot, char *NextMark){
     }
 
     *NextMark = (*pivot)[lenth];
-    if (!(*NextMark)) *NextMark = L'.';
+    if (!(*NextMark)) *NextMark = U'.';
 
     if (lenth){
         result = CreateNewBuffer(char, lenth + 1);
@@ -1271,9 +1271,9 @@ char *strGetNextString(char **pivot, char *NextMark){
             result[pi] = (*pivot)[i]; pi++;
         }
 
-        result[pi] = L'\0';
+        result[pi] = U'\0';
 
-        if ((*pivot)[lenth] == L'\0') *pivot = &((*pivot)[lenth]);
+        if ((*pivot)[lenth] == U'\0') *pivot = &((*pivot)[lenth]);
         else
             (*pivot) += lenth + 1;
 
@@ -1287,10 +1287,10 @@ int strGetStringTerminateBy(char *content, char terminator, char *Out){
     int Skip = 0;
     int i = 0, advance;
 
-    if ((!content) || (*content == L'\0')) return 0;
+    if ((!content) || (*content == U'\0')) return 0;
 
     int UC;
-    for (Ofst; content[Ofst] != terminator && content[Ofst] != L'\0'; ){
+    for (Ofst; content[Ofst] != terminator && content[Ofst] != U'\0'; ){
         UC = laToUnicode(&content[Ofst], &advance);
         for(int a=0;a<advance;a++){
             Out[i] = content[Ofst];
@@ -1307,12 +1307,12 @@ char *strGetNewStringTerminateBy_PivotOver(char *content, char terminator, char 
     int i = 0;
     char *NewString;
 
-    if (!content || *content == L'\0') return 0;
+    if (!content || *content == U'\0') return 0;
 
-    if (IgnoreSpace) for (i; content[i] == L' '; i++) ;
+    if (IgnoreSpace) for (i; content[i] == U' '; i++) ;
 
     int UC,advance;
-    for (Ofst; content[Ofst] != terminator && content[Ofst] != L'\0';){
+    for (Ofst; content[Ofst] != terminator && content[Ofst] != U'\0';){
         UC = laToUnicode(&content[Ofst], &advance);
         Ofst+=advance;
     }
@@ -1321,7 +1321,7 @@ char *strGetNewStringTerminateBy_PivotOver(char *content, char terminator, char 
 
     memcpy(NewString, &content[i], sizeof(char) * (Ofst - i));
 
-    NewString[Ofst - i] = L'\0';
+    NewString[Ofst - i] = U'\0';
 
     *NewPivot = content[Ofst]?&content[Ofst + 1]:&content[Ofst];
 
@@ -1416,7 +1416,7 @@ void strMakeDifferentName(char *Target){
     int Temp;
     if (!sscanf(p, "%d", &Temp)){
         int l = strlen(p);
-        if (p[l - 1] != L'.') strcat(p, ".");
+        if (p[l - 1] != U'.') strcat(p, ".");
         strPrintIntAfter(Target, 0, 001);
     }else{
         sprintf(p, "%d", Temp + 1);
@@ -1459,20 +1459,20 @@ laStringSplitor *strSplitPath(char *path,char terminator){
     ss = memAcquireSimple(sizeof(laStringSplitor));
 
     while (temp_result = strGetNextString(&pivot, &NextType)){
-        if (*temp_result != L'\0'){
+        if (*temp_result != U'\0'){
             sp = memAcquireSimple(sizeof(laStringPart));
             sp->Content = temp_result;
             lstAppendItem(&ss->parts, sp);
             ss->NumberParts += 1;
-            if (NextType == L'$') sp->Type = L'$';
+            if (NextType == U'$') sp->Type = U'$';
             else
                 sp->Type = Type;
-            if (sp->Type == L'='){
-                if (sp->Content[0] >= L'0' && sp->Content[0] <= 9){
+            if (sp->Type == U'='){
+                if (sp->Content[0] >= U'0' && sp->Content[0] <= 9){
                     sscanf(sp->Content, "%d", &sp->IntValue);
                 }
             }
-            if (NextType == L'$') NextType = L'.';
+            if (NextType == U'$') NextType = U'.';
             Type = NextType;
         }
     }
@@ -1545,7 +1545,7 @@ int strMakeInstructions(laStringSplitor **result, char *content){
     if (!ss) ss = *result = memAcquireSimple(sizeof(laStringSplitor));
 
     while (temp_result = strGetNewStringTerminateBy_PivotOver(pivot, '=', &pivot, 0)){
-        if (*temp_result != L'\0'){
+        if (*temp_result != U'\0'){
             sp = memAcquireSimple(sizeof(laStringPart));
             sp->Content = temp_result;
             lstAppendItem(&ss->parts, sp);
@@ -1553,12 +1553,12 @@ int strMakeInstructions(laStringSplitor **result, char *content){
         }
         temp_result = strGetNewStringTerminateBy_PivotOver(pivot, ';', &pivot, 0);
         if (!temp_result) break;
-        if (*temp_result != L'\0'){
+        if (*temp_result != U'\0'){
             sp = memAcquireSimple(sizeof(laStringPart));
             sp->Content = temp_result;
             lstAppendItem(&ss->parts, sp);
             ss->NumberParts += 1;
-            if (temp_result[0] >= L'0' && temp_result[0] <= L'9' || temp_result[0]>=128){
+            if (temp_result[0] >= U'0' && temp_result[0] <= U'9' || temp_result[0]>=128){
                 sscanf(temp_result, "%d", &sp->IntValue);
                 sscanf(temp_result, "%lf", &sp->FloatValue);
             }
@@ -1924,7 +1924,7 @@ void strClearSelection(laStringEdit *se){
         while (sl){
             NextSl = sl->Item.pNext;
             if (i == se->BeginLine){
-                sl->Buf[se->BeginBefore] = L'\0';
+                sl->Buf[se->BeginBefore] = U'\0';
             }else if (i > se->BeginLine && i < se->EndLine){
                 strRemoveLine(se, sl); RemovedLines++;
             }else if (i == se->EndLine){
@@ -1994,10 +1994,10 @@ void strInsertChar(laStringEdit *se, uint32_t a){
     laStringLine *sl;
     strClearSelection(se);
     sl = strGetCursorLine(se, 0);
-    if(a==L'\n'){
+    if(a==U'\n'){
         laStringLine* nl=memAcquireSimple(sizeof(laStringLine));
-        if(sl->Buf[se->CursorBefore]!=L'\0') strcpyU(nl->Buf, &sl->Buf[se->CursorBefore]);
-        sl->Buf[se->CursorBefore]=L'\0';
+        if(sl->Buf[se->CursorBefore]!=U'\0') strcpyU(nl->Buf, &sl->Buf[se->CursorBefore]);
+        sl->Buf[se->CursorBefore]=U'\0';
         se->CursorLine++; se->CursorBefore=0;
         lstInsertItemAfter(&se->Lines, nl, sl); se->TotalLines++;
     }else{

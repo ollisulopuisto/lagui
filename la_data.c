@@ -183,11 +183,11 @@ void laDataBlockNoLongerExists(void *HyperUserMem, laListHandle* UserList){
 void la_NewPropStep(laPropPack *Self, laProp *P, void *UseInstance, char Type){
     laPropStep *ps = memAcquireSimple(sizeof(laPropStep));
 
-    if (Type == L'.' || Type == L'$'){
+    if (Type == U'.' || Type == U'$'){
         ps->p = P;
         ps->UseInstance = UseInstance;
         ps->Type = Type;
-    }elif (Type == L'@' || Type == L'=' || Type == L'#'){
+    }elif (Type == U'@' || Type == U'=' || Type == U'#'){
         ps->p = CreateNewBuffer(char, strlen(P) + 1);
         strcpy(ps->p, P);
         ps->UseInstance = UseInstance;
@@ -207,7 +207,7 @@ void la_FreePropStepCache(laPropStep *GoTarget){
     if (GoTarget->pNext){
         la_FreePropStepCache(GoTarget->pNext);
     }
-    if (GoTarget->Type == L'@' || GoTarget->Type == L'=' || GoTarget->Type == L'#') FreeMem(GoTarget->p);
+    if (GoTarget->Type == U'@' || GoTarget->Type == U'=' || GoTarget->Type == U'#') FreeMem(GoTarget->p);
     memFree(GoTarget);
 }
 void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Value){
@@ -283,7 +283,7 @@ int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, voi
         }
     }
     while (sp){
-        if (sp->Type == L'.' || sp->Type == L'$'){
+        if (sp->Type == U'.' || sp->Type == U'$'){
             void *inst = 0;
             p = la_PropLookup(lst, sp->Content); 
             if (!p) p = la_PropLookup(lstB, sp->Content);
@@ -293,7 +293,7 @@ int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, voi
                 strDestroyStringSplitor(&ss);
                 return 0; //          |-----------------Here Should Include Dollar Instance
             }             //                      V
-            if (sp->Type == L'$'){
+            if (sp->Type == U'$'){
                 inst = SpecifiedInstance[InstanceNum];
                 InstanceNum++;
             }else
@@ -307,7 +307,7 @@ int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, voi
             lst = p->SubProp ? &p->SubProp->Props : 0;
             lstB = p->SubExtra ? &p->SubExtra->Props : 0;
         }else{
-            if (sp->Type == L'@' || sp->Type == L'=' || sp->Type == L'#'){ // || sp->Type== L'~'
+            if (sp->Type == U'@' || sp->Type == U'=' || sp->Type == U'#'){ // || sp->Type== U'~'
                 la_NewPropStep(Self, sp->Content, 0, sp->Type);
             }
         }
@@ -348,18 +348,18 @@ void la_StepPropPack(laPropPack *pp){
         // sub#identifier
         // TODO: Add sub~index grammar
         if (ps->p->PropertyType == LA_PROP_SUB){
-            if (ps->Type == L'@' || ps->Type == L'#'){
+            if (ps->Type == U'@' || ps->Type == U'#'){
             }
-            if (ps->Type == L'$') UseInstance = ps->UseInstance;
-            elif (ps->pNext && ps->pNext->Type != L'.'){
-                if (ps->pNext->Type == L'@'){
+            if (ps->Type == U'$') UseInstance = ps->UseInstance;
+            elif (ps->pNext && ps->pNext->Type != U'.'){
+                if (ps->pNext->Type == U'@'){
                     Value = ps->pNext->pNext;
                     Lookup = la_PropLookup(&ps->p->SubProp->Props, ps->pNext->p);
-                }elif (ps->pNext->Type == L'#'){
+                }elif (ps->pNext->Type == U'#'){
                     Value = ps->pNext;
                     Lookup = la_PropLookupIdentifierItem(&ps->p->SubProp->Props);
                 }
-                if (Value->Type == L'=' || Value->Type == L'#'){ //MUST!
+                if (Value->Type == U'=' || Value->Type == U'#'){ //MUST!
                     UseInstance = la_FindMatchingInstance(ps->UseInstance, ps->p, Lookup, Value);
                 }
                 Value->UseInstance = UseInstance;
@@ -443,12 +443,12 @@ void la_UsePropPack(laPropPack *pp, int ForceRecalc){
     laPropStep *ps = 0;
     //if(pp->LastPs && pp->LastPs->p)printf("%s\n",pp->LastPs->p->Identifier);
     if((!pp->Go) && pp->LastPs){
-        if (pp->LastPs->Type==L'.'){
+        if (pp->LastPs->Type==U'.'){
             laUseDataBlock(pp->RawThis->LastPs->UseInstance, pp->LastPs->p, MAIN.PropMatcherContextP->FrameDistinguish, MAIN.PropMatcherContextP, la_PropPanelUserRemover, ForceRecalc);
         }
     }
     for (ps = pp->Go; ps; ps = ps->pNext){
-        if (ps->Type==L'.'){
+        if (ps->Type==U'.'){
             laUseDataBlock(ps->UseInstance, ps->p, MAIN.PropMatcherContextP->FrameDistinguish, MAIN.PropMatcherContextP, la_PropPanelUserRemover, ForceRecalc);
         }
     }
@@ -456,12 +456,12 @@ void la_UsePropPack(laPropPack *pp, int ForceRecalc){
 void la_StopUsingPropPack(laPropPack *pp){
     laPropStep *ps;
     if((!pp->Go) && pp->LastPs){
-        if (pp->LastPs->Type==L'.'&&pp->LastPs->p->Container &&pp->LastPs->p->Container->Hyper){
+        if (pp->LastPs->Type==U'.'&&pp->LastPs->p->Container &&pp->LastPs->p->Container->Hyper){
             laStopUsingDataBlock(pp->RawThis->LastPs->UseInstance, pp->LastPs->p, MAIN.PropMatcherContextP);
         }
     }
     for (ps = pp->Go; ps; ps = ps->pNext){
-        if (ps->Type==L'.'&&ps->p->Container&&ps->p->Container->Hyper){
+        if (ps->Type==U'.'&&ps->p->Container&&ps->p->Container->Hyper){
             laStopUsingDataBlock(ps->UseInstance, ps->p, MAIN.PropMatcherContextP);
         }
         //la_RemovePropUserNode(ps);
@@ -667,7 +667,7 @@ laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name
     pc->Name = Name;
     pc->Description = Description;
     pc->UiDefine = DefaultUiDefine;
-    pc->IconID = IconID ? IconID : L'📦';
+    pc->IconID = IconID ? IconID : U'📦';
 
     pc->OtherAlloc = (IsHyper&LA_PROP_OTHER_ALLOC)?1:0;
     pc->Hyper = pc->OtherAlloc?0:(IsHyper&LA_PROP_HYPER_BITS);
@@ -680,7 +680,7 @@ laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name
             0,LA_WIDGET_COLLECTION_SELECTOR,laui_ManagedUDFItem,-1,laget_InstanceUDF,laget_InstanceActiveUDF,laget_ListNext,laset_InstanceUDF,0,0,0,LA_UDF_REFER|LA_UDF_IGNORE);
         laAddIntProperty(pc, "__hyper", "Hyper", "Hyper level of this data block", 0,0,0,0,0,0,0,0,-1,laget_InstanceHyperLevel,0,0,0,0,0,0,0,0,0,LA_READ_ONLY|LA_UDF_IGNORE);
         laProp* p=laAddEnumProperty(pc, "__modified", "Modified", "Data block is modified", LA_WIDGET_ENUM_ICON_PLAIN,0,0,0,0,-1,laget_InstanceModified,0,0,0,0,0,0,0,0,LA_READ_ONLY|LA_UDF_IGNORE);
-        laAddEnumItemAs(p, "MODIFIED", "Modified", "Data block is modified", 1, L'🌑');
+        laAddEnumItemAs(p, "MODIFIED", "Modified", "Data block is modified", 1, U'🌑');
         laAddEnumItemAs(p, "CLEAN", "Clean", "Data block is clean", 0, 0);
         laAddStringProperty(pc, "__uid","UID","UID for shared resoure lookup",0,0,0,0,0,-1,0,laget_InstanceUID,laset_InstanceUID,0,LA_UDF_IGNORE);
     }
@@ -1106,7 +1106,7 @@ int laGetPrefixP(laPropPack *p, char buf[8][64]){
     if (!prefix) return 0;
 
     int len=strlen(prefix);
-    while ((prefix[i] != L'\0') && (i+=1+strGetStringTerminateBy(&prefix[i], L',', &buf[row]))){
+    while ((prefix[i] != U'\0') && (i+=1+strGetStringTerminateBy(&prefix[i], U',', &buf[row]))){
         row++; if(i>=len){break;}
     }
 
@@ -1118,7 +1118,7 @@ int laGetPrefix(laProp *p, char buf[8][64]){
 
     if (!prefix) return 0;
 
-    while ((prefix[i] != L'\0') && (i += 1 + strGetStringTerminateBy(&prefix[i], L',', &buf[row]))) row++;
+    while ((prefix[i] != U'\0') && (i += 1 + strGetStringTerminateBy(&prefix[i], U',', &buf[row]))) row++;
 
     return 1;
 }
@@ -2056,7 +2056,7 @@ void laSetRootInstance(void *root){
 }
 
 laPropContainer *laDefineRoot(){
-    if (!MAIN.DataRoot.Root) MAIN.DataRoot.Root = laAddPropertyContainer("root", "__ROOT__", "Root Node In NUL4.0 Data System", L'🞈', 0, 0, 0, 0, 2|LA_PROP_OTHER_ALLOC);
+    if (!MAIN.DataRoot.Root) MAIN.DataRoot.Root = laAddPropertyContainer("root", "__ROOT__", "Root Node In NUL4.0 Data System", U'🞈', 0, 0, 0, 0, 2|LA_PROP_OTHER_ALLOC);
     return MAIN.DataRoot.Root;
 }
 
@@ -2423,7 +2423,7 @@ void la_WriteSingleProperty(laUDF *udf, void *FromInstance, laProp *p){
 void la_GetPropPackFullPath(laPropPack *pp, char *result){
     char buf[1024], upbuf[1024]={0}; if(!pp){result[0]=0; return;}
     laPropStep *ps;
-    buf[0] = L'\0';
+    buf[0] = U'\0';
     upbuf[0] = 0;
 
     if (pp->Go){
@@ -2449,13 +2449,13 @@ void la_GetPropPackFullPath(laPropPack *pp, char *result){
 void la_GetPropPackPath(laPropPack *pp, char *result){
     char buf[1024], upbuf[1024]={0};
     laPropStep *ps;
-    buf[0] = L'\0';
+    buf[0] = U'\0';
     upbuf[0] = 0;
     char Sep[2] = {0};
 
     for (ps = pp->Go; ps; ps = ps->pNext){
         if (!ps->p->Identifier) break;
-        if (ps->Type == L'.' || !ps->Type) strcat(buf, ps->p->Identifier);
+        if (ps->Type == U'.' || !ps->Type) strcat(buf, ps->p->Identifier);
         else
             strcat(buf, ps->p);
         if (ps->pNext) strcat(buf, (Sep[0] = ((laPropStep *)ps->pNext)->Type) ? Sep : ".");
@@ -2861,7 +2861,7 @@ laUDFContentNode *la_AppendUDFContentNode(laUDFContentInstance *Parent, laPropPa
     ucn->PP.Go = &ucn->FakePS;
     ucn->PP.LastPs = &ucn->FakePS;
     ucn->FakePS.p = p;
-    ucn->FakePS.Type = L'.';
+    ucn->FakePS.Type = U'.';
     ucn->PP.RawThis = &Parent->Parent->PP;
     ucn->Parent = Parent;
     ucn->FileSeek = FileSeek;
@@ -3446,7 +3446,7 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
             int LastOffset;
             la_ReadString(udf, buf);
             LastOffset = strlen(buf) - 1;
-            buf[LastOffset] = buf[LastOffset] == L'.' ? 0 : buf[LastOffset];
+            buf[LastOffset] = buf[LastOffset] == U'.' ? 0 : buf[LastOffset];
             logPrint("    Prop Segment \"%s\" ...\n", buf);
             la_GetPropFromPath(&SubPP, 0, buf, 0);
             la_StepPropPack(&SubPP);
