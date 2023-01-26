@@ -50,8 +50,8 @@
 #ifdef __linux__
 #include <unistd.h>
 #include <dirent.h>
-#include <locale.h>
 #endif
 
+#include <locale.h>
 #include <sys/stat.h>
 #include <time.h>

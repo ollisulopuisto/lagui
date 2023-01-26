@@ -321,6 +321,16 @@ void laset_PanelSnapDistance(laPanel *p, int index, int n){
         break;
     }
 }
+void laread_PanelSnapDistance(laPanel* p, int index, int n) {
+    int a;
+    if (!n) return;
+    switch (index) { //lrtb
+    case 0: p->SL = n; break;
+    case 1: p->SR = n; break;
+    case 2: p->ST = n; break;
+    case 3: p->SB = n; break;
+    }
+}
 void laset_PanelSnapEnable(laPanel *p, int index, int n){
     laWindow *w = MAIN.CurrentWindow;
     int a;
@@ -1210,7 +1220,7 @@ void la_RegisterInternalProps(){
                 laAddEnumItem(ep, "no", "No Snap", "Not Snapped to edge", 0);
                 laAddEnumItem(ep, "yes", "Snap", "Snapped to edge", U'🞉');
             } //don't swap order with the one below
-            laAddIntProperty(p, "snap", "Snap Distance", "Snapping Distance To Edges", 0,"Left,Right,Top,Bottom", "px", 0,0,1, 0,0,offsetof(laPanel, SL), 0,0,4, 0,laset_PanelSnapDistance, 0,0,0,0,0,0);
+            laAddIntProperty(p, "snap", "Snap Distance", "Snapping Distance To Edges", 0,"Left,Right,Top,Bottom", "px", 0,0,1, 0,0,offsetof(laPanel, SL), 0,0,4, 0,laset_PanelSnapDistance, 0,0,0, laread_PanelSnapDistance,0,0);
             laAddIntProperty(p, "show", "Show", "The Panel Is Shown Or Not", 0,0,0,0,0,1, 0,0,offsetof(laPanel, Show), 0,0,0,0,0,0,0,0,0,0,0);
             laAddIntProperty(p, "mode", "Mode", "Normal/Floating/Static/Modal etc.", 0,0,0,0,0,1, 0,0,offsetof(laPanel, Mode), 0,0,0,0,0,0,0,0,0,0,LA_READ_ONLY);
             ep = laAddEnumProperty(p, "is_menu_panel", "Is Menu Panel", "Is Menu Panel", 0,0,0,0,0,offsetof(laPanel, IsMenuPanel), 0,0,0,0,0,0,0,0,0,0);{

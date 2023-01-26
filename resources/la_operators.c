@@ -1040,6 +1040,28 @@ int OPINV_Fullscreen(laOperator *a, laEvent *e){
     };
     XSendEvent(MAIN.dpy, XRootWindow(MAIN.dpy, XDefaultScreen(MAIN.dpy)), False, SubstructureRedirectMask | SubstructureNotifyMask, (XEvent*) &msg);
 #endif
+#ifdef _WIN32
+    DWORD dwStyle = GetWindowLong(w->win, GWL_STYLE);
+    static WINDOWPLACEMENT g_wpPrev = { sizeof(g_wpPrev) };
+    if (full){
+        MONITORINFO mi = { sizeof(mi) };
+        if (GetWindowPlacement(w->win, &g_wpPrev) &&
+            GetMonitorInfo(MonitorFromWindow(w->win,
+                MONITOR_DEFAULTTOPRIMARY), &mi)) {
+            SetWindowLong(w->win, GWL_STYLE,
+                dwStyle & ~WS_OVERLAPPEDWINDOW);
+            SetWindowPos(w->win, HWND_TOP,
+                mi.rcMonitor.left, mi.rcMonitor.top,
+                mi.rcMonitor.right - mi.rcMonitor.left,
+                mi.rcMonitor.bottom - mi.rcMonitor.top,
+                SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+    }else{
+        SetWindowLong(w->win, GWL_STYLE,dwStyle|WS_OVERLAPPEDWINDOW);
+        SetWindowPlacement(w->win, &g_wpPrev);
+        SetWindowPos(w->win,NULL,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOOWNERZORDER|SWP_FRAMECHANGED);
+    }
+#endif
     w->IsFullScreen=full;
     laRedrawCurrentWindow();
     return LA_FINISHED;

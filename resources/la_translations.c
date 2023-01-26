@@ -19,6 +19,7 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Not yet implemened on Windows.","尚未在Windows上实现。",
 "Set Min","调成最小",
 "Set Max","调成最大",
 "Restore Default","恢复默认值",
