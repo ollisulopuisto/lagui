@@ -564,7 +564,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
 
     la_ScanWacomDevices(MAIN.dpy,XIAllDevices);
     
-    MAIN.GLMajor=MAIN.GLMajor<0?GLMajor:3; MAIN.GLMinor=MAIN.GLMinor<0:GLMinor:3; MAIN.BufferSamples=BufferSamples;
+    MAIN.GLMajor=MAIN.GLMajor<0?GLMajor:3; MAIN.GLMinor=MAIN.GLMinor<0?GLMinor:3; MAIN.BufferSamples=BufferSamples;
     logPrint("Chosen OpenGL version %d.%d\n",MAIN.GLMajor,MAIN.GLMinor);
 
     int visual_attribs[] = {
