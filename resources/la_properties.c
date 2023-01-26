@@ -350,7 +350,7 @@ void laget_LayoutTitle(laLayout *l, char *result){
 }
 void laset_LayoutTitle(laLayout *l, char *content){
     strSafeSet(&l->ID, content);
-    laRenameWindow(MAIN.CurrentWindow, l->ID->Ptr);
+    if(l->ID->Ptr) laRenameWindow(MAIN.CurrentWindow, l->ID->Ptr);
 }
 //void* laget_LayoutPanelFirst(laLayout* l) {
 //	return l->Panels.pFirst;

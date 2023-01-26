@@ -257,14 +257,14 @@ typedef struct _laStringPart laStringPart;
 struct _laStringPart {
 	laListItem  Item;
 	char *      Content;
-	int        IntValue;
-	real      FloatValue;
-	char       Type;
+	int         IntValue;
+	real        FloatValue;
+	char        Type;
 };
 
 STRUCTURE(laStringLine) {
 	laListItem Item;
-	wchar_t   Buf[1024];//unicode
+	uint32_t   Buf[1024];//unicode
 };
 
 STRUCTURE(laStringEdit) {
