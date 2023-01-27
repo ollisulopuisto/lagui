@@ -288,10 +288,16 @@ STRUCTURE(laExtraPreferencePage){
 
 STRUCTURE(laProgressDisplay){
     char String[256];
+    SYSWINDOW w;
 #ifdef __linux__
-    SYSWINDOW* w;
     GC gc;
     XGCValues gc_values;
+#endif
+#ifdef _WIN32
+    HBRUSH brush_bg;
+    HBRUSH brush_fg;
+    HPEN pen_fg;
+    HDC hdc;
 #endif
     laTimeRecorder TimeCalled;
     real p1,p2;
@@ -1611,6 +1617,7 @@ void logPrintNew(char* format, ...);
 
 #ifdef _WIN32
 LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK LA_ProgressWindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 #endif
 
 void la_RegisterMainOperators();
@@ -1992,6 +1999,7 @@ void la_RefreshThemeColor(laTheme* th);
 #define LA_VEC2(c) (c)[0], (c)[1]
 #define LA_SET3(c, a1,a2,a3) { (c)[0]=a1; (c)[1]=a2; (c)[2]=a3; }
 #define LA_COLOR3_TO_HEX(c) (((int)((c)[0]*255)<<16)|((int)((c)[1]*255)<<8)|((int)((c)[2]*255)<<0))
+#define LA_COLOR3_TO_RGB(c) (RGB((int)((c)[0]*255),(int)((c)[1]*255),(int)((c)[2]*255)))
 
 int laIsInUiItem(laUiItem *ui, int x, int y);
 int laIsInBound(int x, int y, int l, int r, int u, int b);

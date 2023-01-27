@@ -1342,7 +1342,7 @@ int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLim
 int tnsStringGetWidth(char *content, int Count, int UseMono);
 int tnsStringGetWidthU(uint32_t *contentU, int Count, int UseMono);
 void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags);
-int tnsDrawLCD7_ProgressX11(real x, real y, real Percent);
+int tnsDrawLCD7_ProgressSystem(real x, real y, real Percent);
 void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags);
 void tnsDrawStringAutoM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags);
 void tnsDrawStringAuto(char *content, real Color[4], int L, int R, int T, int Flags);
