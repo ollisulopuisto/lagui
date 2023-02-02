@@ -1386,6 +1386,8 @@ void tnssRGB2XYZ(tnsVector3d rgb,tnsVector3d xyz);
 void tnsClay2XYZ(tnsVector3d rgb,tnsVector3d xyz);
 void tnsXYZ2sRGB(tnsVector3d xyz,tnsVector3d rgb);
 void tnsXYZ2Clay(tnsVector3d xyz,tnsVector3d rgb);
+void tnsRGB2Clay(tnsVector3d rgb, tnsVector3d clay);
+void tnsClay2RGB(tnsVector3d clay, tnsVector3d rgb);
 
 void tns2LogsRGBSingle(real* a);
 void tns2LinearsRGBSingle(real* a);
