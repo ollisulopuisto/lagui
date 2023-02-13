@@ -874,7 +874,6 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     MAIN.Animation.FrameStep = 1;
 
     laAddResourceFolder(".");
-    laAddResourceFolder("/home/yiming/Documents/sync/Projects/2022/nul5/build");
 
     laSetMenuBarTemplates(laui_DefaultMenuButtons, laui_DefaultMenuExtras, "🧩LaGUI 2022");
 
