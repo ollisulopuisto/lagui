@@ -350,6 +350,7 @@ STRUCTURE(LA){
 #ifdef _WIN32
     HINSTANCE hinstance;
     HDC hdc;
+    int WinTabAvaliable;
 #endif
 #ifdef __linux__
     XVisualInfo* xvi;
