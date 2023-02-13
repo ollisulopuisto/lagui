@@ -126,6 +126,10 @@ int OPINV_RefreshControllers(){
 #ifdef __linux__
     la_ScanWacomDevices(MAIN.dpy,XIAllDevices);
 #endif
+#ifdef _WIN32
+    MAIN.WinTabOpened = 0;
+    if(MAIN.CurrentWindow){ la_OpenWacomWinTab(MAIN.CurrentWindow->win); }
+#endif
     return LA_FINISHED;
 }
 

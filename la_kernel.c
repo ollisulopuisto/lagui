@@ -228,24 +228,28 @@ void la_DestroySystemWindowX11(laWindow* w) {
 };
 #endif //linux
 #ifdef _WIN32
+#include <msgdef.h>
 #include <wintab.h>
-void la_ScanWacomDevices(){
-    if(!MAIN.WinTabAvailable) return;
+#include <wintab_utils.h>
+#define PACKETDATA	(PK_X | PK_Y | PK_STATUS | PK_BUTTONS | PK_NORMAL_PRESSURE | PK_TANGENT_PRESSURE | PK_ORIENTATION | PK_TIME | PK_CURSOR)
+#define PACKETMODE	PK_BUTTONS
+#include <pktdef.h>
+
+void la_OpenWacomWinTab(HWND hwnd){
+    if((!MAIN.WinTabAvailable)||(MAIN.WinTabOpened)) return;
+
+    static LOGCONTEXT glogContext = { 0 };
 
     HCTX hctx = NULL;
-	UINT wDevice = 0;
-	UINT wExtX = 0;
-	UINT wExtY = 0;
-	UINT wWTInfoRetVal = 0;
-	AXIS TabletX = { 0 };
-	AXIS TabletY = { 0 };
+	UINT wDevice = 0; UINT wExtX = 0; UINT wExtY = 0;
+	UINT wWTInfoRetVal = 0; AXIS TabletX = { 0 }; AXIS TabletY = { 0 };
 
 	glogContext.lcOptions |= CXO_SYSTEM;
 	wWTInfoRetVal = gpWTInfoA(WTI_DEFSYSCTX, 0, &glogContext);
 	assert(wWTInfoRetVal == sizeof(LOGCONTEXT));
 
 	assert(glogContext.lcOptions & CXO_SYSTEM);
-	wsprintf(glogContext.lcName, "PrsTest Digitizing %p", hInst);
+	wsprintf(glogContext.lcName, "PrsTest Digitizing %p", MAIN.hinstance);
 	glogContext.lcOptions |= CXO_MESSAGES;
 	glogContext.lcPktData = PACKETDATA;
 	glogContext.lcPktMode = PACKETMODE;
@@ -258,6 +262,9 @@ void la_ScanWacomDevices(){
 	wWTInfoRetVal = gpWTInfoA(WTI_DEVICES, DVC_Y, &TabletY);
 	assert(wWTInfoRetVal == sizeof(AXIS));
 
+    AXIS tabletPressure = { 0 };
+    gpWTInfoA(WTI_DEVICES, DVC_NPRESSURE, &tabletPressure); MAIN.WinTabMaxPenPressure = tabletPressure.axMax + 1;
+
 	glogContext.lcInOrgX = 0;
 	glogContext.lcInOrgY = 0;
 	glogContext.lcInExtX = TabletX.axMax;
@@ -266,11 +273,15 @@ void la_ScanWacomDevices(){
 	glogContext.lcOutOrgX = GetSystemMetrics(SM_XVIRTUALSCREEN);
 	glogContext.lcOutOrgY = GetSystemMetrics(SM_YVIRTUALSCREEN);
 	glogContext.lcOutExtX = GetSystemMetrics(SM_CXVIRTUALSCREEN); //SM_CXSCREEN);
-	glogContext.lcOutExtY = -GetSystemMetrics(SM_CYVIRTUALSCREEN);	//lower left to upper left. SM_CYSCREEN);
+	glogContext.lcOutExtY = -GetSystemMetrics(SM_CYVIRTUALSCREEN);	// lower left to upper left. SM_CYSCREEN);
 
-	hctx = gpWTOpenA(hWnd, &glogContext, FALSE);
+	hctx = gpWTOpenA(hwnd, &glogContext, FALSE);
 
-	return hctx;
+    if (!hctx)return;
+
+    gpWTEnable(hctx, 1); MAIN.WinTabOpened = 1;
+
+    logPrintNew("Successfully opened Wacom input device via WinTab.\n");
 }
 
 void laHideCursor() {
@@ -358,6 +369,7 @@ SYSWINDOW la_CreateWindowWin32(int x, int y, int w, int h, char* title, int Sync
         x, y, w, h, 0, 0, *inst, 0);
     if (!hwnd) { int a = GetLastError(); printf("%d", a); return 0; }
 
+    if (!MAIN.WinTabOpened) { la_OpenWacomWinTab(hwnd); }
     return hwnd;
 };
 void la_DestroySystemWindowWin32(laWindow* w) {
@@ -794,10 +806,10 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
         return 0;
     }
 
-    logPrintNew("Trying to load WinTab for stylus input...\n"); int WtAvailable=1;
-    if (!LoadWintab()){ logPrint("WinTab not available."); WtAvailable=0; }
-	if (!gpWTInfoA(0, 0, NULL)){ logPrint("WinTab servicenot available. (gpWTInfoA() returns 0)."); WtAvailable=0; }
-    if(WtAvailable){ MAIN.WinTabAvailable=1; }
+    logPrint("Trying to load WinTab for stylus input...\n"); int WtAvailable=1;
+    if (!LoadWintab()){ logPrint("WinTab not available.\n"); WtAvailable=0; }
+	if (!gpWTInfoA(0, 0, NULL)){ logPrint("WinTab service is not available. (gpWTInfoA() returns 0).\n"); WtAvailable=0; }
+    if (WtAvailable){ MAIN.WinTabAvailable=1; logPrint("WinTab service is available.\n"); }
 
 #endif
 
@@ -844,6 +856,8 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     MAIN.ZoomSpeed2D = 0.01;
     MAIN.IdleTime = 0.75;
     MAIN.TooltipCloseDistance = 30;
+
+    MAIN.InkOrWinTab = 1; /* Default use wacom wintab input. */
 
     //display:
     MAIN.FloatingAlpha = 0.7;
@@ -956,6 +970,7 @@ void laShutoff(int SavePrefereces){
 #endif
 #ifdef _WIN32
     wglDeleteContext(MAIN.glc);
+    UnloadWintab();
 #endif
 }
 
@@ -6668,6 +6683,9 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
     UINT32 pointerId; POINTER_INPUT_TYPE pointerType;
     POINTER_PEN_INFO penInfo; POINTER_TOUCH_INFO touchInfo;
     POINT point;
+    PACKET pkt;
+    static POINT ptOld, ptNew;
+    static UINT prsOld, prsNew;
     if (!hwnd) return DefWindowProc(hwnd, message, wparam, lparam);
     switch (message) {
     case WM_PAINT:
@@ -6675,7 +6693,7 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
         break;
     case WM_MOUSEMOVE:
         la_SendMouseEvent(hwnd, LA_MOUSEMOVE, PARAM_2_FROM(lparam));
-        MAIN.IsPen = 0; MAIN.PointerIsEraser = 0;
+        MAIN.IsPen = 0;
         break;
 
     case WM_LBUTTONDOWN: la_SendMouseEvent(hwnd, LA_L_MOUSE_DOWN, PARAM_2_FROM(lparam)); break;
@@ -6689,6 +6707,15 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
         if ((wheelmark = HIWORD(wparam)) > 0) WheelDir = LA_MOUSEUP;
         else if ((wheelmark = HIWORD(wparam)) < 0) WheelDir = LA_MOUSEDOWN;
         la_SendMouseEvent(hwnd, WheelDir|LA_KEY_MOUSE_SCROLL, PARAM_2_FROM(lparam));
+        break;
+    case WT_PACKET:
+        if (!MAIN.InkOrWinTab) { break; /* Use Windows Ink. */ }
+        if (gpWTPacket((HCTX)lparam, wparam, &pkt)){
+            MAIN.StylusPressure = (real)pkt.pkNormalPressure/MAIN.WinTabMaxPenPressure;
+            real angle = (real)pkt.pkOrientation.orAzimuth / 3600*TNS_PI*2+TNS_PI/2;
+            MAIN.StylusAngleX = cos(angle); MAIN.StylusAngleY = sin(angle);
+            MAIN.IsPen = 1; MAIN.PointerIsEraser=((pkt.pkStatus & TPS_INVERT)==TPS_INVERT);
+        }
         break;
 
     case WM_SYSCOMMAND:
@@ -6706,6 +6733,7 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
         la_CommandResizeWindow(hwnd, 0, 0, LOWORD(lparam), HIWORD(lparam));
         break;
     case WM_POINTERUPDATE:
+        if (MAIN.InkOrWinTab) { break;/* Use WinTab. */ }
         pointerId = GET_POINTERID_WPARAM(wparam);
         pointerType = PT_POINTER;
 

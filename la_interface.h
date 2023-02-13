@@ -350,7 +350,8 @@ STRUCTURE(LA){
 #ifdef _WIN32
     HINSTANCE hinstance;
     HDC hdc;
-    int WinTabAvaliable;
+    int WinTabAvailable, WinTabOpened, WinTabMaxPenPressure, WinTabMaxEraserPressure;
+    int InkOrWinTab;
 #endif
 #ifdef __linux__
     XVisualInfo* xvi;
@@ -1791,7 +1792,12 @@ laUiType *la_RegisterUiType(const char *Identifer, int ForType, const char *UseO
 void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
 
+#ifdef __linux__
 void la_ScanWacomDevices(SYSTEMDISPLAY *display, int deviceid);
+#endif
+#ifdef _WIN32
+void la_OpenWacomWinTab(HWND hwnd);
+#endif
 
 void laSetFontFolderPath(char* absolute);
 int laGetReady();

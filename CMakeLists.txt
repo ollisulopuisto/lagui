@@ -19,11 +19,12 @@ find_package(GLEW REQUIRED)
 add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 
-file(GLOB_RECURSE SOURCE_FILES 
+file(GLOB SOURCE_FILES 
 	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp)
 
-file(GLOB_RECURSE HEADER_FILES 
+file(GLOB HEADER_FILES 
 	./*.h ./*.hpp ./resources/*.h ./resources/*.hpp)
+
 
 add_definitions(-DLAGUI_FONT_CUSTOM_PATH=\"${LAGUI_FONT_CUSTOM_PATH}\")
 add_definitions(-w)
@@ -36,6 +37,12 @@ include_directories(
 	${FREETYPE_INCLUDE_DIRS}
     lagui
 )
+
+if(WIN32)
+list(APPEND SOURCE_FILES ./wintab/wintab_utils.c)
+file(GLOB wintabfiles ./wintab/*.h )
+list(APPEND HEADER_FILES ${wintabfiles})
+endif()
 
 set(LAGUI_FONTS
     "fonts/NotoEmoji-Regular.ttf"

@@ -1322,11 +1322,15 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
 
             laShowLabel(muil, mc, "Wacom Devices:", 0, 0);
 #ifdef _WIN32
-            laShowLabel(muil, mc, "Not yet implemened on Windows.", 0, 0);
-#endif
+            b=laBeginRow(muil,mcl,0,0); laShowLabel(muil, mcl, "Driver:", 0, 0)->Flags|=LA_TEXT_ALIGN_RIGHT;
+            laShowItem(muil, mcl, 0, "LA_refresh_controllers")->Flags|=LA_UI_FLAGS_ICON;
+            laEndRow(muil, b);
+            laShowItem(muil, mcr, 0, "la.user_preferences.wacom_driver");
+#else
             laShowItem(muil, mcl, 0, "la.user_preferences.wacom_device_stylus");
             laShowItem(muil, mcl, 0, "la.user_preferences.wacom_device_eraser");
             laShowItemFull(muil, mcr, 0, "LA_refresh_controllers",0,"text=Refresh",0,0);
+#endif
         }
 
         muil = laAddTabPage(bracket, "Resource");{
