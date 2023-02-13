@@ -42,6 +42,7 @@ if(WIN32)
 list(APPEND SOURCE_FILES ./wintab/wintab_utils.c)
 file(GLOB wintabfiles ./wintab/*.h )
 list(APPEND HEADER_FILES ${wintabfiles})
+include_directories(wintab)
 endif()
 
 set(LAGUI_FONTS

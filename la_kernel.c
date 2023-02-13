@@ -991,6 +991,7 @@ void laEnsureUserPreferences(){
     laClearUDFRegistries(); while(MAIN.ResourceFolders.pFirst){ laRemoveResourceFolder(MAIN.ResourceFolders.pFirst); }
     laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE,0);
     laCloseUDF(udf);
+    laRefreshUDFRegistries();
 }
 
 void laAddExtraExtension(int FileType, ...){
