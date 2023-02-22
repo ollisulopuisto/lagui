@@ -19,6 +19,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Move Left","向左移动",
+"Move Right","向右移动",
 "Driver:","驱动程序：",
 "Not yet implemened on Windows.","尚未在Windows上实现。",
 "Set Min","调成最小",
