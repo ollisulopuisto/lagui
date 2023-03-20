@@ -3502,7 +3502,7 @@ void tnsDestroyObject(tnsObject *o){
 
     if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
         if(mo->v) arrFree(&mo->v, &mo->maxv); if(mo->e) arrFree(&mo->e, &mo->maxe);
-        if(mo->f){ for(int i=0;i<mo->totf;i++){ free(mo->f[i].loop); } arrFree(&mo->f, &mo->maxf); }
+        if(mo->f){ for(int i=0;i<mo->totf;i++){ free(mo->f[i].loop); mo->f[i].loop=0; } arrFree(&mo->f, &mo->maxf); }
         mo->totv=mo->tote=mo->totf=0;
         tnsInvalidateMeshBatch(o);
     }
