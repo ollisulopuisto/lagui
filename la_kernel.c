@@ -2177,6 +2177,8 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
     if((ui=w->MaximizedUi) && w->MaximizedUiPanel && ui->Type->Draw && ui->CanvasTemplate->SecondDraw){
         MAIN.CurrentPanel=w->MaximizedUiPanel; laPanel* p=w->MaximizedUiPanel; int DrawState_=0;
         if(p->Refresh){
+            tnsUseShader(T->immShader);tnsEnableShaderv(T->immShader);
+            tnsUniformOutputColorSpace(T->immShader,w->OutputColorSpace);
             if(p->Refresh&LA_TAG_RECALC){
                 la_SetPropMathcerContext(p);
                 laRecalcPanelImmediate(p);
