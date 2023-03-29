@@ -55,6 +55,8 @@ void la_RootObjectDrawFullscreenQuad(tnsOffscreen* DeferredOffScr,tnsCamera* c, 
 
 #define LA_DEPTH_RESOLUTION 1024
 
+void la_3DViewEnsureCamera(laCanvasExtra* e);
+
 void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     laCanvasExtra *e = ui->Extra;
     la_3DViewEnsureCamera(e);
