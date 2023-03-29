@@ -198,7 +198,7 @@ STRUCTURE(laEvent){
     uint32_t Input;
 
     int GoodPressure,IsEraser;
-    real Pressure,AngleX,AngleY;
+    real Pressure,Orientation,Deviation;
 
     void *Localized;
 
@@ -361,8 +361,8 @@ STRUCTURE(LA){
     int xi_opcode;
 #endif
     int InkOrWinTab;
-    int WacomDeviceStylus; real StylusPressure, StylusAngleX, StylusAngleY, StylusMaxPressure;
-    int WacomDeviceEraser; real EraserPressure, EraserAngleX, EraserAngleY, EraserMaxPressure;
+    int WacomDeviceStylus; real StylusPressure, StylusOrientation, StylusDeviation, StylusMaxPressure;
+    int WacomDeviceEraser; real EraserPressure, EraserOrientation, EraserDeviation, EraserMaxPressure;
     int PointerIsEraser,IsPen;
     int evLastX,evLastY;
 
