@@ -35,7 +35,6 @@
 //#include "la_icon.h"
 #include "la_tns.h"
 
-
 #ifdef __cplusplus
     }
 #endif
@@ -55,3 +54,6 @@
 #include <locale.h>
 #include <sys/stat.h>
 #include <time.h>
+
+#include "nanovg.h"
+#include "nanovg_gl.h"

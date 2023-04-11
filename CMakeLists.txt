@@ -45,6 +45,11 @@ list(APPEND HEADER_FILES ${wintabfiles})
 include_directories(wintab)
 endif()
 
+list(APPEND SOURCE_FILES ./nanovg/nanovg.c)
+file(GLOB nvgfiles ./nanovg/*.h )
+list(APPEND HEADER_FILES ${nvgfiles})
+include_directories(nanovg)
+
 set(LAGUI_FONTS
     "fonts/NotoEmoji-Regular.ttf"
     "fonts/NotoSansCJK-Regular.ttc"

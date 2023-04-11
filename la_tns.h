@@ -350,7 +350,6 @@ struct _tnsOffscreen
 
     tnsTexture *pColor[16];
     tnsTexture *pDepth;
-    tnsTexture *pStencil;
 
     GLuint FboHandle;
 
@@ -940,6 +939,8 @@ void tnsInitBuiltinShaders();
 void tnsInitWindowDefaultRenderConfig();
 void tnsQuit();
 
+void tnsRestoreFromNanoVG();
+
 real *tnsGetModelMatrix();
 real *tnsGetViewMatrix();
 real *tnsGetProjectionMatrix();
@@ -1256,7 +1257,7 @@ tnsTexture *tnsCreate3DTexture(GLint glInternalFormat, int w, int h, int slices)
 void tnsConfigure2DTexture(tnsTexture *t);
 void tnsConfigure3DTexture(tnsTexture *t);
 void tnsReconfigureTextureParameters(int Multisample);
-tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth);
+tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth, int WithStencil);
 tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h);
 void tnsCopyScreenTo2DTexture(tnsTexture *target, int x_lower_left, int y_lower_left, int w, int h);
 void tnsActiveTexture(GLenum tex);

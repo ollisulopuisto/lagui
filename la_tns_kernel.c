@@ -1385,6 +1385,13 @@ void tnsQuit(){
     memFree(T);
 }
 
+void tnsRestoreFromNanoVG(){
+    glBindVertexArray(T->GlobalVAO);
+    tnsUseImmShader(); tnsEnableShaderv(T->immShader);
+	glActiveTexture(GL_TEXTURE0);
+    glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+}
+
 tnsMatrixStackItem *tKnlGetCurrentMatStackItem(){
     return &T->stack.level[T->stack.current_level];
 }
@@ -1655,10 +1662,11 @@ void tnsConfigure2DTexture(tnsTexture *t){
     }else{
         int isDepth=t->GLTexBitsType==GL_DEPTH_COMPONENT||t->GLTexBitsType==GL_DEPTH_COMPONENT16||
             t->GLTexBitsType==GL_DEPTH_COMPONENT24||t->GLTexBitsType==GL_DEPTH_COMPONENT32F;
-        int format=isDepth?GL_DEPTH_COMPONENT:GL_RGBA;
+        int format=isDepth?GL_DEPTH_COMPONENT:GL_RGBA; int type=GL_UNSIGNED_BYTE;
+        if(t->GLTexBitsType==GL_DEPTH_STENCIL){ format=GL_DEPTH_STENCIL; type=GL_UNSIGNED_INT_24_8_EXT; }
         if(t->Multisample) glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, t->Multisample, t->GLTexBitsType, t->Width, t->Height, GL_TRUE);
-        else{ glTexImage2D(GL_TEXTURE_2D, 0, t->GLTexBitsType, t->Width, t->Height, 0, format, GL_UNSIGNED_BYTE, 0);
-            int a=a=glGetError();
+        else{ glTexImage2D(GL_TEXTURE_2D, 0, t->GLTexBitsType, t->Width, t->Height, 0, format, type, 0);
+            int a=glGetError();
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -2407,7 +2415,7 @@ void tnsAttach2DOffscreenBuffer(tnsOffscreen *target, GLuint attatchment, tnsTex
         target->pColor[attatchment - GL_COLOR_ATTACHMENT0] = use;
         tnsUnbindTexture();
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    }elif (attatchment == GL_DEPTH_ATTACHMENT){
+    }elif (attatchment == GL_DEPTH_ATTACHMENT || attatchment==GL_STENCIL_ATTACHMENT){
         //if (target->pDepth) return;
         glBindFramebuffer(GL_FRAMEBUFFER, target->FboHandle);
         tnsBindTexture(use);
@@ -2439,7 +2447,7 @@ void tnsDetach2DOffscreenBuffer(tnsOffscreen *target, GLuint which_attach_point)
         tnsDeleteTexture(target->pColor[which_attach_point - GL_COLOR_ATTACHMENT0]);
 
         target->pColor[which_attach_point - GL_COLOR_ATTACHMENT0] = 0;
-    }elif (which_attach_point == GL_DEPTH_ATTACHMENT){
+    }elif (which_attach_point == GL_DEPTH_ATTACHMENT || which_attach_point==GL_STENCIL_ATTACHMENT){
         if (target->pDepth) return;
 
         glBindFramebuffer(GL_FRAMEBUFFER, target->FboHandle);
@@ -2453,7 +2461,7 @@ void tnsDetach2DOffscreenBuffer(tnsOffscreen *target, GLuint which_attach_point)
     tnsUnbindTexture();
 }
 
-tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth){
+tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth, int WithStencil){
     tnsOffscreen *toff = tnsCreateOffscreenHandle();
     tnsTexture *color; tnsTexture *depth;
 
@@ -2461,9 +2469,12 @@ tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multi
         color = tnsCreate2DTexture(glInternalFormat, w, h, Multisample);
         tnsAttach2DOffscreenBuffer(toff, GL_COLOR_ATTACHMENT0, color);
     }
-    if(WithDepth){
-        depth = tnsCreate2DTexture(GL_DEPTH_COMPONENT, w, h, Multisample);
+    if(WithDepth || WithStencil){
+        int format=GL_DEPTH_COMPONENT;
+        if(WithStencil){ format=GL_DEPTH_STENCIL; }
+        depth = tnsCreate2DTexture(format, w, h, Multisample);
         tnsAttach2DOffscreenBuffer(toff, GL_DEPTH_ATTACHMENT, depth);
+        if(WithStencil){ tnsAttach2DOffscreenBuffer(toff, GL_STENCIL_ATTACHMENT, depth); }
     }
 
     return toff;
@@ -4137,7 +4148,7 @@ void tnsRGB2HCY(real *rgb, real *hcy){
 }
 
 void tnsClearAll(){
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
 }
 void tnsClearColorv(real *rgba){
     glClearColor(rgba[0], rgba[1], rgba[2], rgba[3]);
