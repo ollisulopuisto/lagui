@@ -797,7 +797,7 @@ void tnsset_MeshObjectFaceRaw(tnsMeshObject* o, int* data, int s){
         for(int fi=0;fi<o->maxf;fi++){ // ??? due to undo property order, maxf can be != totf, will it have problems?
             if(o->f[fi].loop){ free(o->f[fi].loop); o->f[fi].loop=0; }
         }
-        arrFree(&o->f, &o->maxf); o->totf=0; 
+        arrFree(&o->f, &o->maxf); o->totf=0; o->maxf=0;
     }
     if(!data) return;
     int totf=data[0]; int i=1;
