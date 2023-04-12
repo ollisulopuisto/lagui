@@ -30,6 +30,8 @@ extern const char* TNS_VERTEX_SIMPLE_MATCAP;
 extern const char* TNS_FRAGMENT_SIMPLE_MATCAP;
 extern const char* TNS_VERTEX_GRID;
 extern const char* TNS_FRAGMENT_TRANSPARNT_GRID;
+extern const char* LA_FLOOR_VERTEX_SHADER;
+extern const char* LA_FLOOR_FRAGMENT_SHADER;
 extern const char* LA_IMM_VERTEX_SHADER;
 extern const char* LA_IMM_FRAGMENT_SHADER;
 extern const char* LA_RAY_VERTEX_SHADER;
@@ -102,6 +104,7 @@ struct _tnsShader{
     int iTextureMode, StateTextureMode, iColorMode,iHCYGamma;
     int iSampleAmount, StateSampleAmount;
     int iInputColorSpace, iOutputColorSpace, iShowStripes;
+    int iDoOffset;
 
     int uViewDir,uViewPos,uFOV;
 };
@@ -210,6 +213,7 @@ struct _tnsMain {
     tnsShader* ShadowShader;
     tnsShader* SceneShader;
     tnsShader* SelectionShader;
+    tnsShader* FloorShader;
 
     int GlobalVAO;
 
@@ -1246,6 +1250,8 @@ int tnsGetTextureMemoryComponetCount(tnsTexture *t);
 
 void tnsUseNormal(int Use);
 
+void tnsUniformUseOffset(tnsShader* s, int use);
+
 tnsImage* tnsNewImage(void* MemPNG);
 void tnsUseImage(tnsImage* im);
 void tnsStopUsingImage(tnsImage* im);
@@ -1258,7 +1264,7 @@ void tnsConfigure2DTexture(tnsTexture *t);
 void tnsConfigure3DTexture(tnsTexture *t);
 void tnsReconfigureTextureParameters(int Multisample);
 tnsOffscreen *tnsCreate2DOffscreen(int glInternalFormat, int w, int h, int Multisample, int WithDepth, int WithStencil);
-tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h);
+tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h, int Multisample);
 void tnsCopyScreenTo2DTexture(tnsTexture *target, int x_lower_left, int y_lower_left, int w, int h);
 void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);

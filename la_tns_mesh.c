@@ -289,11 +289,13 @@ void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSel
             tnsDrawBatch(mo->Batch,"body",0,0);
             tnsUseNormal(0);
             if(mo->Mode==TNS_MESH_EDIT_MODE){
+                tnsUniformUseOffset(T->immShader,1);
                 if(MeshSelectionMode==LA_CANVAS_SELECT_MODE_VERTS){
                     tnsDrawBatch(mo->Batch,"verts",0,0); tnsDrawBatch(mo->Batch,"lines",0,0);
                 }else{
                     tnsDrawBatch(mo->Batch,"edges",0,0);
                 }
+                tnsUniformUseOffset(T->immShader,0);
             }
         }
     }

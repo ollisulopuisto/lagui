@@ -592,23 +592,26 @@ void main(){
 })";
 
 extern "C" const char* LA_IMM_VERTEX_SHADER = R"(#version 330
-uniform mat4 mProjection;\
-uniform mat4 mModel;\
-uniform mat4 mView;\
-in vec4 vVertex;\
-in vec4 vColor;\
-in vec3 vNormal;\
-in vec2 vUV;\
-out vec4 fColor;\
-out vec2 fUV;\
-flat out vec3 fNormal;\
-out vec3 fGPos;\
-void main(){\
-    gl_Position = mProjection * mView * mModel * vVertex;\
-    fColor = vColor;\
-    fUV=vUV;\
-    fGPos=vec3((mModel * vVertex).xyz);\
-    fNormal= (mModel * vec4(vNormal,0.)).xyz;\
+uniform mat4 mProjection;
+uniform mat4 mModel;
+uniform mat4 mView;
+uniform int DoOffset;
+in vec4 vVertex;
+in vec4 vColor;
+in vec3 vNormal;
+in vec2 vUV;
+out vec4 fColor;
+out vec2 fUV;
+flat out vec3 fNormal;
+out vec3 fGPos;
+void main(){
+	vec4 pos=mProjection * mView * mModel * vVertex;
+	if(DoOffset>0){ pos.xyw*=1.0001; }
+    gl_Position = pos;
+    fColor = vColor;
+    fUV=vUV;
+    fGPos=vec3((mModel * vVertex).xyz);
+    fNormal= normalize((mModel * vec4(vNormal,0.)).xyz);
 })";
 
 extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 330
@@ -666,7 +669,7 @@ void main(){
     }else if(TextureMode==3){
         color=vec4(0,0,0,0);
         ivec2 texSize = textureSize(TexColorMS);
-        for(int i=0;i<SampleAmount;i++) color+=texelFetch(TexColorMS, ivec2(fUV * texSize),i);
+        for(int i=0;i<SampleAmount;i++){ vec4 res=texelFetch(TexColorMS, ivec2(fUV * texSize),i); if(res[0]>-1e19) color+=res; };
         color/=SampleAmount;
         if(MultiplyColor!=0){color*=fColor;}
     }
@@ -682,6 +685,29 @@ void main(){
     color=vec4(ConvertColorSpace(color.rgb),color.a); color.a=clamp(color.a,0,1);
     outColor = color; 
     outGPos = fGPos;
+})";
+
+extern "C" const char* LA_FLOOR_VERTEX_SHADER = R"(#version 330
+uniform mat4 mProjection;
+uniform mat4 mModel;
+uniform mat4 mView;
+in vec4 vVertex;
+out vec3 fGPos;
+void main(){
+    gl_Position=mProjection * mView * mModel * vVertex;
+    fGPos=vec3((mModel * vVertex).xyz);
+})";
+
+extern "C" const char* LA_FLOOR_FRAGMENT_SHADER = R"(#version 330
+layout(location = 0) out vec4 outColor;
+in vec3 fGPos;
+float line(float center, float width,float s){
+	return smoothstep(center-width,center-width+1.e-1,s)-smoothstep(center+width-1.e-1,center+width,s);
+}
+void main(){
+	float s=sin(fGPos.x/10);
+	float v=line(0,0.1,s);
+	outColor=v*vec4(0.5,0.5,0.5,1);
 })";
 
 extern "C" const char* LA_RAY_VERTEX_SHADER = R"(#version 330
