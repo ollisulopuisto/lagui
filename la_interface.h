@@ -720,8 +720,8 @@ STRUCTURE(laBoxedTheme){
 
     int TextAlign;
 
-    real Margins[4]; 
-    real Paddings[4];
+    int Margins[4]; 
+    int Paddings[4];
 
     //Don't change order
     int LM, RM, TM, BM; 

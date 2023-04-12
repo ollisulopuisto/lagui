@@ -860,7 +860,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     MAIN.InkOrWinTab = 1; /* Default use wacom wintab input. */
 
     //display:
-    MAIN.FloatingAlpha = 0.7;
+    MAIN.FloatingAlpha = 0.35;
     MAIN.SolidShadowLength = 20;
     MAIN.WireColorSlices = 16;
     MAIN.WireThickness = 5;
@@ -1360,8 +1360,8 @@ void la_RefreshBoxedThemeColor(laBoxedTheme* bt){
     hcy[2]=bt->TextActiveY; tnsHCY2RGB(hcy, bt->TextActive); bt->TextActive[3]=1;
     int *tm=&bt->LM,*tp=&bt->LP;
     for(int i=0;i<4;i++){
-        tm[i]=bt->Margins[i]*LA_RH*MAIN.MarginSize;
-        tp[i]=bt->Paddings[i]*LA_RH*MAIN.MarginSize;
+        tm[i]=(real)bt->Margins[i]*LA_RH*MAIN.MarginSize/10+0.5;
+        tp[i]=(real)bt->Paddings[i]*LA_RH*MAIN.MarginSize/10+0.5;
     }
 }
 void la_RefreshThemeColorSelf(laTheme* th){
@@ -1781,12 +1781,13 @@ void la_PanelDefDraw(laWindow *w, laPanel *p, laBoxedTheme *bt){
             laRecalcPanelImmediate(p);
         }
         if (!p->MenuRefer){
-            if(!p->OffScr){la_PanelDrawToOffsceen(p,&p->UI); p->Refresh|=LA_TAG_REDRAW; laRefreshWindow(); }
+            if(!p->OffScr){ la_PanelDrawToOffsceen(p,&p->UI); p->Refresh|=LA_TAG_REDRAW; laRefreshWindow(); }
             if (p->Refresh || !p->OffScr){
                 la_PanelDrawToOffsceen(p, &p->UI);
                 la_SetupUiListLimitMatrix(&uild, 0, p->W, 0, p->H, p->H);
                 la_PanelBackgroundInit(p, bt);
-                la_DrawUiListScrollerV(&p->UI, p->UI.PanY, p->UI.B-p->UI.U-bt->TM-bt->BM, p->H-p->TitleBar.B-bt->TM-bt->BM*2, p->W);
+                int extrap=(p->Mode && (!p->IsMenuPanel))?p->TitleBar.B:0;
+                la_DrawUiListScrollerV(&p->UI, p->UI.PanY, p->UI.B-p->UI.U, p->H-bt->BM-bt->TM-extrap, p->W);
                 tnsFlush();
 
                 if(((p->UI.B>p->H) && (!p->UI.ScrollerShownV))||
@@ -3217,8 +3218,9 @@ void laRecalcPanelImmediate(laPanel* p){
     if(!enclosed){
         la_PanelValidateWidth(p,&p->UI);
         //laEnsurePanelInBound(p,&p->UI);
-        la_UpdateUiListRecursive(&p->TitleBar, bt->TM, bt->LM, p->TW-bt->RM, p->TH-bt->TM-bt->BM, 0, p);
-        la_UpdateUiListRecursive(&p->UI, bt->TM+p->TitleBar.TB, bt->LM, p->TW-bt->RM-scrollw, p->TH-bt->TM-bt->BM, 0, p);
+        la_UpdateUiListRecursive(&p->TitleBar, bt->TM, bt->LM, p->TW-bt->RM, p->TH-bt->BM, 0, p);
+        int UseB=p->TitleBar.TB; if((!p->Mode)||(p->Mode==LA_PANEL_FLOATING_PASSIVE)){ UseB=0; }
+        la_UpdateUiListRecursive(&p->UI, UseB+bt->TM, bt->LM, p->TW-bt->RM-scrollw, p->TH-bt->BM, 0, p);
     }
     laWindow* w=MAIN.CurrentWindow;
     if(w->MaximizedUiPanel==p&&w->MaximizedUi){ int CW = w->CW; int CH = w->CH;
@@ -4668,7 +4670,7 @@ STRUCTURE(laRowNode){
 };
 int la_InitRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt){
     ri->MaxW = ui->TR-ui->TL;//row node does not use margin
-    ri->UnitMinW=LA_RH+bt->LM+bt->RM;
+    ri->UnitMinW=LA_RH;
     ri->Expand=ui->State?1:0;
     ri->Even=ui->Flags?1:0;
     ri->U=ui->TU; ri->L=ui->TL;
@@ -4677,14 +4679,14 @@ int la_InitRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt){
 void la_AddRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt, int H){
     laRowNode* rn=CreateNew(laRowNode);
     rn->LP=bt->LP;rn->RP=bt->RP;
-    rn->GotW = (ui->Type->GetMinWidth?ui->Type->GetMinWidth(ui):(LA_RH)) ;
+    rn->GotW = (ui->Type->GetMinWidth?ui->Type->GetMinWidth(ui):(LA_RH));
     rn->ui=ui;
     rn->H=H;
     rn->Expand=ui->Expand;
     lstAppendItem(&ri->Elements, rn);
 
-    if(!ri->UnitMinW){ri->UnitMinW=LA_RH+bt->LM+bt->RM;}
-    ri->TotalPadding += bt->LP+bt->RP;
+    if(!ri->UnitMinW){ri->UnitMinW=LA_RH;}
+    ri->TotalPadding += (bt->LP+bt->RP);
     ri->MinW+=ri->UnitMinW;
     ri->NonExpandW+=rn->GotW;
     ri->ExpandAccum+=ui->Expand;
@@ -5275,12 +5277,12 @@ void la_DrawUiListArrows(laUiList *uil, int L, int R, int U, int B, real* color)
 void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int DisplayH, int UiR){
     if(!uil->ScrollerShownV) return;
     
-    int W = LA_SCROLL_W;
+    int W = LA_SCROLL_W, RM=_LA_THEME_PANEL->RM;
     int Len = (int)((real)DisplayH / (real)TotalH * (real)DisplayH);
     int Offset = (int)((real)DisplayOffset / (real)TotalH * (real)DisplayH);
     int U = uil->U + Offset;
     int B = U + Len;
-    int L = UiR - _LA_THEME_PANEL->RM - W;
+    int L = UiR - RM*2 - W;
     int R = L + W;
 
     if (B > U + DisplayH) B = U + DisplayH;
@@ -5295,19 +5297,26 @@ void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int Di
 
     laBoxedTheme* bt=_LA_THEME_PANEL;
     real* color=laThemeColor(bt, LA_BT_TEXT);
-    tnsColor4d(LA_COLOR3(color), 0.8);
+
+    tnsColor4d(LA_COLOR3(color), 0.2);
+    tnsVertex2d(R-RM, uil->U);
+    tnsVertex2d(L+RM, uil->U);
+    tnsVertex2d(L+RM, uil->U + DisplayH);
+    tnsVertex2d(R-RM, uil->U + DisplayH);
+    tnsPackAs(GL_TRIANGLE_FAN);
+    tnsColor4d(LA_COLOR3(color), 0.5);
+    tnsVertex2d(R-RM, uil->U);
+    tnsVertex2d(L+RM, uil->U);
+    tnsVertex2d(L+RM, uil->U + DisplayH);
+    tnsVertex2d(R-RM, uil->U + DisplayH);
+    tnsPackAs(GL_LINE_LOOP);
+
+    tnsColor4d(LA_COLOR3(color), 1);
     tnsVertex2d(R, U);
     tnsVertex2d(L, U);
     tnsVertex2d(L, B);
     tnsVertex2d(R, B);
     tnsPackAs(GL_TRIANGLE_FAN);
-
-    tnsColor4d(LA_COLOR3(color), 0.8);
-    tnsVertex2d(R, uil->U);
-    tnsVertex2d(L, uil->U);
-    tnsVertex2d(L, uil->U + DisplayH);
-    tnsVertex2d(R, uil->U + DisplayH);
-    tnsPackAs(GL_LINE_LOOP);
 
     int HU=(U+B)/2+LA_RH2;
     tnsDrawStringAuto("☰",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
@@ -5315,12 +5324,12 @@ void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int Di
 void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int DisplayW, int UiB){
     if(!uil->ScrollerShownH) return;
     
-    int W = LA_SCROLL_W;
+    int W = LA_SCROLL_W,RM=_LA_THEME_PANEL->RM;
     int Len = (int)((real)DisplayW / (real)TotalW * (real)DisplayW);
     int Offset = (int)((real)DisplayOffset / (real)TotalW * (real)DisplayW);
     int L = uil->L + Offset;
     int R = L + Len;
-    int U = UiB - _LA_THEME_PANEL->RM - W;
+    int U = UiB - RM - W;
     int B = U + W;
 
     if (B > U + DisplayW) B = U + DisplayW;
@@ -5335,19 +5344,25 @@ void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int Di
 
     laBoxedTheme* bt=_LA_THEME_PANEL;
     real* color=laThemeColor(bt, LA_BT_TEXT);
-    tnsColor4d(LA_COLOR3(color), 0.8);
+    tnsColor4d(LA_COLOR3(color), 0.2);
+    tnsVertex2d(uil->L,U+RM);
+    tnsVertex2d(uil->L,B-RM);
+    tnsVertex2d(uil->L + DisplayW,B-RM);
+    tnsVertex2d(uil->L + DisplayW,U+RM);
+    tnsPackAs(GL_TRIANGLE_FAN);
+    tnsColor4d(LA_COLOR3(color), 0.5);
+    tnsVertex2d(uil->L,U+RM);
+    tnsVertex2d(uil->L,B-RM);
+    tnsVertex2d(uil->L + DisplayW,B-RM);
+    tnsVertex2d(uil->L + DisplayW,U+RM);
+    tnsPackAs(GL_LINE_LOOP);
+
+    tnsColor4d(LA_COLOR3(color), 1);
     tnsVertex2d(R, U);
     tnsVertex2d(L, U);
     tnsVertex2d(L, B);
     tnsVertex2d(R, B);
     tnsPackAs(GL_TRIANGLE_FAN);
-
-    tnsColor4d(LA_COLOR3(color), 0.8);
-    tnsVertex2d(uil->L,U);
-    tnsVertex2d(uil->L,B);
-    tnsVertex2d(uil->L + DisplayW,B);
-    tnsVertex2d(uil->L + DisplayW,U);
-    tnsPackAs(GL_LINE_LOOP);
 
     int HU=(U+B)/2+LA_RH2;
     tnsDrawStringAuto("↔",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
