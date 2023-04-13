@@ -560,6 +560,8 @@ NEED_STRUCTURE(tnsRenderVert);
 
 #define TNS_OBJECT_FLAGS_SELECTED 1
 
+NEED_STRUCTURE(tnsBatch)
+
 typedef struct _tnsObject tnsObject;
 struct _tnsObject
 {
@@ -596,6 +598,8 @@ struct _tnsObject
     laListHandle ChildObjects;
 
     laListHandle Drivers; // rack
+
+    tnsBatch *ExtraBatch; // for root.
 };
 
 NEED_STRUCTURE(laNodeInSocket);
@@ -616,8 +620,6 @@ STRUCTURE(tnsMakeTransformNode){
 #define TNS_PRESPECTIVE_CAMERA 0
 #define TNS_ORTHOGRAPHICAL_CAMERA 1
 #define TNS_FISHEYE_CAMERA 2
-
-NEED_STRUCTURE(tnsBatch)
 
 #define TNS_ID_TO_COLOR(color, i) \
     {color[0]=(real)((i & 0x000000FF)>>0)/255.0; color[1]=(real)((i & 0x0000FF00)>>8)/255.0; color[2]=(real)((i & 0x00FF0000)>>16)/255.0;}
@@ -1169,6 +1171,10 @@ void tnsDeselectAllObjects(tnsObject* parent);
 void tnsSelectAllObjects(tnsObject* parent);
 void tnsSelectObject(tnsObject* o, int Select, int Toggle);
 
+#define TNS_MMESH_EDGE_BIT 0x800000
+#define TNS_MMESH_FACE_BIT 0xC00000
+#define TNS_MMESH_TYPE_BIT (TNS_MMESH_FACE_BIT|TNS_MMESH_EDGE_BIT)
+
 tnsMFace* tnsMMeshNewFace(tnsMeshObject* mo);
 tnsMEdge* tnsMMeshNewEdge(tnsMeshObject* mo);
 tnsMVert* tnsMMeshNewVert(tnsMeshObject* mo);
@@ -1181,6 +1187,8 @@ tnsMVert* tnsMMeshEdgeShareVert(tnsMEdge* me0, tnsMEdge* me1);
 tnsMVert* tnsMMeshEdgeAnotherVert(tnsMEdge* me, tnsVert* v);
 tnsMVert* tnsMMeshEdgeStartingVert(tnsMEdge* me0, tnsMEdge* me1);
 int tnsMMeshSplitFace(tnsMeshObject* mo, tnsMFace* mf, tnsMEdge* me, tnsMFace** r_f1, tnsMFace** r_f2);
+tnsMFace* tnsMMeshVertsShareFace(tnsMVert* v1, tnsMVert* v2);
+tnsMEdge* tnsMMeshMakeEdge(tnsMeshObject* mo, tnsMVert* v1, tnsMVert* v2);
 void tnsMMeshFaceAddEdge(tnsMFace* mf, tnsMEdge* me);
 int tnsMMeshFaceMatches(tnsMFace* mf, int ecount, ...);
 tnsMFace* tnsMMeshMakeFaceN(tnsMeshObject* mo, int count, laListHandle* vip, tnsMEdge** r_fallback_me);
