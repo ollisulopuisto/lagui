@@ -651,6 +651,69 @@ void tnsMMeshEnsureSelection(tnsMeshObject* mo, int SelectMode){
     if(SelectMode==LA_CANVAS_SELECT_MODE_VERTS){ tnsMMeshEnsureSelectionFromVerts(mo); }
     elif(SelectMode==LA_CANVAS_SELECT_MODE_EDGES){ tnsMMeshEnsureSelectionFromEdges(mo); }
 }
+tnsMEdge* tnsMMeshGetRingEdge(tnsMEdge* me, int from_right){
+    tnsMEdge* candidate=0; tnsMVert* VL=from_right?me->vr:me->vl, *VR=from_right?me->vl:me->vr;
+    for(laListItemPointer* lip=VL->elink.pFirst;lip;lip=lip->pNext){
+        tnsMEdge* te=lip->p; if(te==me || (te->flags&TNS_MESH_FLAG_PICKED)){ continue; }
+        if((!te->fl) || (!te->fr)){ candidate=te; break; }
+    }
+    if(candidate){ candidate->flags|=TNS_MESH_FLAG_PICKED; return candidate; }
+    if(lstCountElements(&VL->elink)!=4) return 0;
+    tnsMFace* f1=0,*f2=0;
+    for(laListItemPointer* lip=VL->elink.pFirst;lip;lip=lip->pNext){
+        tnsMEdge* te=lip->p; if(te==me || (te->flags&TNS_MESH_FLAG_PICKED)){ continue; }
+        if(tnsMMeshFaceHasVert(te->fl,VR) || tnsMMeshFaceHasVert(te->fr,VR)){ continue; }
+        else{ te->flags|=TNS_MESH_FLAG_PICKED; return te; }
+    }
+    return 0;
+}
+void tnsMMeshExpandRingList(tnsMeshObject* mo, tnsMEdge* me, laListHandle* lst){
+    tnsMEdge* el,*er;
+    int flc=0,frc=0; if(me->fl) flc=me->fl->looplen; if(me->fr) frc=me->fr->looplen;
+    if(TNS_MAX2(flc,frc)>4){
+        if(flc>frc){ for(laListItemPointer* lip=me->fl->l.pFirst;lip;lip=lip->pNext){ lstAppendPointer(lst,lip->p); } return; }
+        elif(flc<frc){ for(laListItemPointer* lip=me->fr->l.pFirst;lip;lip=lip->pNext){ lstAppendPointer(lst,lip->p); } return; }
+    }
+    if(el=tnsMMeshGetRingEdge(me,0)){ lstAppendPointer(lst,el); tnsMMeshExpandRingList(mo,el,lst); }
+    if(er=tnsMMeshGetRingEdge(me,1)){ lstAppendPointer(lst,er); tnsMMeshExpandRingList(mo,er,lst); }
+}
+tnsMEdge* tnsMMeshGetBandEdge(tnsMEdge* me, int from_right){
+    tnsMFace* FL=from_right?me->fl:me->fr;
+    if(FL->looplen!=4){ return 0;}
+    for(laListItemPointer* lip=FL->l.pFirst;lip;lip=lip->pNext){
+        tnsMEdge* te=lip->p; if((!(te->flags&TNS_MESH_FLAG_PICKED)) && (!tnsMMeshEdgeShareVert(te,me))){
+            te->flags|=TNS_MESH_FLAG_PICKED; return te;
+        }
+    }
+    return 0;
+}
+void tnsMMeshExpandBandList(tnsMeshObject* mo, tnsMEdge* me, laListHandle* lst){
+    tnsMEdge* el,*er;
+    if(el=tnsMMeshGetBandEdge(me,0)){ lstAppendPointer(lst,el); tnsMMeshExpandBandList(mo,el,lst); }
+    if(er=tnsMMeshGetBandEdge(me,1)){ lstAppendPointer(lst,er); tnsMMeshExpandBandList(mo,er,lst); }
+}
+int tnsMMeshSelectRingBandFrom(tnsMeshObject* mo, tnsMEdge* me, int ring_band, int select, int toggle){
+    if(!ring_band) return 0;
+    tnsMMeshClearExtraFlags(mo);
+    laListHandle lst={0}; lstAppendPointer(&lst,me); me->flags|=TNS_MESH_FLAG_PICKED;
+    if(ring_band==1) tnsMMeshExpandRingList(mo,me,&lst);
+    elif(ring_band==2) tnsMMeshExpandBandList(mo,me,&lst);
+    if(lst.pFirst==lst.pLast){ while(lstPopPointer(&lst)); return 0; }
+    int has_idle=0;
+    if(toggle){
+        for(laListItemPointer* lip=lst.pFirst;lip;lip=lip->pNext){
+            tnsMEdge* te=lip->p; if(te!=me && (!(te->flags&TNS_MESH_FLAG_SELECTED))) has_idle=1;
+            if(has_idle){ break; }
+        }
+        if(has_idle){ select=1; }else{ select=0; }
+    }
+    for(laListItemPointer* lip=lst.pFirst;lip;lip=lip->pNext){
+        tnsMEdge* te=lip->p;
+        if(select){ te->flags|=TNS_MESH_FLAG_SELECTED; te->vl->flags|=TNS_MESH_FLAG_SELECTED; te->vr->flags|=TNS_MESH_FLAG_SELECTED; }
+        else{ te->flags&=(~TNS_MESH_FLAG_SELECTED); te->vl->flags&=(~TNS_MESH_FLAG_SELECTED); te->vr->flags&=(~TNS_MESH_FLAG_SELECTED); }
+    }
+    while(lstPopPointer(&lst)); return 1;
+}
 
 tnsMeshObject *tnsCreateMeshEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ){
     tnsMeshObject *mo = memAcquireHyper(sizeof(tnsMeshObject));
