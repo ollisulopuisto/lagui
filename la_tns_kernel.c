@@ -1515,6 +1515,9 @@ void tnsCommandUseUniformColor(tnsBatchCommand*c, real* color){
     tnsVectorCopy4d(color, c->UniformColor);
     c->UseUniformColor=1;
 }
+void tnsCommandUseWidth(tnsBatchCommand*c, real width){
+    c->Width=width;
+}
 void tnsCommandOverrideColorArray(tnsBatchCommand*c, int VertCount, int ColorDimension, float* colors){
     if(!colors) return;
     c->OverrideColorArray=1; 
@@ -1581,7 +1584,7 @@ void tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUn
         }
     }
 
-    int IsOverrideColor=0;
+    int IsOverrideColor=0; int PointSizeChanged=0,LineWidthChanged=0;
 	for (tnsBatchCommand* bc = batch->Branches.pFirst; bc; bc = bc->Item.pNext) {
         if(OverrideCommand && !strSame(OverrideCommand, bc->name)){ continue; }
         if(!OverrideCommand && bc->HiddenByDefault){ continue; }
@@ -1599,11 +1602,16 @@ void tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUn
                 else glVertexAttrib4f(cs->iColor,LA_COLOR4(bc->UniformColor)); 
             }
         }
+        if(bc->DrawAs == GL_POINTS && bc->Width>1e-5){ glPointSize(bc->Width); PointSizeChanged=1; }
+        if((bc->DrawAs == GL_LINE_STRIP||bc->DrawAs == GL_LINES||bc->DrawAs == GL_LINE_LOOP) && bc->Width>1e-5){
+            glLineWidth(bc->Width); LineWidthChanged=1;
+        }
         int DrawElements=OverrideAsArray?0:bc->DrawElements;
         if(DrawElements){
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, bc->EBO);
             glDrawElements(bc->DrawAs, bc->ElementCount*bc->Dimension, GL_UNSIGNED_INT, 0);
         }else{ glDrawArrays(bc->DrawAs,0,bc->ElementCount); }
+        if(PointSizeChanged){ glPointSize(1); } if(LineWidthChanged){ glLineWidth(1); }
 	}
 
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);

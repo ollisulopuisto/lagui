@@ -749,10 +749,11 @@ STRUCTURE(tnsBatchCommand){
     GLuint EBO; //elem
     u32bit ElementCount;
     GLenum DrawAs;
-    int UseUniformColor; real UniformColor[4];
     GLuint CBO; int ColorDimension; int OverrideColorArray;
     int Dimension;
     int HiddenByDefault;
+    int UseUniformColor; real UniformColor[4];
+    real Width;
 };
 STRUCTURE(tnsBatch){
     laListItem Item;
@@ -977,6 +978,7 @@ void tnsShadeMode(GLenum ShadeMode);
 
 tnsBatch *tnsCreateBatch(u32bit NumVert, int Dimension, float *Data, int NormalDimension, float *Normal, int ColorDimension, float *Colors);
 tnsBatch *tnsCreateBatchi(u32bit NumVert, int Dimension, int *Data);
+void tnsCommandUseWidth(tnsBatchCommand*c, real width);
 void tnsCommandUseUniformColor(tnsBatchCommand*c,real* color);
 void tnsCommandOverrideColorArray(tnsBatchCommand*c, int VertCount, int ColorDimension, float* colors);
 tnsBatchCommand *tnsCreateCommand(tnsBatch *b, const char* name, u32bit ElementCount, int Dimension, GLenum DrawAs, u32bit *Elements, int HiddenByDefault);
