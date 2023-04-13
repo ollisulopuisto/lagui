@@ -106,7 +106,7 @@ struct _tnsShader{
     int iInputColorSpace, iOutputColorSpace, iShowStripes;
     int iDoOffset;
 
-    int uViewDir,uViewPos,uFOV;
+    int uViewDir,uViewPos,uFOV,uNear,uFar;
 };
 typedef struct _tnsTexture tnsTexture;
 typedef struct _tnsCommand tnsCommand;
@@ -1376,7 +1376,7 @@ void tnsMakeLinerGradient3dv(real *arr, int num_points, real *rgb0, real *rgb1);
 void tnsMakeLinerGradient4dv(real *arr, int num_points, real *rgb0, real *rgb1);
 
 void tnsMakeFoucsSquare(int L, int R, int U, int B, int W);
-void tnsDrawFloor(int Size, int Span, int *ShowAxis);
+void tnsDrawFloor(real* CamPosition, real Far, int *ShowAxis);
 void tnsDraw2DGrid10(real L, real R, real U, real B, real xmin, real xmax, real ymin, real ymax, real MostDenseW, real MostDenseH,
                      real* color4, real AlphaFactor, int ShowGrid, int TextAlign);
 

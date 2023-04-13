@@ -692,22 +692,24 @@ uniform mat4 mProjection;
 uniform mat4 mModel;
 uniform mat4 mView;
 in vec4 vVertex;
+in vec4 vColor;
 out vec3 fGPos;
+out vec4 fColor;
 void main(){
     gl_Position=mProjection * mView * mModel * vVertex;
     fGPos=vec3((mModel * vVertex).xyz);
+	fColor=vColor;
 })";
 
 extern "C" const char* LA_FLOOR_FRAGMENT_SHADER = R"(#version 330
-layout(location = 0) out vec4 outColor;
+uniform vec3 uViewPos;
+uniform float uFar;
+in vec4 fColor;
 in vec3 fGPos;
-float line(float center, float width,float s){
-	return smoothstep(center-width,center-width+1.e-1,s)-smoothstep(center+width-1.e-1,center+width,s);
-}
+layout(location = 0) out vec4 outColor;
 void main(){
-	float s=sin(fGPos.x/10);
-	float v=line(0,0.1,s);
-	outColor=v*vec4(0.5,0.5,0.5,1);
+	float fac=1-pow(clamp(length(uViewPos-fGPos)/uFar,0,1),0.4);
+	outColor=vec4(fColor.rgb,fColor.a*fac);
 })";
 
 extern "C" const char* LA_RAY_VERTEX_SHADER = R"(#version 330
