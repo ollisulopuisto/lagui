@@ -363,6 +363,11 @@ tnsMEdge* tnsMMeshVertShareEdge(tnsMVert* mv0, tnsMVert* mv1){
 int tnsMMeshEdgeHasVert(tnsMEdge* me, tnsMVert* mv){
     if(me->vl==mv || me->vr==mv) return 1; return 0;
 }
+tnsMFace* tnsMMeshEdgeShareFace(tnsMEdge* me0, tnsMEdge* me1){
+    if(me0->fl==me1->fl || me0->fl==me1->fr) return me0->fl;
+    if(me0->fr==me1->fl || me0->fr==me1->fr) return me0->fr;
+    return 0;
+}
 tnsMVert* tnsMMeshEdgeShareVert(tnsMEdge* me0, tnsMEdge* me1){
     if(me0->vl==me1->vl || me0->vl==me1->vr) return me0->vl;
     if(me0->vr==me1->vl || me0->vr==me1->vr) return me0->vr;
@@ -678,7 +683,7 @@ void tnsMMeshExpandRingList(tnsMeshObject* mo, tnsMEdge* me, laListHandle* lst){
     if(er=tnsMMeshGetRingEdge(me,1)){ lstAppendPointer(lst,er); tnsMMeshExpandRingList(mo,er,lst); }
 }
 tnsMEdge* tnsMMeshGetBandEdge(tnsMEdge* me, int from_right){
-    tnsMFace* FL=from_right?me->fl:me->fr;
+    tnsMFace* FL=from_right?me->fl:me->fr; if(!FL) return 0;
     if(FL->looplen!=4){ return 0;}
     for(laListItemPointer* lip=FL->l.pFirst;lip;lip=lip->pNext){
         tnsMEdge* te=lip->p; if((!(te->flags&TNS_MESH_FLAG_PICKED)) && (!tnsMMeshEdgeShareVert(te,me))){
