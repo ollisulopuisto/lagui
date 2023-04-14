@@ -640,11 +640,11 @@ void laSetFontFolderPath(char* absolute){
 void laProcessInitArguments(int argc, char* argv[]) {
     MAIN.GLMajor=MAIN.GLMinor=-1;
     char* arg = 0;
-    printf("%d\n",argc);
+    printf("Initializing LaGUI...\n",argc);
     for(int i=0;i<argc;i++){
-        printf("%s\n",argv[i]);
         if(strstr(argv[i], "--gl-version=")==argv[i]){ arg=&argv[i][strlen(argv[i])-3];
-            if(arg[0]>='2'&&arg[0]<='4'&&arg[1]=='.'&&arg[2]>='0'&&arg[2]<= '9'){ MAIN.GLMajor=arg[0]-'0'; MAIN.GLMinor=arg[2]-'0'; }
+            if(arg[0]>='2'&&arg[0]<='4'&&arg[1]=='.'&&arg[2]>='0'&&arg[2]<='9'){
+                MAIN.GLMajor=arg[0]-'0'; MAIN.GLMinor=arg[2]-'0'; printf("Set gl-version = %d.%d\n",MAIN.GLMajor,MAIN.GLMinor);}
         }
     }
 }

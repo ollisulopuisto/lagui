@@ -1801,6 +1801,7 @@ void la_OpenWacomWinTab(HWND hwnd);
 #endif
 
 void laSetFontFolderPath(char* absolute);
+void laProcessInitArguments(int argc, char* argv[]);
 int laGetReady();
 int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples);
 void laShutoff(int SavePreferences);
