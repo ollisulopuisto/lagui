@@ -4918,7 +4918,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
         H = ui->Type->GetHeight ? ui->Type->GetHeight(ui) : 1;
         ui->TU = ui->C->B + (NoGap?_PT:bt->TP);
         if (H < 0){
-            if(B){ H = B + (H+1) * LA_RH - ui->TU+_PB; }
+            if(B){ H = B + (H+1) * LA_RH - ui->TU+_PB+((H<-1)?_PT:0); }
             else{ H=LA_RH; }
         } 
         else H *= LA_RH;
@@ -5320,6 +5320,7 @@ void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int Di
 
     int HU=(U+B)/2+LA_RH2;
     tnsDrawStringAuto("☰",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
+    tnsFlush();
 }
 void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int DisplayW, int UiB){
     if(!uil->ScrollerShownH) return;
@@ -5366,6 +5367,7 @@ void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int Di
 
     int HU=(U+B)/2+LA_RH2;
     tnsDrawStringAuto("↔",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
+    tnsFlush();
 }
 void la_DrawInstanceBkg(laUiList *uil, real* color){
     tnsUseNoTexture();

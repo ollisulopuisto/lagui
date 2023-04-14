@@ -143,7 +143,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     tnsDrawToOffscreen(e->OffScr,3,TNS_ATTACHMENT_ARRAY_0_1_2);
     //tnsDrawToOffscreen(e->DeferredOffScr,3,TNS_ATTACHMENT_ARRAY_0_1_2);
-    tnsViewportWithScissor(0, 0, W, H);
+    tnsViewportWithScissor(0, 0, W, H); glDepthMask(GL_TRUE);
     tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll(); float gpos_clear[]={-1e20, -1e20, -1e20, 0};
     glClearBufferfv(GL_COLOR, 2, gpos_clear);
 
@@ -151,18 +151,19 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsPushMatrix();
     tnsPopMatrix(); //those are necessary when ui is the first in list;
 
+    laListHandle xrays={0};
+
     if(root){
         glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
 
-        tnsEnableShaderv(T->immShader);
+        tnsUseShader(T->immShader); tnsEnableShaderv(T->immShader);
         tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
-        glPointSize(6); glLineWidth(3); 
-        tnsDrawObjectTree(root, 0, 0, e->SelectMode);
-        glPointSize(1); glLineWidth(3); 
-
+        tnsDrawObjectTree(root, 0, 0, e->SelectMode, 0, e->SelectThrough,&xrays);
+        
+        glLineWidth(3); 
         glEnable(GL_POLYGON_OFFSET_LINE); glPolygonOffset(-1,-1);
         glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        tnsDrawObjectTree(root, root->Active, 1, 0);
+        tnsDrawObjectTree(root, root->Active, 1, 0, 0, 0, 0);
         glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         glLineWidth(1);
         glDisable(GL_POLYGON_OFFSET_LINE);
@@ -174,6 +175,8 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
         tnsDrawFloor(e->ViewingCamera->Base.GLocation, e->ViewingCamera->ZMax, e->ShowAxis);
         tnsFlush();
     }
+
+    tnsDrawXRay(&xrays,e->SelectMode,0,e->SelectThrough);
 
     if(root){
         glDisable(GL_DEPTH_TEST);
@@ -477,11 +480,6 @@ void laDefault3DViewOverlay(laUiItem *ui){
     clr = laRightColumn(cl, 0);
 
     laShowColumnAdjuster(uil, c);
-
-    b=laBeginRow(uil,cl,0,0);
-    laShowItem(uil,cl,&ui->ExtraPP,"select_mode")->Flags|=LA_UI_FLAGS_EXPAND;
-    laShowItem(uil,cl,&ui->ExtraPP,"select_through");
-    laEndRow(uil,b);
 
     g = laMakeFoldableGroup(uil, cll, "Tools", 0, 1, 0);{
         gu = g->Page; gc = laFirstColumn(gu);

@@ -606,7 +606,7 @@ flat out vec3 fNormal;
 out vec3 fGPos;
 void main(){
 	vec4 pos=mProjection * mView * mModel * vVertex;
-	if(DoOffset>0){ pos.xyw*=1.0001; }
+	if(DoOffset>0){ pos.xyw*=1.00005; }
     gl_Position = pos;
     fColor = vColor;
     fUV=vUV;
@@ -856,9 +856,12 @@ in vec3 vColor;
 uniform mat4 mProjection;
 uniform mat4 mModel;
 uniform mat4 mView;
+uniform int DoOffset;
 flat out vec3 fIdColor;
 void main(){
-    gl_Position = mProjection * mView * mModel * vVertex;
+	vec4 pos = mProjection * mView * mModel * vVertex;
+	if(DoOffset>0){ pos.xyw*=1.00005; }
+    gl_Position = pos;
     fIdColor = vColor;
 })";
 

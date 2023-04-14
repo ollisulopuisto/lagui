@@ -273,10 +273,21 @@ void tnsEnsureMeshBatch(tnsMeshObject* mo){
     if(mo->Batch) return;
     tnsRegenerateMeshBatch(mo);
 }
-void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSelectionMode, tnsMeshObject* Active){
+void tnsDrawMeshObjectEdit(tnsMeshObject* mo, int MeshSelectionMode){
+    tnsUniformUseOffset(T->immShader,1);
+    glPointSize(6); glLineWidth(3);
+    if(MeshSelectionMode==LA_CANVAS_SELECT_MODE_VERTS){
+        tnsDrawBatch(mo->Batch,"verts",0,0); tnsDrawBatch(mo->Batch,"lines",0,0);
+    }else{
+        tnsDrawBatch(mo->Batch,"edges",0,0);
+    }
+    glPointSize(1); glLineWidth(1);
+    tnsUniformUseOffset(T->immShader,0);
+}
+void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSelectionMode, tnsMeshObject* Active, int ViewMode, int SelectThrough, laListHandle* XRayPasses){
     tnsEnsureMeshBatch(mo);
     if(DrawAsObjectSelection){
-        if(mo->Base.Flags&TNS_OBJECT_FLAGS_SELECTED && mo->Mode!=TNS_MESH_EDIT_MODE){
+        if((mo->Base.Flags&TNS_OBJECT_FLAGS_SELECTED) && (mo->Mode!=TNS_MESH_EDIT_MODE)){
             real* color=(Active==mo)?laAccentColor(LA_BT_TEXT):laAccentColor(LA_BT_NORMAL);
             tnsDrawBatch(mo->Batch, "body", color, 0);
         }
@@ -285,21 +296,24 @@ void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSel
             int i=mo->Base.SelectID; real color[4]={0,0,0,1}; TNS_ID_TO_COLOR(color,i);
             tnsDrawBatch(mo->Batch,"body",color,0);
         }else{
-            tnsUseNormal(1);
-            tnsDrawBatch(mo->Batch,"body",0,0);
-            tnsUseNormal(0);
-            if(mo->Mode==TNS_MESH_EDIT_MODE){
-                tnsUniformUseOffset(T->immShader,1);
-                if(MeshSelectionMode==LA_CANVAS_SELECT_MODE_VERTS){
-                    tnsDrawBatch(mo->Batch,"verts",0,0); tnsDrawBatch(mo->Batch,"lines",0,0);
+            tnsUseNormal(1); tnsDrawBatch(mo->Batch,"body",0,0); tnsUseNormal(0);
+            if(mo->Mode==TNS_MESH_EDIT_MODE){ int xray=0;
+                if(mo->ExtraBatch){xray=1;}
+                if(SelectThrough){
+                    if(XRayPasses){xray=1;}
                 }else{
-                    tnsDrawBatch(mo->Batch,"edges",0,0);
+                    tnsDrawMeshObjectEdit(mo,MeshSelectionMode);
                 }
-                tnsUniformUseOffset(T->immShader,0);
+                if(xray){ lstAppendPointer(XRayPasses,mo); }
             }
         }
     }
 }
+void tnsDrawMeshObjectXRay(tnsMeshObject* mo, int MeshSelectionMode, int ViewMode, int SelectThrough){
+    if(SelectThrough){ tnsDrawMeshObjectEdit(mo, MeshSelectionMode); }
+    if(mo->ExtraBatch){ tnsDrawBatch(mo->ExtraBatch,0,0,0); }
+}
+
 
 tnsMFace* tnsMMeshNewFace(tnsMeshObject* mo){ tnsMFace* mf=memAcquireSimple(sizeof(tnsMFace)); mf->i=mo->totmf; mo->totmf++; lstAppendItem(&mo->mf,mf); return mf; }
 tnsMEdge* tnsMMeshNewEdge(tnsMeshObject* mo){ tnsMEdge* me=memAcquireSimple(sizeof(tnsMEdge)); me->i=mo->totme; mo->totme++; lstAppendItem(&mo->me,me); return me; }
