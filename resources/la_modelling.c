@@ -1080,7 +1080,7 @@ tnsMFace* la_MakeFacesFrom1Vert(tnsMeshObject* mo, tnsMVert* mv){
 }
 tnsMFace* la_MakeFacesFrom2Verts(tnsMeshObject* mo, tnsMVert* mv1, tnsMVert* mv2){
     tnsMEdge* oe1=0,*oe2=0; tnsMVert* ov1,*ov2; tnsMFace* sf=0;
-    tnsMEdge* se=tnsMMeshVertShareEdge(mv1,mv2);  if(se->fl && se->fr) return 0; sf=se->fl?se->fl:se->fr;
+    tnsMEdge* se=tnsMMeshVertsShareEdge(mv1,mv2);  if(se->fl && se->fr) return 0; sf=se->fl?se->fl:se->fr;
     for(laListItemPointer* lip=mv1->elink.pFirst;lip;lip=lip->pNext){
         tnsMEdge* oe=lip->p; if(oe->flags&TNS_MESH_FLAG_SELECTED) continue; if(M_SHOULD_USE_OE(oe,sf)){ if(!oe1)oe1=oe;else return 0; /* more than 1 empty edge connected */ }
     }
@@ -1107,7 +1107,7 @@ void la_EnsureIslandVertsSequence(MIslandInfo* ii){
     lstRemovePointer(&ii->v, startv); lstAppendPointer(&l, startv);
     while(ii->v.pFirst){
         for(laListItemPointer*lip=ii->v.pFirst;lip;lip=lip->pNext){ nextlip=lip->pNext;
-            if(tnsMMeshVertShareEdge(startv, lip->p)){ startv=lip->p; lstRemoveItem(&ii->v,lip); lstAppendItem(&l, lip); break; }
+            if(tnsMMeshVertsShareEdge(startv, lip->p)){ startv=lip->p; lstRemoveItem(&ii->v,lip); lstAppendItem(&l, lip); break; }
         }
     }
     memcpy(&ii->v, &l, sizeof(laListHandle));
@@ -1472,6 +1472,77 @@ int OPMOD_Knife(laOperator *a, laEvent *e){
     return LA_RUNNING;
 }
 
+#define LA_MERGE_MODE_CENTER 0
+#define LA_MERGE_MODE_FIRST 1
+#define LA_MERGE_MODE_LAST 2
+int la_MergeGetCenter(tnsMeshObject* mo, int SelectMode, int MergeMode, real* center){
+    real pos[3]={0},tmp[3]={0}; int count=0;
+    tnsMVert* usev=0; tnsMEdge* usee=0;
+    if(MergeMode!=LA_MERGE_MODE_CENTER){
+        if(MergeMode==LA_MERGE_MODE_FIRST){ usev=mo->FirstSelectV; usee=mo->FirstSelectE; }
+        elif(MergeMode==LA_MERGE_MODE_LAST){ usev=mo->LastSelectV; usee=mo->LastSelectE; }
+        if(SelectMode==LA_CANVAS_SELECT_MODE_VERTS && usev){ tnsVectorCopy3d(usev->p,center); return 1; }
+        elif(SelectMode==LA_CANVAS_SELECT_MODE_EDGES && usee){
+            tnsVectorAccum3d(pos,usee->vl->p);tnsVectorAccum3d(pos,usee->vr->p);
+            tnsVectorMultiSelf3d(pos,0.5f); tnsVectorCopy3d(pos,center); return 1;
+        }
+    }
+    for(tnsMVert* mv=mo->mv.pFirst;mv;mv=mv->Item.pNext){ if(!(mv->flags&TNS_MESH_FLAG_SELECTED)) continue;
+        tnsVectorAccum3d(pos,mv->p); count++;
+    }
+    if(!count) return 0;
+    tnsVectorMultiSelf3d(pos,1.0f/count); tnsVectorCopy3d(pos,center);
+    return 1;
+}
+void la_MergeSelected(tnsMeshObject* mo, real* center, int* count_success, int* count_fail){
+    tnsMVert* fmv=0,*NextMv=0; int success=0,fail=0;
+    for(tnsMVert* mv=mo->mv.pFirst;mv;mv=NextMv){ NextMv=mv->Item.pNext;
+        if(!(mv->flags&TNS_MESH_FLAG_SELECTED)) continue; if(!fmv){ fmv=mv; success++; continue; }
+        if(tnsMMeshMergeVerts(mo,fmv,mv)){ success++; }else{ fail++; }
+    }
+    if(count_success){ *count_success=success; } if(count_fail){ *count_fail=fail; }
+    if(!fmv) return; tnsVectorCopy3d(center,fmv->p);
+    tnsMMeshRefreshIndex(mo);
+}
+int OPINV_Merge(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return 0; }
+    laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
+    tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return LA_CANCELED;
+    tnsMeshObject* mo=root->Active; int ran=0;
+    
+    if(!mo || mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode!=TNS_MESH_EDIT_MODE){ return LA_CANCELED; }
+
+    char* arg=strGetArgumentString(a->ExtraInstructionsP, "towards");
+    if(arg){
+        int MergeMode=LA_MERGE_MODE_CENTER; real center[3];
+        if(strSame(arg,"FIRST")){ MergeMode=LA_MERGE_MODE_FIRST; }
+        elif(strSame(arg,"LAST")){ MergeMode=LA_MERGE_MODE_LAST; }
+        if(!(la_MergeGetCenter(mo,ex->SelectMode,MergeMode,center))){
+            laEnableMessagePanel(a, 0, "Can't perform merging:", "No vertices selected.", e->x, e->y, 0, e);
+            return LA_FINISHED;
+        }
+        int success,fail;
+        la_MergeSelected(mo,center,&success,&fail); printf("succeeded: %d failed:%d\n",success,fail);
+        if(fail){
+            char* msg[256]; sprintf(msg,"Succeeded: %d vertices, failed: %d vertices.",success,fail);
+            laEnableMessagePanel(a, 0, "Merging partially succeeded.", msg, e->x, e->y, 0, e);
+        }
+        if(success){
+            tnsMMeshEnsureSelection(mo,ex->SelectMode); tnsInvalidateMeshBatch(mo); laNotifyUsers("tns.world");
+            laRecordAndPush(0,"tns.world","Merge vertices",TNS_HINT_GEOMETRY);
+        }
+    }else{
+        laEnableOperatorPanel(a,a->This,e->x,e->y,200,200,0,0,0,0,0,0,0,0,e); return LA_RUNNING;
+    }
+    return LA_FINISHED;
+}
+void laui_Merge(laUiList *uil, laPropPack *pp, laPropPack *actinst, laColumn *extracol, int context){
+    laColumn* c=laFirstColumn(uil);
+    laShowItemFull(uil,c,pp,"_this_M_merge",0,"towards=CENTER;text=Center",0,0);
+    laShowItemFull(uil,c,pp,"_this_M_merge",0,"towards=FIRST;text=First",0,0);
+    laShowItemFull(uil,c,pp,"_this_M_merge",0,"towards=LAST;text=Last",0,0);
+}
+
 
 void la_RegisterModellingOperators(){
     laPropContainer *pc; laProp *p;
@@ -1501,5 +1572,7 @@ void la_RegisterModellingOperators(){
     laCreateOperatorType("M_duplicate", "Duplicate", "Duplicate objects", 0, 0, 0, OPINV_Duplicate, OPMOD_Transformation, 0, 0);
     laCreateOperatorType("M_recalculate_normals", "Recalculate Normals", "Recalculate normals", 0, 0, 0, OPINV_RecalculateNormals, 0, 0, 0);
     laCreateOperatorType("M_knife", "Knife", "Cut through edges", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Knife, OPMOD_Knife, 0, LA_EXTRA_TO_PANEL);
+    at=laCreateOperatorType("M_merge", "Merge", "Merge vertices", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Merge, OPMOD_FinishOnData, 0, LA_EXTRA_TO_PANEL);
+    at->UiDefine=laui_Merge;
     
 }

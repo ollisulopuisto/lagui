@@ -1354,6 +1354,7 @@ void tnsDeleteBuiltinShaders(){
     tnsDeleteShaderProgram(T->TEST_MatcapShader); T->TEST_MatcapShader=0;
     tnsDeleteShaderProgram(T->TransparentGridShader); T->TransparentGridShader=0;
     tnsDeleteShaderProgram(T->SelectionShader); T->SelectionShader=0;
+    tnsDeleteShaderProgram(T->FloorShader); T->FloorShader=0;
     tnsDeleteShaderProgram(T->SceneShader); T->SceneShader=0;
     tnsDeleteShaderProgram(T->ShadowShader); T->ShadowShader=0;
     tnsDeleteShaderProgram(T->RayShader); T->RayShader=0;
