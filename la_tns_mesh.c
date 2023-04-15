@@ -800,7 +800,7 @@ int tnsMMeshMergeVerts(tnsMeshObject* mo, tnsMVert* into, tnsMVert* mv){
     lstRemoveItem(&mo->mv,mv); memLeave(mv); mo->totmv--;
     lstRemoveItem(&mo->me,me); memLeave(me); mo->totme--;
     tnsMMeshClearFirstLastSelection(mo);
-    tnsPrintMeshTopology(mo);
+    //tnsPrintMeshTopology(mo);
     return 1;
 }
 
