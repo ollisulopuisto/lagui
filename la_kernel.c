@@ -890,6 +890,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     la_RegisterMainUiTypes();
     la_RegisterModellingOperators();
     la_RegisterInternalProps();
+    la_RegisterAnimationResources();
     la_RegisterWindowKeys();
 
     laFinalizeUiTemplates();

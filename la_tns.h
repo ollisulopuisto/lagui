@@ -578,6 +578,9 @@ struct _tnsObject
     int ShowOnRender;
     int HideChildren;
 
+    int RotationMode;
+    int IsInstanced;
+
     real GLocation[3];
     real GRotation[3];
     real GScale;
@@ -585,11 +588,11 @@ struct _tnsObject
     real Location[3];
     real Rotation[4];
     real Scale;//Only allow uniform scale
-    u8bit RotationMode;
 
     tnsMatrix44d GlobalTransform;
     tnsMatrix44d SelfTransform;
     tnsMatrix44d DeltaTransform;
+    tnsMatrix44d InstanceTransform;
     //tnsMatrix44d CameraTransform;
 
     tnsObject *Active;  // may be used to store last select info in child objects.

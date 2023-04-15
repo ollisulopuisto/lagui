@@ -649,6 +649,26 @@ STRUCTURE(laDiffPost){
     laContainerUndoTouchedF Touched;
 };
 
+STRUCTURE(laAction){
+    laListItem Item;
+    laSafeString* Name;
+    laListHandle Channels;
+    int FrameCount;
+    real Length;
+    real PlayHead;
+};
+STRUCTURE(laAnimationChannel){
+    laListItem Item;
+    void* For;
+    laProp* Prop;
+    int DataSize; // sizeof
+    laListHandle Keys;
+};
+STRUCTURE(laAnimationKey){
+    laListItem Item;
+    int At;
+    uint64_t Data; // variable size depending on property;
+};
 
     //STRUCTURE(laUDFFailNode) {
     //	laListItemPointer Item;

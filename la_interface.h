@@ -468,6 +468,8 @@ STRUCTURE(LA){
 
     laDiffPushEverythingF PushEverything;
 
+    laListHandle Actions;
+
     real FontSize;
     real MarginSize;
     int UiRowHeight;
@@ -1633,6 +1635,8 @@ void la_RegisterBuiltinTemplates();
 void la_RegisterWindowKeys();
 void la_RegisterGeneralProps();
 void la_RegisterInternalProps();
+
+void la_RegisterAnimationResources();
 
 void la_RegenerateWireColors();
 

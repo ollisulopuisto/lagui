@@ -713,6 +713,18 @@ laProp* laPropContainerManageable(laPropContainer* pc, int offset_of_dummy_list)
     return pc->SaverDummy;
 }
 
+int la_GetKeyablePropertyStorageSize(laProp* p){
+    switch(p->PropertyType){
+    case LA_PROP_INT: case LA_PROP_FLOAT: case LA_PROP_ENUM:
+        return sizeof(uint64_t);
+    case LA_PROP_INT | LA_PROP_ARRAY: case LA_PROP_FLOAT | LA_PROP_ARRAY: case LA_PROP_ENUM | LA_PROP_ARRAY:
+        if(p->GetLen){ return 0; }
+        return sizeof(uint64_t)*p->Len;
+    case LA_PROP_SUB: case LA_PROP_OPERATOR: case LA_PROP_STRING: case LA_PROP_RAW: default:
+        return 0;
+    }
+}
+
 int la_GetPropertySize(int Type){
     switch (Type){
     case LA_PROP_INT:
