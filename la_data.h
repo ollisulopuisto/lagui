@@ -649,13 +649,28 @@ STRUCTURE(laDiffPost){
     laContainerUndoTouchedF Touched;
 };
 
+#define LA_ANIMATION_PLAY_MODE_REPEAT 0
+#define LA_ANIMATION_PLAY_MODE_HOLD   1
+#define LA_ANIMATION_PLAY_MODE_BOUNCE 2
+
+NEED_STRUCTURE(laAction);
+STRUCTURE(laAnimation){
+    real _PAD;
+    laAction*    CurrentAction;
+    laListHandle Actions;
+    real PlayHead;
+    int PlayStatus;
+    laTimeRecorder TimeOrigin;
+};
 STRUCTURE(laAction){
     laListItem Item;
     laSafeString* Name;
     laListHandle Channels;
     int FrameCount;
     real Length;
-    real PlayHead;
+    real PlayHead,Offset;
+    int PlayMode;
+    int Solo, Mute;
 };
 STRUCTURE(laAnimationChannel){
     laListItem Item;

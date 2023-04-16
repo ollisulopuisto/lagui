@@ -204,7 +204,9 @@ int la_ColorSelectorGetMinWidth(laUiItem *ui){
 }
 int la_ValueGetMinWidth(laUiItem *ui){
     int ExtraW=0;
-    if(ui->Flags&LA_UI_FLAGS_EXPAND){ ExtraW+=tnsStringGetWidth(transLate(ui->PP.LastPs->p->Name),0,0);  }
+    if((ui->Flags&LA_UI_FLAGS_EXPAND)&&(!(ui->Flags&LA_UI_FLAGS_NO_LABEL))){
+        ExtraW+=tnsStringGetWidth(transLate(ui->PP.LastPs->p->Name),0,0);
+    }
     return LA_RH*4+ExtraW;
 }
 int la_LabelGetMinWidth(laUiItem *ui){
@@ -246,9 +248,11 @@ int la_EnumGetMinWidth(laUiItem *ui){
                     tW = tnsStringGetWidth(transLate(buf), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
                 }
             }else{
+                for (i = ep->Items.pFirst; i; i = i->Item.pNext){ if (i->IconID){ HasIcon=1; } }
                 tW = tnsStringGetWidth(transLate(ep->Base.Name), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
             }
             if (tW > W) W = tW;
+            if(HasIcon) W+=bt->LM+LA_RH;
         }else{
             for (i = ep->Items.pFirst; i; i = i->Item.pNext){
                 tW = tnsStringGetWidth(transLate(i->Name), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
@@ -562,6 +566,7 @@ void la_IntDraw(laUiItem *ui, int h){
     int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
     int IsIcon=ui->Flags&LA_UI_FLAGS_ICON;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
 
     if (laIsPropertyReadOnly(&ui->PP) && !NoDecal) ui->State = LA_BT_DISABLED;
 
@@ -627,7 +632,7 @@ void la_IntDraw(laUiItem *ui, int h){
 
             tnsDrawStringM(0, buf, laThemeColor(bt, LA_BT_TEXT_ACTIVE), _L + bt->LM, _R - bt->RM, _U, ui->Flags);
         }else{
-            tnsDrawStringWithPriority(buf2, buf, laThemeColor(bt, LA_BT_TEXT|ui->State), bt->TextAlign, _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
+            tnsDrawStringWithPriority(NoLabel?0:buf2, buf, laThemeColor(bt, LA_BT_TEXT|ui->State), bt->TextAlign, _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
         }
         if (ui->Extra && ui->Extra->On == i + 1) ui->State = Original;
     }
@@ -648,6 +653,7 @@ void la_FloatDraw(laUiItem *ui, int h){
     int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int IsRad=ui->PP.LastPs->p->IsRadAngle;
+    int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
 
     if (laIsPropertyReadOnly(&ui->PP) && !NoDecal) ui->State = LA_BT_DISABLED;
 
@@ -709,7 +715,7 @@ void la_FloatDraw(laUiItem *ui, int h){
 
             tnsDrawStringM(0, buf, laThemeColor(bt, LA_BT_TEXT_ACTIVE), _L + bt->LM, _R - bt->RM, _U, ui->Flags);
         }else{
-            tnsDrawStringWithPriority(buf2, buf, laThemeColor(bt, LA_BT_TEXT|ui->State), bt->TextAlign, _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
+            tnsDrawStringWithPriority(NoLabel?0:buf2, buf, laThemeColor(bt, LA_BT_TEXT|ui->State), bt->TextAlign, _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
         }
         if (ui->Extra && ui->Extra->On == i + 1) ui->State = Original;
     }
@@ -1406,6 +1412,7 @@ void la_ValueMeterDraw(laUiItem *ui, int h){
     int Imin=-100, Imax=100;
     real min=-100, max=100;
     int s, State; int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
+    int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
 
     int IsInt=(ui->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
     Len = laGetArrayLength(&ui->PP);
@@ -1448,9 +1455,10 @@ void la_ValueMeterDraw(laUiItem *ui, int h){
         tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
         tnsPackAs(GL_LINE_LOOP);
 
-        if(Len==1){ sprintf(buf,ui->PP.LastPs->p->Name); } else{ if(i<8)sprintf(buf,prefix[i]); }
-
-        tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT), _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
+        if(!NoLabel){
+            if(Len==1){ sprintf(buf,ui->PP.LastPs->p->Name); } else{ if(i<8)sprintf(buf,prefix[i]); }
+            if(buf[0]) tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT), _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
+        }
     }
 
     tnsFlush();
@@ -1561,10 +1569,11 @@ void la_RegisterUiTypesBasic(){
     _LA_UI_INT->GetMinWidth=la_ValueGetMinWidth;
 
     LA_WIDGET_VALUE_METER->Type=
-    _LA_UI_VALUE_METER = la_RegisterUiType("LA_value_meter", LA_PROP_INT | LA_PROP_ARRAY, 0, &_LA_THEME_VALUATOR, la_ValueMeterDraw, la_ValueMeterGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
-
+    _LA_UI_VALUE_METER = la_RegisterUiType("LA_value_meter", 0, 0, &_LA_THEME_VALUATOR, la_ValueMeterDraw, la_ValueMeterGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
+    _LA_UI_VALUE_METER->GetMinWidth=la_ValueGetMinWidth;
+    
     LA_WIDGET_VALUE_METER_2D->Type=
-    _LA_UI_VALUE_METER_2D = la_RegisterUiType("LA_value_meter_2d", LA_PROP_INT | LA_PROP_ARRAY, 0, &_LA_THEME_VALUATOR, la_ValueMeter2DDraw, la_ValueMeter2DGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
+    _LA_UI_VALUE_METER_2D = la_RegisterUiType("LA_value_meter_2d", 0, 0, &_LA_THEME_VALUATOR, la_ValueMeter2DDraw, la_ValueMeter2DGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
 
     LA_WIDGET_FLOAT->Type=LA_WIDGET_FLOAT_PLAIN->Type=
     _LA_UI_FLOAT = la_RegisterUiType("LA_real_array_horizon", LA_PROP_FLOAT | LA_PROP_ARRAY, "LA_real_array_h_operator",

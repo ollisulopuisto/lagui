@@ -289,6 +289,8 @@ STRUCTURE(laProgressDisplay){
     int Called,Shown;
 };
 
+NEED_STRUCTURE(laAnimation);
+
 STRUCTURE(LA){
     laListItem Hyper;
 
@@ -451,10 +453,7 @@ STRUCTURE(LA){
 
     laDiffPushEverythingF PushEverything;
 
-    laListHandle Actions;
-    real AnimationPlayHead;
-    int AnimationPlayStatus;
-    laTimeRecorder AnimationTimeOrigin;
+    laAnimation* Animation;
 
     real FontSize;
     real MarginSize;
@@ -906,6 +905,8 @@ STRUCTURE(laCanvasExtra){
     real ClickedX;
     real ClickedY;
 
+    int LW,ShowLegend;
+
     int HeightCoeff;
     //int        SnapBottom;
 
@@ -1041,6 +1042,7 @@ STRUCTURE(laWidget){
 #define LA_UI_FLAGS_NO_TOOLTIP LA_UI_FLAGS_PREFER_BOTTOM
 #define LA_UI_IMAGE_FULL_W     LA_TEXT_MONO
 #define LA_UI_MIN_WIDTH        LA_UI_FLAGS_COLOR_SPACE_CLAY
+#define LA_UI_FLAGS_NO_LABEL   (1<<29)
 
 #define LA_UI_FLAGS_INT_ICON  (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT|LA_UI_FLAGS_ICON)
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)

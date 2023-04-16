@@ -400,6 +400,10 @@ int OPMOD_Select(laOperator *a, laEvent *e){
 #define LA_TRANSFORM_MODE_ROTATE 2
 #define LA_TRANSFORM_MODE_SCALE  3
 
+#define LA_TRANSFORM_RESTORE_LOC 1
+#define LA_TRANSFORM_RESTORE_ROT 2
+#define LA_TRANSFORM_RESTORE_SCA 3
+
 STRUCTURE(MTOrigObject){
     tnsObject* o;
     tnsMatrix44d Global;
@@ -640,7 +644,20 @@ void la_MakeTransformOperatorHint(laOperator* a, MTransformData* td){
     if(td->mode!=LA_TRANSFORM_MODE_SCALE){ strSafePrint(&a->RuntimeHint,"🆂 Scale  "); }
     if(td->mode!=LA_TRANSFORM_MODE_ROTATE){ strSafePrint(&a->RuntimeHint,"🆁 Rotate  "); }
 }
-int la_InitTransform(laOperator* a, laEvent* e, int mode){
+void la_RestoreTransform(tnsObject* ob, int restore_type, int restore_delta){
+    if(restore_delta){
+        if(restore_type==LA_TRANSFORM_RESTORE_LOC){ tnsVectorSet3(ob->DLocation,0,0,0); }
+        elif(restore_type==LA_TRANSFORM_RESTORE_ROT){ tnsVectorSet3(ob->DRotation,0,0,0); }
+        elif(restore_type==LA_TRANSFORM_RESTORE_SCA){ ob->DScale=1; }
+        tnsDeltaTransformValueChanged(ob);
+    }else{
+        if(restore_type==LA_TRANSFORM_RESTORE_LOC){ tnsVectorSet3(ob->Location,0,0,0); }
+        elif(restore_type==LA_TRANSFORM_RESTORE_ROT){ tnsVectorSet3(ob->Rotation,0,0,0); }
+        elif(restore_type==LA_TRANSFORM_RESTORE_SCA){ ob->Scale=1; }
+        tnsSelfTransformValueChanged(ob);
+    }
+}
+int la_InitTransform(laOperator* a, laEvent* e, int mode, int restore_type, int restore_delta){
     if(!a->This || !a->This->EndInstance){ return 0; }
     laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
     tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
@@ -656,6 +673,13 @@ int la_InitTransform(laOperator* a, laEvent* e, int mode){
         if(la_PopulateTransformVerticies(td, mo)){ ex->ClickedX=e->x; ex->ClickedY=e->y; ret=1; }
     }else{
         if(la_PopulateTransformObjects(td,root)){ ex->ClickedX=e->x; ex->ClickedY=e->y; ret=1; }
+        if(ret && restore_type){
+            for(int i=0;i<td->next;i++){ MTOrigObject* ob=arrElement(td->Originals, i, sizeof(MTOrigObject));
+                la_RestoreTransform(ob->o,restore_type,restore_delta);
+            }
+            la_RecordTransformDifferences(td); laNotifyUsers("tns.world"); la_FreeTransformData(td);
+            return 0;
+        }
     }
     
     if(ret){
@@ -669,13 +693,13 @@ int la_InitTransform(laOperator* a, laEvent* e, int mode){
     return 0;
 }
 int OPINV_Grab(laOperator *a, laEvent *e){
-    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_GRAB)) return LA_RUNNING; return LA_FINISHED_PASS;
+    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_GRAB,0,0)) return LA_RUNNING; return LA_FINISHED_PASS;
 }
 int OPINV_Scale(laOperator *a, laEvent *e){
-    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_SCALE)) return LA_RUNNING; return LA_FINISHED_PASS;
+    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_SCALE,0,0)) return LA_RUNNING; return LA_FINISHED_PASS;
 }
 int OPINV_Rotate(laOperator *a, laEvent *e){
-    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_ROTATE)) return LA_RUNNING; return LA_FINISHED_PASS;
+    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_ROTATE,0,0)) return LA_RUNNING; return LA_FINISHED_PASS;
 }
 int OPMOD_Transformation(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return 0; }
@@ -727,6 +751,30 @@ int OPMOD_Transformation(laOperator *a, laEvent *e){
     la_MakeTransformOperatorHint(a, td);
 
     return LA_RUNNING;
+}
+int OPINV_ClearTransformation(laOperator *a, laEvent *e){
+    laCanvasExtra* ex=a->This->EndInstance; int restore=0;
+    char* channel=strGetArgumentString(a->ExtraInstructionsP,"channel");
+    if(channel){
+        if(channel[0]=='L' || channel[0]=='l'){ restore=LA_TRANSFORM_RESTORE_LOC; }
+        if(channel[0]=='R' || channel[0]=='r'){ restore=LA_TRANSFORM_RESTORE_ROT; }
+        if(channel[0]=='S' || channel[0]=='s'){ restore=LA_TRANSFORM_RESTORE_SCA; }
+    }else{
+        laEnableOperatorPanel(a,a->This,e->x,e->y,150,200,0,0,0,0,0,0,0,0,e); return LA_RUNNING;
+    }
+    char* dt=strGetArgumentString(a->ExtraInstructionsP,"delta");
+    int delta=dt?strSame(dt,"true"):ex->DeltaMode;
+    la_InitTransform(a,e,0,restore,delta);
+    return LA_FINISHED;
+}
+void laui_ClearTransformation(laUiList *uil, laPropPack *pp, laPropPack *actinst, laColumn *extracol, int context){
+    laColumn* c=laFirstColumn(uil), *cl,*cr; laSplitColumn(uil,c,0.6); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
+    laShowItemFull(uil,cl,pp,"_this_M_clear_transformations",0,"channel=loc;text=Location",0,0);
+    laShowItemFull(uil,cl,pp,"_this_M_clear_transformations",0,"channel=rot;text=Rotation",0,0);
+    laShowItemFull(uil,cl,pp,"_this_M_clear_transformations",0,"channel=sca;text=Scale",0,0);
+    laShowItemFull(uil,cr,pp,"_this_M_clear_transformations",0,"channel=loc;text=Delta;delta=true",0,0);
+    laShowItemFull(uil,cr,pp,"_this_M_clear_transformations",0,"channel=rot;text=Delta;delta=true",0,0);
+    laShowItemFull(uil,cr,pp,"_this_M_clear_transformations",0,"channel=sca;text=Delta;delta=true",0,0);
 }
 
 int la_ParentableRecursive(tnsObject* root, tnsObject* parent){
@@ -780,44 +828,6 @@ void laui_Unparent(laUiList *uil, laPropPack *pp, laPropPack *actinst, laColumn 
     laShowItemFull(uil,c,pp,"_this_M_unparent",0,"action=unparent;keep_transform=true;text=Keep transform",0,0);
     laShowItemFull(uil,c,pp,"_this_M_unparent",0,"action=unparent;keep_transform=false;text=Directly",0,0);
 }
-
-int la_ClearTransformationRecursive(tnsObject* root, int global,int location,int rotation,int scale){
-    int any=0; for(laListItemPointer* lip=root->ChildObjects.pFirst;lip;lip=lip->pNext){
-        tnsObject* o=lip->p; if(!(o->Flags&TNS_OBJECT_FLAGS_SELECTED)) continue;
-        if(location){
-            if(global){ o->GLocation[0]=o->GLocation[1]=o->GLocation[2]=0;}
-            else{ o->Location[0]=o->Location[1]=o->Location[2]=0; }
-        }
-        if(rotation){
-            if(global){ o->GRotation[0]=o->GRotation[1]=o->GRotation[2]=0;}
-            else{ o->Rotation[0]=o->Rotation[1]=o->Rotation[2]=0; }
-        }
-        if(scale){ if(global){ o->GScale=1;} else{ o->Scale=1; } }
-        if(global) tnsGlobalTransformValueChanged(o); else tnsSelfTransformValueChanged(o);
-        laRecordInstanceDifferences(o, "tns_object"); any++;
-        any+=la_ClearTransformationRecursive(o,global,location,rotation,scale);
-    } return any;
-}
-int OPINV_ClearTransformation(laOperator *a, laEvent *e){
-    if(!a->This || !a->This->EndInstance){ return 0; }
-    laCanvasExtra* ex=a->This->EndInstance; tnsCamera*c=ex->ViewingCamera; laUiItem* ui=ex->ParentUi;
-    tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-
-    int global=0,location=0,rotation=0,scale=0;
-    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"global"),"true")){ global=1; }
-    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"location"),"true")){ location=1; }
-    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"rotation"),"true")){ rotation=1; }
-    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"scale"),"true")){ scale=1; }
-
-    int any=0;
-    if(location||rotation||scale){
-        any=la_ClearTransformationRecursive(root,global,location,rotation,scale);
-        if(any){ laPushDifferences("Clear Transformations", TNS_HINT_TRANSFORM); laNotifyUsers("tns.world"); }
-    }
-
-    return LA_FINISHED;
-}
-
 
 STRUCTURE(MEDupVert){
     int oi; tnsMVert* nmv; tnsMVert* omv; int IsBorder;
@@ -935,14 +945,14 @@ int OPINV_Extrude(laOperator *a, laEvent *e){
     
     if(strSame(strGetArgumentString(a->ExtraInstructionsP,"duplicate_only"), "true")){
         la_FinishExtrude(ee, 1);
-        if(la_InitTransform(a, e, LA_TRANSFORM_MODE_GRAB)) return LA_RUNNING; return LA_FINISHED;
+        if(la_InitTransform(a, e, LA_TRANSFORM_MODE_GRAB,0,0)) return LA_RUNNING; return LA_FINISHED;
     }
 
     la_RemoveOriginalFaces(ee);
     la_ReconnectFaces(ee);
 
     la_FinishExtrude(ee, 1);
-    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_GRAB)) return LA_RUNNING; return LA_FINISHED;
+    if(la_InitTransform(a, e, LA_TRANSFORM_MODE_GRAB,0,0)) return LA_RUNNING; return LA_FINISHED;
 
     return LA_FINISHED;
 }
@@ -1321,7 +1331,7 @@ int OPINV_Duplicate(laOperator *a, laEvent *e){
     
     if(ran){
         laRecordAndPush(0,"tns.world","Merge mesh objects",TNS_HINT_GEOMETRY); laNotifyUsers("tns.world");
-        if(la_InitTransform(a,e,LA_TRANSFORM_MODE_GRAB)) return LA_RUNNING; return LA_FINISHED;
+        if(la_InitTransform(a,e,LA_TRANSFORM_MODE_GRAB,0,0)) return LA_RUNNING; return LA_FINISHED;
     }
     
     return LA_FINISHED;
@@ -1588,11 +1598,12 @@ void la_RegisterModellingOperators(){
     laCreateOperatorType("M_grab", "Grab", "Grab things and move around", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Grab, OPMOD_Transformation, 0, LA_EXTRA_TO_PANEL);
     laCreateOperatorType("M_scale", "Scale", "Scale selected things", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Scale, OPMOD_Transformation, 0, LA_EXTRA_TO_PANEL);
     laCreateOperatorType("M_rotate", "Rotate", "Rotation selected things", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_Rotate, OPMOD_Transformation, 0, LA_EXTRA_TO_PANEL);
+    at=laCreateOperatorType("M_clear_transformations", "Clear Transformations", "Clear object transformations", 0, 0, 0, OPINV_ClearTransformation, OPMOD_FinishOnData, 0, 0);
+    at->UiDefine=laui_ClearTransformation;
     at=laCreateOperatorType("M_make_parent", "Make Parent", "Parent objects to active objects or unparent selected ones", 0, 0, 0, OPINV_MakeParent, OPMOD_FinishOnData, 0, 0);
     at->UiDefine = laui_MakeParent;
     at=laCreateOperatorType("M_unparent", "Unparent", "Unparent selected objects", 0, 0, 0, OPINV_MakeParent, OPMOD_FinishOnData, 0, 0);
     at->UiDefine = laui_Unparent;
-    laCreateOperatorType("M_clear_transformations", "Clear Transformations", "Clear transformations in objects", 0, 0, 0, OPINV_ClearTransformation, 0, 0, 0);
     laCreateOperatorType("M_extrude", "Extrude", "Extrude parts of the mesh", 0, 0, 0, OPINV_Extrude, OPMOD_Transformation, 0, 0);
     at=laCreateOperatorType("M_delete", "Delete", "Delete parts of the mesh", 0, 0, 0, OPINV_Delete, OPMOD_FinishOnData, 0, 0);
     at->UiDefine=laui_Delete;

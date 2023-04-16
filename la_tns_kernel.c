@@ -3095,7 +3095,7 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
     real sx = L; int sy = (LA_RH!=LA_RH0)?(((((real)FM->UsingFont->height/LA_RH0-0.5)/MAIN.UiScale)+0.5)*LA_RH + T):(FM->UsingFont->height+T);
     real MA=FM->UsingFont->MonoAdvance;
     int i,advance=1;
-    int len = contentU?strlenU(contentU):strlen(content);
+    int len = contentU?strlenU(contentU):(content?strlen(content):0); if(!len) return;
     real xo, yo, xl, yl;
     real TexCoord[12];
     real VertArr[12];
@@ -3186,7 +3186,7 @@ void tnsDrawStringWithPriority(char *Label, char *MajorContent, real Color[4], i
             tnsDrawStringM(MajorContent, 0, Color, L, R, T, Flags);
     }else{
         int LL = L, ML;
-        switch (TextAlign){
+        switch (Flags&LA_TEXT_ALIGN){
         case LA_TEXT_ALIGN_CENTER:
             ML = L + Str1W + (W - (Str1W + Str2W)) / 2;
             break;
