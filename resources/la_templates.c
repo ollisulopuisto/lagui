@@ -1565,11 +1565,27 @@ void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
 }
 
 void laui_AnimationActions(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn* c=laFirstColumn(uil),*cl, *cr;
+    laColumn* c=laFirstColumn(uil),*cl, *cr; laSplitColumn(uil,c,0.5); cl=laLeftColumn(c,5); cr=laRightColumn(c,0);
+    laUiItem* b,*ui;
+
+    laUiItem* row=laBeginRow(uil,cl,0,0);
+    laShowItemFull(uil,c,0,"LA_animation_reset_time",0,0,0,0)->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_EXIT_WHEN_TRIGGERED;
+    b=laOnConditionThat(uil,c,laPropExpression(0,"la.animation_play_status"));{
+        ui=laShowItemFull(uil,c,0,"LA_animation_set_play_status",0,"text=❚❚;",0,0);
+        ui->Flags|=LA_UI_FLAGS_EXIT_WHEN_TRIGGERED|LA_TEXT_ALIGN_CENTER; ui->Expand=10;
+    }laElse(uil,b);{
+        ui=laShowItemFull(uil,c,0,"LA_animation_set_play_status",0,"icon=◀;mode=reverse;",0,0);
+        ui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_EXIT_WHEN_TRIGGERED; ui->Expand=10;
+        ui=laShowItemFull(uil,c,0,"LA_animation_set_play_status",0,"icon=▶;mode=forward;",0,0);
+        ui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_EXIT_WHEN_TRIGGERED; ui->Expand=10;
+    }laEndCondition(uil,b);
+    laEndRow(uil,row);
+
+    laShowItemFull(uil,cr,0,"la.animation_play_head",LA_WIDGET_INT_PLAIN,0,0,0);
     
     laShowItemFull(uil,c,0,"la.actions",LA_WIDGET_COLLECTION,0,0,0);
 
-    laShowItem(uil,c,0,"LA_new_action");
+    laShowItem(uil,c,0,"LA_animation_new_action");
 }
 
 

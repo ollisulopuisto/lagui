@@ -866,13 +866,6 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     MAIN.WireThickness = 5;
     MAIN.WireSaggyness = 5;
 
-    //timeline:
-    MAIN.Animation.FrameBegin = 1;
-    MAIN.Animation.FrameEnd = 250;
-    MAIN.Animation.Frame = 1;
-    MAIN.Animation.FrameRate = 25;
-    MAIN.Animation.FrameStep = 1;
-
     laAddResourceFolder(".");
 
     laSetMenuBarTemplates(laui_DefaultMenuButtons, laui_DefaultMenuExtras, "🧩LaGUI 2022");
@@ -3784,6 +3777,17 @@ laUiItem *laShowCanvas(laUiList *uil, laColumn *c, laPropPack *Base, const char 
     lstAppendItem(&uil->UiItems, ui);
 
     return ui;
+}
+laUiItem *laShow3DCanvasCombo(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, int Height){
+    laUiItem* ui=laShowCanvas(uil,c,Base,Path,0,Height-1);
+    laDefault3DViewOverlay(ui);
+
+    laUiItem* b=laBeginRow(uil,c,0,0);
+    laShowItem(uil,c,&ui->ExtraPP,"select_mode")->Flags|=LA_UI_FLAGS_EXPAND;
+    laShowItem(uil,c,&ui->ExtraPP,"select_through");
+    laShowSeparator(uil,c)->Expand=1;
+    laShowItem(uil,c,&ui->ExtraPP,"delta_mode")->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+    laEndRow(uil,b);
 }
 laUiItem *laShowColumnAdjuster(laUiList *uil, laColumn *c){
     laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
@@ -7158,6 +7162,8 @@ void laMainLoop(){
 
         if(MAIN.PreFrame){ MAIN.PreFrame(); }
 
+        la_AnimationPreFrame();
+
         if(!la_ProcessSysMessage()){ return; }
 
         la_UpdateControllerStatus();
@@ -7201,6 +7207,8 @@ void laMainLoop(){
         }
 
         MAIN.TimeAccum += (MAIN.LastFrameTime = Pause+TimeInterval);
-        FrameInterval = 1.0 / MAIN.Animation.FrameRate;
+        //FrameInterval = 1.0 / MAIN.Animation.FrameRate;
+
+        la_AnimationPostFrame();
     }
 }

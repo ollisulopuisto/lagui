@@ -987,3 +987,22 @@ void laSetDiffCallback(laDiffPushEverythingF PushEverything);
 
 void laUndo();
 void laRedo();
+
+//======================= animation
+
+#define LA_ANIMATION_STATUS_PAUSED   0
+#define LA_ANIMATION_STATUS_PLAY_FWD 1
+#define LA_ANIMATION_STATUS_PLAY_REV 2
+
+laAction* laAnimiationNewAction(char* Name);
+laAnimationChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);
+laAnimationChannel* laAnimationEnsureFrame(laAnimationChannel* ac, int frame);
+void laAnimationStoreKeyValue(laAnimationChannel* ac, laAnimationKey* ak);
+laAnimationKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p);
+
+void laAnimationSetPlayStatus(int PlayStatus);
+void laAnimationSetPlayHead(real time);
+
+void la_AnimationPreFrame();
+void la_AnimationPostFrame();
+

@@ -467,7 +467,7 @@ void laDefault3DViewOverlay(laUiItem *ui){
     laUiList *uil, *gu;
     laColumn *c, *cl, *cll, *clr, *cr, *crl, *crr, *gc, *gcl, *gcr;
     laPropPack *e = &ui->ExtraPP;
-    laUiItem *b, *g;
+    laUiItem *b, *g, *b1;
 
     if (!(uil = ui->Subs.pFirst)) uil = laAddTabPage(ui, "New Group");
 
@@ -517,14 +517,26 @@ void laDefault3DViewOverlay(laUiItem *ui){
     g = laMakeFoldableGroup(uil, cr, "Object Info", 0, 0, 0);{
         gu = g->Page;
         gc = laFirstColumn(gu);
-        laSplitColumn(gu, gc, 0.35);
-        gcl = laLeftColumn(gc, 0);
+        laSplitColumn(gu, gc, 0.5);
+        gcl = laLeftColumn(gc, 6);
         gcr = laRightColumn(gc, 0);
-        laShowItem(gu, gc, &ui->PP, "active.name");
-        laShowLabel(gu, gcl, "Location:", 0, 0);laShowItem(gu, gcr, &ui->PP, "active.location")->Flags|=LA_UI_FLAGS_TRANSPOSE;
-        laShowSeparator(gu,gc);
-        laShowLabel(gu, gcl, "Rotation:", 0, 0);laShowItem(gu, gcr, &ui->PP, "active.rotation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
-        laShowItem(gu, gc, &ui->PP, "active.scale");
+
+        b1=laOnConditionThat(gu,gc,laPropExpression(&ui->PP,"active"));{
+            laShowItem(gu, gc, &ui->PP, "active.name");
+            b=laOnConditionThat(gu,gc,laPropExpression(&ui->ExtraPP, "delta_mode"));{
+                laShowLabel(gu, gcl, "DLoc:", 0, 0);laShowItem(gu, gcr, &ui->PP, "active.dlocation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+                laShowSeparator(gu,gc);
+                laShowLabel(gu, gcl, "DRot:", 0, 0);laShowItem(gu, gcr, &ui->PP, "active.drotation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+                laShowItem(gu, gc, &ui->PP, "active.dscale");
+            }laElse(gu,b);{
+                laShowLabel(gu, gcl, "Loc:", 0, 0);laShowItem(gu, gcr, &ui->PP, "active.location")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+                laShowSeparator(gu,gc);
+                laShowLabel(gu, gcl, "Rot:", 0, 0);laShowItem(gu, gcr, &ui->PP, "active.rotation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+                laShowItem(gu, gc, &ui->PP, "active.scale");
+            }laEndCondition(gu,b);
+        }laElse(gu,b1);{
+            laShowLabel(gu, gc, "No active object.", 0, 0);
+        }laEndCondition(gu,b1);
     }
     g = laMakeFoldableGroup(uil, cr, "Display", 0, 1, 0);{
         gu = g->Page;
@@ -1038,6 +1050,10 @@ void la_RegisterUiTypesViewerWidgets(){
         p = laAddEnumProperty(pc, "select_through", "Select Through", "Select through stuff", LA_WIDGET_ENUM_HIGHLIGHT, 0, 0, 0, 0, offsetof(laCanvasExtra, SelectThrough), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);{
             laAddEnumItemAs(p, "OFF", "Off", "Don't select through stuff", LA_CANVAS_SELECT_THROUGH_OFF,0);
             laAddEnumItemAs(p, "ON", "On", "Select through stuff", LA_CANVAS_SELECT_THROUGH_ON,0);
+        }
+        p = laAddEnumProperty(pc, "delta_mode", "Delta Mode", "Toggle delta transformation mode for animation editing", 0, 0, 0, 0, 0, offsetof(laCanvasExtra, DeltaMode), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);{
+            laAddEnumItemAs(p, "NONE", "None", "Regular mode",0,0);
+            laAddEnumItemAs(p, "DELTA", "Delta", "Delta mode",1,0);
         }
         laAddIntProperty(pc, "height_coeff", "Ui Height", "Ui Height Coefficiency Entry", 0, 0, "Rows", 100, -100, 1, 0, 0, offsetof(laCanvasExtra, HeightCoeff), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         laAddOperatorProperty(pc, "zoom", "Zoom", "Zoom Viewing Camera", "LA_3d_view_camera_zoom", U'🔎', 0);

@@ -22,7 +22,7 @@ extern LA MAIN;
 
 int la_GetKeyablePropertyStorageSize(laProp* p);
 
-laAction* laNewAction(char* Name){
+laAction* laAnimiationNewAction(char* Name){
     laAction* aa=memAcquire(sizeof(laAction));
     if(!Name || !Name[0]){ Name="New Action"; }
     strSafeSet(&aa->Name,Name);
@@ -74,13 +74,62 @@ laAnimationKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p)
     laAnimationStoreKeyValue(ac,ak);
 }
 
-int OPINV_NewAction(laOperator *a, laEvent *e){
-    laNewAction(0);
+
+void laAnimationSetPlayStatus(int PlayStatus){
+    if(PlayStatus>3||PlayStatus<0) PlayStatus=0; MAIN.AnimationPlayStatus=PlayStatus;
+    if(PlayStatus) laRecordTime(&MAIN.AnimationTimeOrigin);
+    laNotifyUsers("la.animation_play_status");
+}
+void laAnimationSetPlayHead(real time){
+    MAIN.AnimationPlayHead=time;
+}
+
+
+int OPINV_AnimationNewAction(laOperator *a, laEvent *e){
+    laAnimiationNewAction(0);
+    return LA_FINISHED;
+}
+int OPINV_AnimationPlayAction(laOperator *a, laEvent *e){
+    char* str=strGetArgumentString(a->ExtraInstructionsP, "mode");
+    int PlayStatus=LA_ANIMATION_STATUS_PAUSED;
+    if(strSame(str,"forward")){ PlayStatus=LA_ANIMATION_STATUS_PLAY_FWD; }
+    elif(strSame(str,"reverse")){ if(MAIN.AnimationPlayHead>0) PlayStatus=LA_ANIMATION_STATUS_PLAY_REV; }
+    laAnimationSetPlayStatus(PlayStatus);
+    return LA_FINISHED;
+}
+int OPINV_AnimationResetTime(laOperator *a, laEvent *e){
+    laAnimationSetPlayHead(0);
     return LA_FINISHED;
 }
 
+void la_AnimationEvaluateActions(){
+    /* ehh well */
+}
+
+void la_AnimationPreFrame(){
+    if(MAIN.AnimationPlayHead<0){
+        MAIN.AnimationPlayHead=0; laAnimationSetPlayStatus(0);
+        laNotifyUsers("la.animation_play_head");
+    }
+    if(MAIN.AnimationPlayStatus){
+        la_AnimationEvaluateActions();
+    }
+}
+void la_AnimationPostFrame(){
+    laTimeRecorder cur={0};
+    if(MAIN.AnimationPlayStatus){ laRecordTime(&cur);
+        real td=laTimeElapsedSecondsf(&cur,&MAIN.AnimationTimeOrigin);
+        laRecordTime(&MAIN.AnimationTimeOrigin);
+        if(MAIN.AnimationPlayStatus==LA_ANIMATION_STATUS_PLAY_REV){ td*=-1; }
+        MAIN.AnimationPlayHead+=td; laNotifyUsers("la.animation_play_head");
+    }
+}
+
+
 void la_RegisterAnimationResources(){
     laPropContainer *pc; laProp *p; laOperatorType *at; laEnumProp *ep;
-    laCreateOperatorType("LA_new_action", "New Action", "Add a new action",0,0,0,OPINV_NewAction,0,0,0);
+    laCreateOperatorType("LA_animation_new_action", "New Action", "Add a new action",0,0,0,OPINV_AnimationNewAction,0,0,0);
+    laCreateOperatorType("LA_animation_set_play_status", "Set Play", "Set global animation player status",0,0,0,OPINV_AnimationPlayAction,0,0,0);
+    laCreateOperatorType("LA_animation_reset_time", "Reset Time", "Reset Time",0,0,0,OPINV_AnimationResetTime,0,U'🡄',0);
 }
 

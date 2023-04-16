@@ -220,21 +220,6 @@ STRUCTURE(laSharedTypeItem){
     void *Pointer;
 };
 
-#define LA_ANIMATION_STOPPED 0
-#define LA_ANIMATION_PLAYING 1
-#define LA_ANIMATION_PLAYING_REVERSE 2
-
-STRUCTURE(laAnimationGlobal){
-    laListItem Item;
-
-    int PlayStatus;
-
-    int Frame;
-    int FrameBegin, FrameEnd;
-    int FrameStep;
-    int FrameRate;
-};
-
 NEED_STRUCTURE(laTranslation);
 NEED_STRUCTURE(laTheme);
 
@@ -413,8 +398,6 @@ STRUCTURE(LA){
     laPanel *PropMatcherContextP;
     laPanel* PendingSplash;
 
-    laAnimationGlobal Animation;
-
     laTheme*     CurrentTheme;
     laListHandle Themes;
     laListHandle UiTypes;
@@ -469,6 +452,9 @@ STRUCTURE(LA){
     laDiffPushEverythingF PushEverything;
 
     laListHandle Actions;
+    real AnimationPlayHead;
+    int AnimationPlayStatus;
+    laTimeRecorder AnimationTimeOrigin;
 
     real FontSize;
     real MarginSize;
@@ -934,6 +920,7 @@ STRUCTURE(laCanvasExtra){
     int SelectMode;
     int SelectThrough;
     int EditCenter;
+    int DeltaMode;
     real BL, BR, BU, BB;
 
     int Dragging;
@@ -1946,6 +1933,7 @@ laUiItem *laShowNodeSocket(laUiList *uil, laColumn *c, laPropPack *Base, const c
 laUiItem *laShowHeightAdjuster(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, char* instructions);
 laUiItem *laShowDetachedItem(laPanel *p, laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, const char *Rename, laUiDefineFunc Template, laWidget* Widget);
 laUiItem *laShowCanvas(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, const char *id2DTemplate, int Height);
+laUiItem *laShow3DCanvasCombo(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, int Height);
 laUiItem *laShow2DContainerItem(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, int Height);
 void laDefault3DViewOverlay(laUiItem *ui);
 void laDefault2DViewOverlayRight(laUiItem *ui);

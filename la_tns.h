@@ -583,11 +583,16 @@ struct _tnsObject
 
     real GLocation[3];
     real GRotation[3];
-    real GScale;
+    real GScale;//Only allow uniform scale
 
     real Location[3];
     real Rotation[4];
-    real Scale;//Only allow uniform scale
+    real Scale;
+
+    // delta transforms for animation & drivers.
+    real DLocation[3];
+    real DRotation[3];
+    real DScale;
 
     tnsMatrix44d GlobalTransform;
     tnsMatrix44d SelfTransform;
@@ -1101,7 +1106,7 @@ real tnsDot3d(tnsVector3d l, tnsVector3d r, int normalize);
 real tnsVectorCross3d(tnsVector3d result, tnsVector3d l, tnsVector3d r);
 void tnsVectorCrossOnly3d(tnsVector3d result, tnsVector3d l, tnsVector3d r);
 
-void tnsExtractXYZEuler44d(tnsMatrix44d mat, real *x_result, real *y_result, real *z_result);
+void tnsExtractXYZEuler44d(tnsMatrix44d mat, real *xyz_result);
 
 void tnsPrintMatrix44d(tnsMatrix44d l);
 
@@ -1109,13 +1114,18 @@ int tnsPointInsideTriangle3d(tnsVector3d v, tnsVector3d v0, tnsVector3d v1, tnsV
 
 int tnsIntersectPlaneRay(tnsVector3d n, tnsVector3d p0, tnsVector3d l0, tnsVector3d l, real* t);
 
-void tnsExtractXYZEuler44d(tnsMatrix44d mat, real *x_result, real *y_result, real *z_result);
-void tnsExtractLocation44d(tnsMatrix44d mat, real *x_result, real *y_result, real *z_result);
-void tnsExtractUniformScale44d(tnsMatrix44d mat, real *result);
+void tnsExtractXYZEuler44d(tnsMatrix44d mat, real *xyz_result);
+void tnsExtractLocation44d(tnsMatrix44d mat, real *xyz_result);
+void tnsExtractUniformScale44d(tnsMatrix44d mat, real *uniform_result);
 void tnsSelfMatrixChanged(tnsObject* o, int ApplyToChild);
 void tnsGlobalMatrixChanged(tnsObject* o, int ApplyToChild);
 void tnsSelfTransformValueChanged(tnsObject* o);
+void tnsDeltaTransformValueChanged(tnsObject* o);
 void tnsGlobalTransformValueChanged(tnsObject* o);
+
+void tnsExtractDeltaTransformValue(tnsObject *o);
+void tnsExtractSelfTransformValue(tnsObject *o);
+void tnsExtractGlobalTransformValue(tnsObject *o);
 
 void tnsSetCurrentRoot(tnsObject *o);
 void tnsInitObjectBase(tnsObject *o, tnsObject *under, char *Name, int Type,
