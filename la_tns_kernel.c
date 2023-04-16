@@ -3263,11 +3263,26 @@ void tnsSelfMatrixChanged(tnsObject* o, int ApplyToChild){
     if(ApplyToChild) for (laListItemPointer* li=o->ChildObjects.pFirst;li;li=li->pNext){ tnsSelfMatrixChanged(li->p,1); }
 }
 void tnsGlobalMatrixChanged(tnsObject* o, int ApplyToChild){
-    if (!o->ParentObject){ memcpy(o->SelfTransform, o->GlobalTransform, sizeof(tnsMatrix44d)); }
+    tnsMatrix44d self,invd;
+    if (!o->ParentObject){ memcpy(self, o->GlobalTransform, sizeof(tnsMatrix44d)); }
     else{ tnsMatrix44d inv;
         tnsInverse44d(inv, o->ParentObject->GlobalTransform);
-        tnsMultiply44d(o->SelfTransform, inv, o->GlobalTransform); }
+        tnsMultiply44d(self, inv, o->GlobalTransform); }
+    tnsInverse44d(invd, o->DeltaTransform);
+    tnsMultiply44d(o->SelfTransform, self, invd); 
     tnsExtractSelfTransformValue(o);
+    tnsExtractGlobalTransformValue(o);
+    if(ApplyToChild) for (laListItemPointer* li=o->ChildObjects.pFirst;li;li=li->pNext){ tnsSelfMatrixChanged(li->p,1); }
+}
+void tnsGlobalMatrixChangedForDelta(tnsObject* o, int ApplyToChild){
+    tnsMatrix44d invs, invp, tmp;
+    if (!o->ParentObject){ tnsLoadIdentity44d(invp); }
+    else{ tnsInverse44d(invp, o->ParentObject->GlobalTransform); }
+    tnsInverse44d(invs, o->SelfTransform);
+    tnsMultiply44d(tmp, invs, invp); 
+    tnsMultiply44d(o->DeltaTransform, tmp, o->GlobalTransform); 
+    tnsExtractDeltaTransformValue(o);
+    //tnsExtractSelfTransformValue(o);
     tnsExtractGlobalTransformValue(o);
     if(ApplyToChild) for (laListItemPointer* li=o->ChildObjects.pFirst;li;li=li->pNext){ tnsSelfMatrixChanged(li->p,1); }
 }
@@ -3425,6 +3440,13 @@ void tnsMoveObjectGlobal(tnsObject *o, real x, real y, real z){
     memcpy(o->GlobalTransform, res1, sizeof(tnsMatrix44d));
     tnsGlobalMatrixChanged(o,1);
 }
+void tnsMoveObjectGlobalForDelta(tnsObject *o, real x, real y, real z){
+    tnsMatrix44d mat, res1, res2, res3;
+    tnsMakeTranslationMatrix44d(res2, x, y, z);
+    tnsMultiply44d(res1, res2, o->GlobalTransform); //if reverse then local
+    memcpy(o->GlobalTransform, res1, sizeof(tnsMatrix44d));
+    tnsGlobalMatrixChangedForDelta(o,1);
+}
 void tnsRotateObjectGlobal(tnsObject *o, real x, real y, real z, real angle, real cx,real cy,real cz){
     tnsMatrix44d tback,tfwd,rot,rot2,res1,res2;
     real xs, ys, zs;
@@ -3470,6 +3492,25 @@ void tnsRotateObjectDelta(tnsObject *o, real x, real y, real z, real angle, real
     tnsMultiply44d(o->SelfTransform,res2,tfwd);
     tnsExtractDeltaTransformValue(o);
     tnsSelfMatrixChanged(o,1);
+}
+void tnsRotateObjectGlobalForDelta(tnsObject *o, real x, real y, real z, real angle, real cx,real cy,real cz){
+    tnsMatrix44d tback,tfwd,rot,rot2,res1,res2;
+    real xs, ys, zs;
+    tnsMakeRotationMatrix44d(rot,angle,x,y,z);
+    tnsMakeRotationMatrix44d(rot2,-angle,x,y,z);//why?
+
+    tnsMakeTranslationMatrix44d(tfwd, o->GLocation[0],o->GLocation[1],o->GLocation[2]);
+    tnsInverse44d(tback,tfwd);
+    tnsMultiply44d(res1,o->GlobalTransform,tback);
+    tnsMultiply44d(res2,rot,res1);
+    tnsMultiply44d(o->GlobalTransform,res2,tfwd);
+
+    tnsVector3d delta; delta[0]=o->GLocation[0]-cx; delta[1]=o->GLocation[1]-cy; delta[2]=o->GLocation[2]-cz;
+    tnsVector3d c; c[0]=cx; c[1]=cy; c[2]=cz; tnsVector3d r;
+    tnsApplyRotation43d(r,rot2,delta);
+    tnsVectorPlus3d(&o->GlobalTransform[12],c,r);
+    //memcpy(o->GlobalTransform, res1, sizeof(tnsMatrix44d));
+    tnsGlobalMatrixChangedForDelta(o,1);
 }
 void tnsScaleObject(tnsObject *o, real fac, real cx,real cy,real cz){
     tnsMatrix44d sca,res1,res2;
