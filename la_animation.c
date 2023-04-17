@@ -31,49 +31,50 @@ laAction* laAnimiationNewAction(char* Name){
     lstAppendItem(&MAIN.Animation->Actions,aa); laNotifyUsers("la.animation.actions");
     return aa;
 }
-laAnimationChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p){
-    laAnimationChannel* acf=0;
+laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p){
+    laActionChannel* acf=0;
     int DataSize=la_GetKeyablePropertyStorageSize(p); if(!DataSize) return 0;
-    for(laAnimationChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
+    for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
         if(ac->For==hyper1 && ac->Prop==p){ acf=ac; break; }
     }
     if(acf) return acf;
-    acf=memAcquire(sizeof(laAnimationChannel));
+    acf=memAcquire(sizeof(laActionChannel));
     memAssignRef(acf,&acf->For,hyper1); acf->Prop=p;
     acf->DataSize = DataSize;
     lstAppendItem(&aa->Channels,acf);
     return acf;
 }
-laAnimationChannel* laAnimationEnsureFrame(laAnimationChannel* ac, int frame){
-    laAnimationKey* akf=0,*beforeakf=0;
-    for(laAnimationKey* ak=ac->Keys.pFirst;ak;ak=ak->Item.pNext){
+laActionChannel* laAnimationEnsureFrame(laActionChannel* ac, int frame){
+    laActionKey* akf=0,*beforeakf=0;
+    for(laActionKey* ak=ac->Keys.pFirst;ak;ak=ak->Item.pNext){
         if(ak->At==frame){ akf=ak; break; } if(ak->At>frame){ beforeakf=ak; break; }
     }
     if(!akf){
-        akf=memAcquireSimple(sizeof(laAnimationKey)-sizeof(uint64_t)+ac->DataSize);
+        akf=memAcquireSimple(sizeof(laActionKey)-sizeof(uint64_t)+ac->DataSize);
         akf->At=frame;
         if(beforeakf){ lstInsertItemBefore(&ac->Keys, akf, beforeakf); }
         lstAppendItem(&ac->Keys, akf);
     }
     return akf;
 }
-void laAnimationStoreKeyValue(laAnimationChannel* ac, laAnimationKey* ak){
+void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak){
     laPropPack PP={0}; laPropStep PS={0};
     PS.p=ac->Prop; PS.Type='.'; PS.UseInstance=ac->For; PP.LastPs=&PS; PP.EndInstance=ac->For;
     switch(ac->Prop->PropertyType){
-    case LA_PROP_INT: case LA_PROP_INT | LA_PROP_ARRAY:     laGetIntArray(&PP,(int*)&ak->Data);
-    case LA_PROP_FLOAT: case LA_PROP_FLOAT | LA_PROP_ARRAY: laGetFloatArray(&PP,(real*)&ak->Data);
-    case LA_PROP_ENUM: case LA_PROP_ENUM | LA_PROP_ARRAY:   laGetEnumArray(&PP,(laEnumItem**)&ak->Data);
+    case LA_PROP_INT: case LA_PROP_INT | LA_PROP_ARRAY:     laGetIntArray(&PP,(int*)&ak->Data); break;
+    case LA_PROP_FLOAT: case LA_PROP_FLOAT | LA_PROP_ARRAY: laGetFloatArray(&PP,(real*)&ak->Data); break;
+    case LA_PROP_ENUM: case LA_PROP_ENUM | LA_PROP_ARRAY:   laGetEnumArray(&PP,(laEnumItem**)&ak->Data); break;
     case LA_PROP_SUB: case LA_PROP_OPERATOR: case LA_PROP_STRING: case LA_PROP_RAW: default: return;
     }
 }
-laAnimationKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p){
-    laAnimationChannel* ac=laAnimationEnsureChannel(aa,hyper1,p); if(!ac || !ac->For) return;
-    int frame=(aa->PlayHead*(real)aa->FrameCount+0.5);
-    laAnimationKey* ak=laAnimationEnsureFrame(ac->DataSize,frame);
+laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p){
+    if(!aa) return 0;
+    laActionChannel* ac=laAnimationEnsureChannel(aa,hyper1,p); if(!ac || !ac->For) return;
+    int frame=LA_ACTION_FRAME(aa);
+    laActionKey* ak=laAnimationEnsureFrame(ac,frame);
     laAnimationStoreKeyValue(ac,ak);
+    return ak;
 }
-
 
 void laAnimationSetPlayStatus(int PlayStatus){
     if(PlayStatus>3||PlayStatus<0) PlayStatus=0; MAIN.Animation->PlayStatus=PlayStatus;
@@ -102,6 +103,52 @@ int OPINV_AnimationResetTime(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+
+laActionChannel* laAnimationGetFrame(laActionChannel* ac, int frame){
+    if(ac->Keys.pFirst==ac->Keys.pLast){ return ac->Keys.pFirst; }
+    for(laActionKey* ak=ac->Keys.pFirst;ak;ak=ak->Item.pNext){
+        if(ak->At<=frame){ return ak; }
+    }
+    return ac->Keys.pFirst;
+}
+
+void la_AnimationInterpolateKeys(laActionChannel* ac, laActionKey* ak1, laActionKey* ak2, real PlayHead_mul_Length, void** data){
+    int* id1,*id2,*iret=(*data); real* fd1,*fd2,*fret=(*data);
+    if(!ak2){ *data=&ak1->Data; return; }
+    int arrlen=ac->Prop->Len?ac->Prop->Len:1;
+    real fac=tnsGetRatiod(ak1->At,ak2->At,PlayHead_mul_Length); TNS_CLAMP(fac,0,1);
+    switch(ac->Prop->PropertyType){
+    case LA_PROP_INT: case LA_PROP_INT|LA_PROP_ARRAY:
+        id1=&ak1->Data;id2=&ak2->Data; for(int i=0;i<arrlen;i++){ iret[i]=tnsLinearItp(id1[i],id2[i],fac); } break;
+    case LA_PROP_FLOAT: case LA_PROP_FLOAT|LA_PROP_ARRAY:
+        fd1=&ak1->Data;fd2=&ak2->Data; for(int i=0;i<arrlen;i++){ fret[i]=tnsLinearItp(fd1[i],fd2[i],fac); } break;
+    default:
+        *data=ak1->Data; break;
+    }
+}
+void la_AnimationSetChannelValue(laActionChannel* ac, void* data){
+    laPropPack PP={0}; laPropStep PS={0};
+    PS.p=ac->Prop; PS.Type='.'; PS.UseInstance=ac->For; PP.LastPs=&PS; PP.EndInstance=ac->For;
+    switch(ac->Prop->PropertyType){
+    case LA_PROP_INT: laSetInt(&PP,*((int*)data)); break;
+    case LA_PROP_INT|LA_PROP_ARRAY: laSetIntArrayAllArray(&PP,(int*)data); break;
+    case LA_PROP_FLOAT: laSetFloat(&PP,*((real*)data)); break;
+    case LA_PROP_FLOAT|LA_PROP_ARRAY: laSetFloatArrayAllArray(&PP,(real*)data); break;
+    case LA_PROP_ENUM: laSetEnum(&PP,*((int*)data)); break;
+    //case LA_PROP_ENUM|LA_PROP_ARRAY: laSetEnumArrayAllArray(&PP,(real*)data); break; //doesnt work
+    default: break;
+    }
+}
+void la_AnimationEvaluateActionChannels(laAction* aa){
+    int64_t _data[16]; void* data=_data;
+    int frame=LA_ACTION_FRAME(aa); real totframe=aa->PlayHead*aa->FrameCount;
+    for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
+        laActionKey* ak1=laAnimationGetFrame(ac,frame); if(!ak1) continue;
+        laActionKey* ak2=ak1->Item.pNext;
+        la_AnimationInterpolateKeys(ac,ak1,ak2,totframe,&data);
+        la_AnimationSetChannelValue(ac, data);
+    }
+}
 void la_AnimationEvaluateActions(){
     int any=0;
     for(laAction* aa=MAIN.Animation->Actions.pFirst;aa;aa=aa->Item.pNext){
@@ -113,6 +160,7 @@ void la_AnimationEvaluateActions(){
         elif(aa->PlayMode==LA_ANIMATION_PLAY_MODE_HOLD){ aa->PlayHead=(UseTime>aa->Length)?1.0:(UseTime<0?0:UseTime/aa->Length); }
         elif(aa->PlayMode==LA_ANIMATION_PLAY_MODE_BOUNCE){ real t=remaining/aa->Length; aa->PlayHead=(repeats%2)?(1-t):t; }
         any=1;
+        la_AnimationEvaluateActionChannels(aa);
     }
     if(any) laNotifyUsers("la.animation");
 }

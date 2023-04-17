@@ -117,6 +117,8 @@ typedef void (*laContainerpUDFPropagateF)(void *, void* udf, int Force);
 
 #define LA_RAW_CSTR_MAX_LEN 4096
 
+#define LA_PROP_KEY_INTERPOLATION_ROTATION 1
+
 typedef void (*laUiDefineFunc)(void *uil, void *collection_inst, void *this_inst, void *extra_col, int temlpate_context);
 typedef void (*laPanelDetachedPropFunc)(void *panel);
 
@@ -226,6 +228,8 @@ STRUCTURE(laProp){
     char UDFReadProgress;
     char IsRadAngle;
     char CanTranslate;
+    char Keyable;
+    char KeySpecialInterpolation;
 
     //int           SignalThrow;
     //int           SignalCatch;
@@ -672,18 +676,21 @@ STRUCTURE(laAction){
     int PlayMode;
     int Solo, Mute;
 };
-STRUCTURE(laAnimationChannel){
+STRUCTURE(laActionChannel){
     laListItem Item;
     void* For;
     laProp* Prop;
     int DataSize; // sizeof
     laListHandle Keys;
 };
-STRUCTURE(laAnimationKey){
+STRUCTURE(laActionKey){
     laListItem Item;
     int At;
     uint64_t Data; // variable size depending on property;
 };
+
+#define LA_ACTION_FRAME(aa)\
+    (aa->PlayHead*(real)aa->FrameCount+0.5)
 
     //STRUCTURE(laUDFFailNode) {
     //	laListItemPointer Item;
@@ -735,6 +742,8 @@ STRUCTURE(laAnimationKey){
 #define LA_READ_ONLY (1<<27)
 #define LA_HIDE_IN_SAVE (1<<28)
 #define LA_TRANSLATE (1<<29)
+#define LA_PROP_KEYABLE   (1<<30)
+#define LA_PROP_ROTATION  (1<<31)
 
 STRUCTURE(laThreadNotifier){
     laListItem Item;
@@ -1010,10 +1019,10 @@ void laRedo();
 #define LA_ANIMATION_STATUS_PLAY_REV 2
 
 laAction* laAnimiationNewAction(char* Name);
-laAnimationChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);
-laAnimationChannel* laAnimationEnsureFrame(laAnimationChannel* ac, int frame);
-void laAnimationStoreKeyValue(laAnimationChannel* ac, laAnimationKey* ak);
-laAnimationKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p);
+laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);
+laActionChannel* laAnimationEnsureFrame(laActionChannel* ac, int frame);
+void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak);
+laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p);
 
 void laAnimationSetPlayStatus(int PlayStatus);
 void laAnimationSetPlayHead(real time);

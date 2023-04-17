@@ -734,150 +734,54 @@ int OPINV_TerminateProgram(laOperator *a, laEvent *e){
     return LA_OPERATOR_CALLS_SHUTOFF;
 }
 
-int OPCHK_IntSetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_INT)) return 1;
-    else
-        return 0;
-}
-int OPCHK_FloatSetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_FLOAT)) return 1;
-    else
-        return 0;
-}
-int OPCHK_IntArraySetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_INT | LA_PROP_ARRAY)) return 1;
-    else
-        return 0;
-}
-int OPCHK_FloatArraySetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_FLOAT | LA_PROP_ARRAY)) return 1;
-    else
-        return 0;
-}
-int OPCHK_EnumSetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_ENUM)) return 1;
-    else
-        return 0;
-}
-int OPCHK_EnumArraySetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_ENUM | LA_PROP_ARRAY)) return 1;
-    else
-        return 0;
+int OPCHK_PropSetValue(laPropPack *This, laStringSplitor *Instructions){
+    if (This && (!This->LastPs->p->ReadOnly)) return 1;
+    else return 0;
 }
 int OPCHK_StringSetValue(laPropPack *This, laStringSplitor *Instructions){
-    if (This && (This->LastPs->p->PropertyType == LA_PROP_STRING)) return 1;
-    else
-        return 0;
+    if (This && (This->LastPs->p->PropertyType == LA_PROP_STRING) && (!This->LastPs->p->ReadOnly)) return 1;
+    else return 0;
 }
-int OPINV_EnumSetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_ENUM)){
-        laEnumProp *ep = a->This->LastPs->p;
-        laSetEnum(a->This, ep->DefVal);
-    }
+int OPINV_PropSetDefault(laOperator *a, laEvent *e){
+    if(!a->This) return LA_CANCELED; laProp* p=a->This->LastPs->p;
+    if (p->PropertyType==LA_PROP_ENUM){
+        laEnumProp *ep = a->This->LastPs->p; laSetEnum(a->This, ep->DefVal); }
+    elif (p->PropertyType==(LA_PROP_ENUM|LA_PROP_ARRAY)){
+        laEnumProp *ep = a->This->LastPs->p; laSetEnumArrayAll(a->This, ep->DefVal); }
+    elif (p->PropertyType==LA_PROP_INT){
+        laIntProp *ip = a->This->LastPs->p; laSetInt(a->This, ip->DefVal);}
+    elif (p->PropertyType==(LA_PROP_INT|LA_PROP_ARRAY)){ laIntProp *ip = a->This->LastPs->p;
+        if (ip->DefArr) laSetIntArrayAllArray(a->This, ip->DefArr); else laSetIntArrayAll(a->This, ip->DefVal); }
+    elif (p->PropertyType==LA_PROP_FLOAT){
+        laFloatProp *ip = a->This->LastPs->p; laSetFloat(a->This, ip->DefVal); }
+    elif (p->PropertyType==(LA_PROP_FLOAT|LA_PROP_ARRAY)){ laFloatProp *ip = a->This->LastPs->p;
+        if (ip->DefArr) laSetFloatArrayAllArray(a->This, ip->DefArr); else laSetFloatArrayAll(a->This, ip->DefVal); }
+    elif (p->PropertyType==LA_PROP_STRING){laStringProp *sp = a->This->LastPs->p;
+        if (sp->DefStr) laSetString(a->This, sp->DefStr); else laSetString(a->This, ""); }
     return LA_FINISHED;
 }
-int OPINV_IntSetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_INT)){
-        laIntProp *ip = a->This->LastPs->p;
-        laSetInt(a->This, ip->DefVal);
-    }
+int OPINV_PropSetMax(laOperator *a, laEvent *e){
+    if(!a->This) return LA_CANCELED; laProp* p=a->This->LastPs->p;
+    if (p->PropertyType==LA_PROP_INT){
+        laIntProp *ip = a->This->LastPs->p; laSetInt(a->This, ip->Max); }
+    elif (p->PropertyType==(LA_PROP_INT|LA_PROP_ARRAY)){ 
+        laIntProp *ip = a->This->LastPs->p; laSetIntArrayAll(a->This, ip->Max); }
+    elif (p->PropertyType==LA_PROP_FLOAT){
+        laFloatProp *ip = a->This->LastPs->p; laSetFloat(a->This, ip->Max); }
+    elif (p->PropertyType==(LA_PROP_FLOAT|LA_PROP_ARRAY)){
+        laFloatProp *ip = a->This->LastPs->p; laSetFloatArrayAll(a->This, ip->Max); }
     return LA_FINISHED;
 }
-int OPINV_FloatSetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_FLOAT)){
-        laFloatProp *ip = a->This->LastPs->p;
-        laSetFloat(a->This, ip->DefVal);
-    }
-    return LA_FINISHED;
-}
-int OPINV_IntSetMax(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_INT)){
-        laIntProp *ip = a->This->LastPs->p;
-        laSetInt(a->This, ip->Max);
-    }
-    return LA_FINISHED;
-}
-int OPINV_FloatSetMax(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_FLOAT)){
-        laFloatProp *ip = a->This->LastPs->p;
-        laSetFloat(a->This, ip->Max);
-    }
-    return LA_FINISHED;
-}
-int OPINV_IntSetMin(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_INT)){
-        laIntProp *ip = a->This->LastPs->p;
-        laSetInt(a->This, ip->Min);
-    }
-    return LA_FINISHED;
-}
-int OPINV_FloatSetMin(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_FLOAT)){
-        laFloatProp *ip = a->This->LastPs->p;
-        laSetFloat(a->This, ip->Min);
-    }
-    return LA_FINISHED;
-}
-int OPINV_EnumArraySetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_ENUM)){
-        laEnumProp *ep = a->This->LastPs->p;
-        laSetEnumArrayAll(a->This, ep->DefVal);
-    }
-    return LA_FINISHED;
-}
-int OPINV_IntArraySetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_INT)){
-        laIntProp *ip = a->This->LastPs->p;
-        if (ip->DefArr) laSetIntArrayAllArray(a->This, ip->DefArr);
-        else
-            laSetIntArrayAll(a->This, ip->DefVal);
-    }
-    return LA_FINISHED;
-}
-int OPINV_FloatArraySetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_FLOAT)){
-        laFloatProp *ip = a->This->LastPs->p;
-        if (ip->DefArr) laSetFloatArrayAllArray(a->This, ip->DefArr);
-        else
-            laSetFloatArrayAll(a->This, ip->DefVal);
-    }
-    return LA_FINISHED;
-}
-int OPINV_IntArraySetMax(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_INT)){
-        laIntProp *ip = a->This->LastPs->p;
-        laSetIntArrayAll(a->This, ip->Max);
-    }
-    return LA_FINISHED;
-}
-int OPINV_FloatArraySetMax(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_FLOAT)){
-        laFloatProp *ip = a->This->LastPs->p;
-        laSetFloatArrayAll(a->This, ip->Max);
-    }
-    return LA_FINISHED;
-}
-int OPINV_IntArraySetMin(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_INT)){
-        laIntProp *ip = a->This->LastPs->p;
-        laSetIntArrayAll(a->This, ip->Min);
-    }
-    return LA_FINISHED;
-}
-int OPINV_FloatArraySetMin(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_FLOAT)){
-        laFloatProp *ip = a->This->LastPs->p;
-        laSetFloatArrayAll(a->This, ip->Min);
-    }
-    return LA_FINISHED;
-}
-int OPINV_StringSetDefault(laOperator *a, laEvent *e){
-    if (a->This && (a->This->LastPs->p->PropertyType & LA_PROP_STRING)){
-        laStringProp *sp = a->This->LastPs->p;
-        if (sp->DefStr) laSetString(a->This, sp->DefStr);
-        else
-            laSetString(a->This, "");
-    }
+int OPINV_PropSetMin(laOperator *a, laEvent *e){
+    if(!a->This) return LA_CANCELED; laProp* p=a->This->LastPs->p;
+    if (p->PropertyType==LA_PROP_INT){
+        laIntProp *ip = a->This->LastPs->p; laSetInt(a->This, ip->Min); }
+    elif (p->PropertyType==(LA_PROP_INT|LA_PROP_ARRAY)){ 
+        laIntProp *ip = a->This->LastPs->p; laSetIntArrayAll(a->This, ip->Min); }
+    elif (p->PropertyType==LA_PROP_FLOAT){
+        laFloatProp *ip = a->This->LastPs->p; laSetFloat(a->This, ip->Min); }
+    elif (p->PropertyType==(LA_PROP_FLOAT|LA_PROP_ARRAY)){
+        laFloatProp *ip = a->This->LastPs->p; laSetFloatArrayAll(a->This, ip->Min); }
     return LA_FINISHED;
 }
 
@@ -1000,6 +904,15 @@ int OPINV_CombineChildBlocks(laOperator *a, laEvent *e){
         return LA_FINISHED;
     }
     return LA_CANCELED;
+}
+
+int OPCHK_PropInsertKey(laPropPack *This, laStringSplitor *Instructions){
+    if (MAIN.Animation->CurrentAction && This && This->LastPs->p->Keyable) return 1;
+    else return 0;
+}
+int OPINV_PropInsertKey(laOperator *a, laEvent *e){
+    laAnimationInsertKeyFrame(MAIN.Animation->CurrentAction,a->This->LastPs->UseInstance,a->This->LastPs->p);
+    return LA_FINISHED;
 }
 
 STRUCTURE(laNewPanelData){
@@ -2154,23 +2067,14 @@ void la_RegisterBuiltinOperators(){
     laCreateOperatorType("LA_dock_panel", "Dock Panel", "Dock a panel",
                           OPCHK_IsPanel, 0, 0, OPINV_DockPanel, 0, 0, LA_ACTUATOR_SYSTEM);
     
-    laCreateOperatorType("LA_int_restore_default", "Restore Default Value", "Restore Int Value To Default", OPCHK_IntSetValue, 0, 0, OPINV_IntSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_real_restore_default", "Restore Default Value", "Restore Float Value To Default", OPCHK_FloatSetValue, 0, 0, OPINV_FloatSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_int_set_max", "Set Max Value", "Set Int Value To Max", OPCHK_IntSetValue, 0, 0, OPINV_IntSetMax, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_real_set_max", "Set Max Value", "Set Float Value To Max", OPCHK_FloatSetValue, 0, 0, OPINV_FloatSetMax, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_int_set_min", "Set Min Value", "Set Int Value To Min", OPCHK_IntSetValue, 0, 0, OPINV_IntSetMin, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_real_set_min", "Set Min Value", "Set Float Value To Min", OPCHK_FloatSetValue, 0, 0, OPINV_FloatSetMin, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_int_array_restore_default", "Restore Default Array/Value", "Restore Int Values To Default", OPCHK_IntArraySetValue, 0, 0, OPINV_IntArraySetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_real_array_restore_default", "Restore Default Array/Value", "Restore Float Values To Default", OPCHK_FloatArraySetValue, 0, 0, OPINV_FloatArraySetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_int_array_set_max", "Set Max Values", "Set Int Values To Max", OPCHK_IntArraySetValue, 0, 0, OPINV_IntArraySetMax, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_real_array_set_max", "Set Max Values", "Set Float Values To Max", OPCHK_FloatArraySetValue, 0, 0, OPINV_FloatArraySetMax, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_int_array_set_min", "Set Min Values", "Set Int Values To Min", OPCHK_IntArraySetValue, 0, 0, OPINV_IntArraySetMin, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_real_array_set_min", "Set Min Values", "Set Float Values To Min", OPCHK_FloatArraySetValue, 0, 0, OPINV_FloatArraySetMin, 0, 0, LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_enum_restore_default", "Restore Default Value", "Restore enum value to default", OPCHK_EnumSetValue, 0, 0, OPINV_EnumSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_enum_array_restore_default", "Restore Default Array", "Restore enum array values to default", OPCHK_EnumArraySetValue, 0, 0, OPINV_EnumArraySetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
-    laCreateOperatorType("LA_string_set_default", "Set Default Value", "Set default string", OPCHK_StringSetValue, 0, 0, OPINV_StringSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_prop_restore_default", "Restore Default Value", "Restore property back to its default value", OPCHK_PropSetValue, 0, 0, OPINV_PropSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_prop_set_min", "Set Min Value", "Set property to its minimum value", OPCHK_PropSetValue, 0, 0, OPINV_PropSetMin, 0, 0, LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_prop_set_max", "Set Max Value", "Set property to its maximum value", OPCHK_PropSetValue, 0, 0, OPINV_PropSetMax, 0, 0, LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_string_set_default", "Set Default Value", "Set default string", OPCHK_StringSetValue, 0, 0, OPINV_PropSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_string_get_folder_path", "Get folder Path", "get folder path", OPCHK_StringSetValue, 0, 0, OPINV_StringGetFolderPath, OPMOD_StringGetFolderOrFilePath, U'📁', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_string_get_file_path", "Get folder Path", "get file path", OPCHK_StringSetValue, 0, 0, OPINV_StringGetFilePath, OPMOD_StringGetFolderOrFilePath, U'🖹', LA_ACTUATOR_SYSTEM);
+    
+    laCreateOperatorType("LA_prop_insert_key", "Insert Key Frame", "Insert key frame in the active action", OPCHK_PropInsertKey, 0, 0, OPINV_PropInsertKey, 0, U'🔑', LA_ACTUATOR_SYSTEM);
 
     laCreateOperatorType("LA_sub_put_data_block", "Put Data Block", "Put Pending Data Block Here",
                           OPCHK_SubPutDataBlock, 0, 0, OPINV_SubPutDataBlock, 0, U'🡮', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
