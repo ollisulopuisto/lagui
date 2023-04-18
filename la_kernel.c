@@ -1436,9 +1436,9 @@ int la_SetUpUiListMatrix(laUiListDraw *uild, laUiList *Target, int _L, int _R, i
         return 0;
     }
 
-    tnsViewportWithScissor(uildi->L, PanelH - uildi->B, uildi->R - uildi->L, uildi->B - uildi->U-1);
-    tnsOrtho(Target->L + Target->PanX + uildi->DifX,
-             Target->L + Target->PanX + uildi->DifX+ (uildi->R - uildi->L),
+    tnsViewportWithScissor(uildi->L-1, PanelH - uildi->B, uildi->R - uildi->L+1, uildi->B - uildi->U-1);
+    tnsOrtho(Target->L + Target->PanX + uildi->DifX-1,
+             Target->L + Target->PanX + uildi->DifX+1+ (uildi->R - uildi->L),
              Target->U + Target->PanY + uildi->DifY+ (uildi->B - uildi->U),
              Target->U + Target->PanY + uildi->DifY+1,
              -100, 100);
@@ -1485,6 +1485,17 @@ void la_SetUpUiListMatrixInLine(laUiListDraw *uild, int L, int R, int U, int B, 
     lstPushItem(&uild->Items, uildi);
 }
 
+void la_DoUiScissor(laUiItem* ui, int* savex, int* savey, int* savew, int* saveh,
+    int* savel, int* saver, int* saveu, int* saveb){
+    laPanel* panel=MAIN.PropMatcherContextP; int PW=panel->W, PH=panel->H;
+    *savex=T->vsx;*savey=T->vsy;*savew=T->vsw;*saveh=T->vsh;
+    *savel=T->vol;*saver=T->vor;*saveu=T->vou;*saveb=T->vob;
+    real p[3]={0}, tp[3]={0}; tnsMatrix44d m; tnsGetMVPMatrix(m);
+    real x,y,w,h;
+    x=TNS_MAX2(ui->L,T->vsx); y=TNS_MAX2(PH-ui->B,T->vsy);
+    w=TNS_MIN2(ui->R-ui->L,T->vsw); h=TNS_MIN2(ui->B-ui->U,T->vsh);
+    tnsViewportWithScissor(x,y,w,h); tnsOrtho(ui->L,ui->R,ui->B,ui->U,-100,100);
+}
 void la_RebuildCurrentUiListMatrix(laUiListDraw *uild, laUiList *Target, int LimH, int PanelH){
     laUiListDrawItem *uildi = uild->Items.pFirst;
 

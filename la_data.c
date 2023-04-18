@@ -1981,6 +1981,19 @@ int laSetRaw(laPropPack *pp, void* data, int _size){
     } return 0;
 }
 
+int laTryGetInstanceIdentifier(void* Instance, laPropContainer* pc, char* identifier, char** here){
+    laProp* p=la_PropLookupIdentifierItem(&pc->Props);
+    if(p){
+        laPropPack PP={0}; laPropStep PS={0};
+        PS.p=p; PS.Type='.'; PS.UseInstance=Instance; PP.LastPs=&PS; PP.EndInstance=Instance;
+        if(p->PropertyType==LA_PROP_STRING){ laGetString(&PP,identifier,here); }
+        elif(p->PropertyType&LA_PROP_INT){ int r[16]={0}; laGetIntArray(&PP,r); sprintf("(%s=%d)",p->Identifier,r[0]); }
+        elif(p->PropertyType&LA_PROP_FLOAT){ real r[16]={0}; laGetFloatArray(&PP,r); sprintf("(%s=%lf)",p->Identifier,r[0]); }
+        elif(p->PropertyType&LA_PROP_ENUM){  laEnumItem *r[16]={0}; laGetEnumArray(&PP,r); sprintf("(%s=%lf)",p->Identifier,r[0]?r[0]->Identifier:"?"); }
+        else{ sprintf("(%.6x)",identifier); }
+    }
+}
+
 int laGetIntRange(laPropPack *pp, int *min, int *max){
     laIntProp *p = pp->LastPs->p;
     if (p->Max != p->Min){

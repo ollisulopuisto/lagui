@@ -548,13 +548,6 @@ void *tnsget_PreviewTexture(void *UNUSED){
 void *tnsset_PreviewTexture(void *UNUSED_PARENT, void *tex, int UNUSEDSTATE){
     T->PreviewTexture = tex;
 }
-void tnsget_ObjectName(tnsObject *s, char *result){
-    if (!s->Name) return;
-    strCopyFull(result, s->Name->Ptr);
-}
-void tnsset_ObjectName(tnsObject *s, char *content){
-    strSafeSet(&s->Name, content);
-}
 void *tnsget_NextLinkedObject(tnsObject *o, laPropIterator *pi){
     pi->Linker = ((laListItemPointer *)pi->Linker->pNext);
     return pi->Linker->p;

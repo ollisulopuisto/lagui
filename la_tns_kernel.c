@@ -136,8 +136,8 @@ void tnsSwitchToCurrentWindowContext(void *wnd){
 void tnsViewportWithScissor(int x, int y, int w, int h){
     tnsShader *current_shader = 0;
     glEnable(GL_SCISSOR_TEST);
-    glViewport(x, y, w, h);
-    glScissor(x, y, w, h);
+    glViewport(x, y, w, h); glScissor(x, y, w, h);
+    T->vsx=x;T->vsy=y;T->vsw=w;T->vsh=h;
     if ((current_shader = tKnlGetActiveShader())){
         tnsResetViewMatrix();
         tnsShaderApplyView(current_shader, tnsGetViewMatrix());
@@ -1152,6 +1152,8 @@ void tnsInitFirstLevel(tnsMatrixStack *tms){
 void tnsOrtho(real xMin, real xMax, real yMin, real yMax, real zMin, real zMax){
     tnsShader *current_shader = 0;
     real *mat = tnsGetProjectionMatrix();
+
+    T->vol=xMin; T->vor=xMax; T->vou=yMax; T->vob=yMin;
 
     tnsMakeOrthoMatrix44d(mat, xMin, xMax, yMin, yMax, zMin, zMax);
 

@@ -194,6 +194,9 @@ struct _tnsMain {
 
     tnsMatrixStack stack;
 
+    int vsx,vsy,vsw,vsh;//for saving scissor etc.
+    int vol,vor,vou,vob;//for saving ortho etc.
+
     laListHandle Shaders;
     int NextShaderIndex;
     tnsShader *CurrentShader;

@@ -905,7 +905,7 @@ STRUCTURE(laCanvasExtra){
     real ClickedX;
     real ClickedY;
 
-    int LW,ShowLegend;
+    int LW,ShowLegend,UiMode;
 
     int HeightCoeff;
     //int        SnapBottom;
@@ -1899,6 +1899,9 @@ int laIsInBlockBotton1(laBlock *b, int X, int Y);
 int laIsInBlockBotton2(laBlock *b, int X, int Y);
 laBlock *laClearBlockButtonRecursive(laBlock *b, laBlock *except);
 laBlock *laDetectBlockRecursive(laBlock *b, int X, int Y);
+
+void la_DoUiScissor(laUiItem* ui, int* savex, int* savey, int* savew, int* saveh,
+    int* savel, int* saver, int* saveu, int* saveb);
 
 laUiList *laPrepareUi(laPanel *p);
 laColumn *laFirstColumn(laUiList *uil);

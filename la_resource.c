@@ -140,7 +140,7 @@ void la_RegisterMainThemes(){
 
     t = laDesignTheme("Classic Light", "YimingWu");{
         LA_SET3(t->Color, 0.58,0.58,0.55);
-        LA_SET3(t->AccentColor, 0.1,0.1,0.4);
+        LA_SET3(t->AccentColor, 0.27,0.47,0.79);
         t->InactiveMix=0.7; t->InactiveSaturation=0.2;
         t->CursorAlpha=0.9; t->SelectionAlpha=0.3;
         t->WireBrightness=0.5; t->WireSaturation=0.6; t->WireTransparency=0.65;
@@ -171,9 +171,9 @@ void la_RegisterMainThemes(){
         laDesignBoxedTheme(t, "Collection Item",&_LA_THEME_COLLECTION_ITEM,
             0.75, 0.65, 0.2, 0.1, 0.7, 0.3, 1, 1, 0, 0, 1, 1, 1, 1);
         laDesignBoxedTheme(t, "3D Viewer",&_LA_THEME_3D_VIEW,
-            0.75, 0.65, 0.2, 0.1, 0.7, 0.3, 1, 1, 1, 1, 1, 1, 1, 1);
+            0.75, 0.6, 0.50, 0.1, 0.92, 0.6, 1, 1, 1, 1, 1, 1, 1, 1);
         laDesignBoxedTheme(t, "2D Viewer",&_LA_THEME_2D_VIEW,
-            0.75, 0.65, 0.2, 0.1, 0.7, 0.3, 1, 1, 1, 1, 1, 1, 1, 1);
+            0.75, 0.6, 0.50, 0.1, 0.92, 0.6, 1, 1, 1, 1, 1, 1, 1, 1);
 
         la_RefreshThemeColor(t);
     }
@@ -216,9 +216,9 @@ void la_RegisterMainThemes(){
         bt = laDesignBoxedTheme(t, "Collection Item",&_LA_THEME_COLLECTION_ITEM,
             0.25, 0.35, 0.8, 0.7, 0.1, 0.3, 1, 1, 0, 0, 1, 1, 1, 1);
         bt = laDesignBoxedTheme(t, "3D Viewer",&_LA_THEME_3D_VIEW,
-            0.25, 0.35, 0.8, 0.7, 0.1, 0.3, 1, 1, 1, 1, 1, 1, 1, 1);
+            0.25, 0.5, 0.5, 0.7, 0.1, 0.6, 1, 1, 1, 1, 1, 1, 1, 1);
         bt = laDesignBoxedTheme(t, "2D Viewer",&_LA_THEME_2D_VIEW,
-            0.25, 0.35, 0.8, 0.7, 0.1, 0.3, 1, 1, 1, 1, 1, 1, 1, 1);
+            0.25, 0.5, 0.55, 0.7, 0.1, 0.6, 1, 1, 1, 1, 1, 1, 1, 1);
 
         la_RefreshThemeColor(t);
     }

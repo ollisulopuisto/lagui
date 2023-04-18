@@ -680,6 +680,7 @@ STRUCTURE(laActionChannel){
     laListItem Item;
     void* For;
     laProp* Prop;
+    laSafeString* CachedName;
     int DataSize; // sizeof
     laListHandle Keys;
 };
@@ -690,7 +691,7 @@ STRUCTURE(laActionKey){
 };
 
 #define LA_ACTION_FRAME(aa)\
-    (aa->PlayHead*(real)aa->FrameCount+0.5)
+    (aa->PlayHead*(real)aa->FrameCount)
 
     //STRUCTURE(laUDFFailNode) {
     //	laListItemPointer Item;
@@ -824,6 +825,8 @@ int laGetIntRange(laPropPack *pp, int *min, int *max);
 int laGetFloatRange(laPropPack *pp, real *min, real *max);
 void* laGetRaw(laPropPack *pp, int* r_size, int* return_is_a_copy);
 int laSetRaw(laPropPack *pp, void* data, int _size);
+
+int laTryGetInstanceIdentifier(void* Instance, laPropContainer* pc, char* identifier, char** here);
 
 void laMarkPropChanged(laPropPack* pp);
 void laMarkMemChanged(void* memuser);
