@@ -657,11 +657,15 @@ STRUCTURE(laDiffPost){
 #define LA_ANIMATION_PLAY_MODE_HOLD   1
 #define LA_ANIMATION_PLAY_MODE_BOUNCE 2
 
+#define LA_ANIMATION_MIX_REPLACE 0
+#define LA_ANIMATION_MIX_ADD     1
+
 NEED_STRUCTURE(laAction);
 STRUCTURE(laAnimation){
     real _PAD;
     laAction*    CurrentAction;
     laListHandle Actions;
+    laListHandle Props;
     real PlayHead;
     int PlayStatus;
     laTimeRecorder TimeOrigin;
@@ -675,18 +679,26 @@ STRUCTURE(laAction){
     real PlayHead,Offset;
     int PlayMode;
     int Solo, Mute;
+    int MixMode;
 };
-STRUCTURE(laActionChannel){
+STRUCTURE(laActionProp){
     laListItem Item;
     void* For;
     laProp* Prop;
-    laSafeString* CachedName;
     int DataSize; // sizeof
+    laSafeString* CachedName;
+    uint64_t Data[16];
+    int Reset;
+};
+STRUCTURE(laActionChannel){
+    laListItem Item;
+    laActionProp* AP;
     laListHandle Keys;
 };
 STRUCTURE(laActionKey){
     laListItem Item;
-    int At;
+    int At,OriginaAt;
+    int Selected;
     uint64_t Data; // variable size depending on property;
 };
 
