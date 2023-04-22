@@ -609,6 +609,8 @@ struct _tnsObject
     laListHandle ChildObjects;
 
     laListHandle Drivers; // rack
+
+    laListHandle Actions;
 };
 
 NEED_STRUCTURE(laNodeInSocket);

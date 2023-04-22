@@ -906,6 +906,8 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
 
     la_RegenerateWireColors();
 
+    laAnimationRegisterHolderPath("tns.world.root_objects");
+
     logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;
 

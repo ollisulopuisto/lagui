@@ -2692,7 +2692,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e){
     if (e->Type == LA_L_MOUSE_DOWN && (!laIsPropertyReadOnly(&ui->PP)) && ui->Type!=_LA_UI_COLLECTION_SINGLE){
         laUiList *uil;
         for (uil = ui->Subs.pFirst; uil; uil = uil->Item.pNext){
-            if (a->ConfirmData) return LA_RUNNING;
+            if (a->ConfirmData) return LA_RUNNING_PASS;
             if (laIsInBound(e->x, e->y, uil->L, uil->R, uil->U, uil->B)){
                 laRecalcCurrentPanel();
                 laPropPack PP={0}; la_CopyPropPack(&ui->PP, &PP); //needed because layout can be switched after set active.
@@ -2727,6 +2727,7 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
     laEnumProp *ep = ui->PP.LastPs->p;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
     int at = 0;
+    int ReadOnly=laIsPropertyReadOnly(&ui->PP);
 
     if (a->ConfirmData /* && a->ConfirmData->Mode == LA_CONFIRM_DATA*/){
         ui->State = LA_UI_NORMAL;
@@ -2749,8 +2750,9 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
         laColumn *col;
         laPanel *p;
         int GX = ui->L, GY = ui->B, GR = ui->R, t = 0;
+        if(ReadOnly){ return LA_FINISHED; }
 
-        if ((!laIsPropertyReadOnly(&ui->PP)) && e->x >= TNS_MAX2(ui->R - LA_RH,(ui->R+ui->L)/2) && e->x < ui->R){
+        if (e->x >= TNS_MAX2(ui->R - LA_RH,(ui->R+ui->L)/2) && e->x < ui->R){
             laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, 0);
             laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             return LA_FINISHED;

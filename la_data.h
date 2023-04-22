@@ -661,10 +661,23 @@ STRUCTURE(laDiffPost){
 #define LA_ANIMATION_MIX_ADD     1
 
 NEED_STRUCTURE(laAction);
+STRUCTURE(laActionHolder){
+    laListItem Item;
+    void* Instance; int ListHandleOffset;
+    laPropContainer* Container;
+    laSafeString* Name;
+    laSafeString* CategoryTitle;
+};
+STRUCTURE(laActionHolderPath){
+    laListItem Item;
+    laPropPack PP;
+    char* OriginalPath;
+};
 STRUCTURE(laAnimation){
     real _PAD;
     laAction*    CurrentAction;
-    laListHandle Actions;
+    laListHandle ActionHolders;
+    laListHandle ActionHolderPaths;
     laListHandle Props;
     real PlayHead;
     int PlayStatus;
@@ -1033,7 +1046,7 @@ void laRedo();
 #define LA_ANIMATION_STATUS_PLAY_FWD 1
 #define LA_ANIMATION_STATUS_PLAY_REV 2
 
-laAction* laAnimiationNewAction(char* Name);
+laAction* laAnimiationNewAction(laActionHolder* ah, char* Name);
 laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);
 laActionChannel* laAnimationEnsureFrame(laActionChannel* ac, int frame);
 void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak);
@@ -1045,3 +1058,4 @@ void laAnimationSetPlayHead(real time);
 void la_AnimationPreFrame();
 void la_AnimationPostFrame();
 
+int laAnimationRegisterHolderPath(const char* Path);
