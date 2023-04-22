@@ -3120,7 +3120,7 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
     laUiList *uil;
     laColumn *col, *cor, *corl, *corr;
 
-    p = la_NewPanel(0, X, Y, W, 0, 1000, 90, 100, 0, 0, 0, 0, 0);
+    p = la_NewPanel(0, X, Y, W, 0, 1000, 0, 100, 0, 0, 0, 0, 0);
     strSafeSet(&p->Title, Title);
     p->BoundUi = 1;
     p->Mode = LA_PANEL_FLOATING_TOP;
@@ -3134,7 +3134,7 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
     laSplitColumn(uil, col, 0.35);
     cor = laRightColumn(col, 200);
 
-    laShowLabel(uil, col, Message, 0, 0);
+    laShowLabel(uil, col, Message, 0, 0)->Flags|=LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP;
 
     laShowItemFull(uil, cor, 0, "LA_confirm",0,"text=Okay;",0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT;
 

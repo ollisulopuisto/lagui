@@ -794,16 +794,17 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
         else{ _W/=ArrLen; }
     }
     
-    int ico=0; char buft[48]={0}; int HasText=0;
+    int UseIco=0,ico=0; char buft[48]={0}; int HasText=0;
     if (ui->ExtraInstructions){
         if (ui->Type->OperatorType->ParseArgs){
-            ui->Type->OperatorType->ParseArgs(ui->Instructions, &ico, buft);
+            ui->Type->OperatorType->ParseArgs(ui->Instructions, &UseIco, buft);
         }
         sprintf(buf,"%s",transLate(buft)); HasText=1;
     }
     for(int i=0;i<ArrLen;i++){
         _L=ui->L; _R=ui->R; _U=ui->U; _B=ui->B; ei = ep->Items.pFirst;
         for(int j=0;j<EnumLen;j++){ if(!HasText)buf[0]=0;
+            ico=UseIco;
             if(IsVertical){
                 if(IsExpand){ _U=ui->U+j*LA_RH; _L=ui->L+i*_W; }
                 else{ _U=ui->U+i*LA_RH;  _L=ui->L; }

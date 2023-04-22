@@ -519,6 +519,7 @@ void* laget_CurrentAnimationAction(void* unused_a){
 }
 void* laset_CurrentAnimationAction(void* unused_a, laAction* c){
     memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,c);
+    laNotifyUsers("la.animation.current_action");
 }
 
 void laset_WindowColorSpace(laWindow* w, int space){
@@ -831,6 +832,13 @@ void laget_AnimationActionHolderCategory(void* a_unused, laActionHolder* ah, cha
 
 int laget_AnimationActionCurrentFrame(laAction* aa){
     return LA_ACTION_FRAME(aa);
+}
+
+int laaction_VerifyRootObject(void* Parent, laPropContainer* ParentType, void* Child, laPropContainer* ChildType){
+    if(ParentType!=ChildType) return 0;
+    if(ParentType!=TNS_PC_OBJECT_GENERIC) return 0;
+    tnsObject*o=Child; if(o==Parent || o->InRoot==Parent) return 1;
+    return 0;
 }
 
 void lareset_Main(void* Unused){
@@ -1507,7 +1515,7 @@ void la_RegisterInternalProps(){
     }
 
     p = laAddPropertyContainer("tns_world", "World", "3D World Structure", 0,0,sizeof(tnsWorld), 0,0,2|LA_PROP_OTHER_ALLOC);{
-        sp = laAddSubGroup(p, "root_objects", "Root Objects", "List of all root objects", "tns_object",0,0,0,0,0,0,0,0,0,0,offsetof(tnsWorld, RootObjects), 0);
+        sp = laAddSubGroup(p, "root_objects", "Root Objects", "List of all root objects", "tns_object",0,0,0,-1,0,0,0,0,0,0,offsetof(tnsWorld, RootObjects), 0);
         laSubGroupDetachable(sp, tnsget_detached_FirstRootObject, laget_ListNext);
         sp = laAddSubGroup(p, "objects", "Objects", "List of all objects", "tns_object",tnsget_ObjectType, 0,0,-1, 0,0,0,0,0,0,offsetof(tnsWorld, AllObjects), 0);
     }
@@ -1518,6 +1526,7 @@ void la_RegisterInternalProps(){
 
     p = laAddPropertyContainer("tns_object", "Object", "3D Object Item", 0,0,sizeof(tnsObject), tnspost_Object, 0,2);{
         laPropContainerExtraFunctions(p,0,0,0,tnspropagate_Object,0);
+        laContainerAnimationFunctions(p,laaction_VerifyRootObject);
         TNS_PC_OBJECT_GENERIC=p;
         laAddStringProperty(p, "name", "Object Name", "The Name Of The Object", 0,0,0,0,1, offsetof(tnsObject, Name), 0,0,0,0,LA_AS_IDENTIFIER);
         laAddIntProperty(p,"flags","Flags","Flags",0,0,0,0,0,0,0,0,offsetof(tnsObject,Flags),0,0,0,0,0,0,0,0,0,0,LA_READ_ONLY);

@@ -713,6 +713,10 @@ laProp* laPropContainerManageable(laPropContainer* pc, int offset_of_dummy_list)
     return pc->SaverDummy;
 }
 
+void laContainerAnimationFunctions(laPropContainer* pc, laActionHolderVerifyF ActionHolderVerify){
+    pc->ActionHolderVerify=ActionHolderVerify;
+}
+
 int la_GetKeyablePropertyStorageSize(laProp* p){
     switch(p->PropertyType){
     case LA_PROP_INT: case LA_PROP_FLOAT: case LA_PROP_ENUM:
@@ -1982,6 +1986,7 @@ int laSetRaw(laPropPack *pp, void* data, int _size){
 }
 
 int laTryGetInstanceIdentifier(void* Instance, laPropContainer* pc, char* identifier, char** here){
+    if(!Instance || !pc) return 0;
     laProp* p=la_PropLookupIdentifierItem(&pc->Props);
     if(p){
         laPropPack PP={0}; laPropStep PS={0};
@@ -1991,7 +1996,9 @@ int laTryGetInstanceIdentifier(void* Instance, laPropContainer* pc, char* identi
         elif(p->PropertyType&LA_PROP_FLOAT){ real r[16]={0}; laGetFloatArray(&PP,r); sprintf("(%s=%lf)",p->Identifier,r[0]); }
         elif(p->PropertyType&LA_PROP_ENUM){  laEnumItem *r[16]={0}; laGetEnumArray(&PP,r); sprintf("(%s=%lf)",p->Identifier,r[0]?r[0]->Identifier:"?"); }
         else{ sprintf("(%.6x)",identifier); }
+        return 1;
     }
+    return 0;
 }
 
 int laGetIntRange(laPropPack *pp, int *min, int *max){

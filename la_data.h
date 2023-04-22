@@ -90,6 +90,8 @@ typedef void (*laContainerResetF)(void *);
 typedef void (*laContainerUndoTouchedF)(void *, u64bit hint);
 typedef void (*laContainerpUDFPropagateF)(void *, void* udf, int Force);
 
+typedef int (*laActionHolderVerifyF)(void* Holder, laPropContainer* HolderType, void* inst, laPropContainer* InstType);
+
 #define LA_PROP_GENERAL_ROOT (1<<7)
 #define LA_PROP_SUB (1<<8)
 #define LA_PROP_INT (1<<9)
@@ -152,6 +154,8 @@ STRUCTURE(laPropContainer){
     laContainerPostReadFunc PostReadIm;
     int Hyper;
     int OtherAlloc;
+
+    laActionHolderVerifyF ActionHolderVerify;
 
     laCanvasTemplate *Template2D;
 
@@ -686,6 +690,7 @@ STRUCTURE(laAnimation){
 STRUCTURE(laAction){
     laListItem Item;
     laSafeString* Name;
+    void* HolderInstance; laPropContainer* HolderContainer; // only for verification
     laListHandle Channels;
     int FrameCount;
     real Length;
@@ -882,6 +887,8 @@ laPropContainer *laAddPropertyContainer(const char *Identifier, const char *Name
                                         int NodeSize, laContainerPostReadFunc PostRead, laContainerPostReadFunc PostReadIm, int IsHyper);
 laProp* laPropContainerManageable(laPropContainer* pc, int offset_of_dummy_list);
 void laPropContainerExtraFunctions(laPropContainer* pc, laContainerBeforeFreeF BeforeFree, laContainerResetF Reset, laContainerUndoTouchedF Touched, laContainerpUDFPropagateF UDFPropagate, laUiDefineFunc MenuUi);
+void laContainerAnimationFunctions(laPropContainer* pc, laActionHolderVerifyF ActionHolderVerify);
+
 const char *la_GetPropertyTypeString(int Type);
 
 NEED_STRUCTURE(laWidget);
@@ -1050,7 +1057,7 @@ laAction* laAnimiationNewAction(laActionHolder* ah, char* Name);
 laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);
 laActionChannel* laAnimationEnsureFrame(laActionChannel* ac, int frame);
 void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak);
-laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p);
+laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p, int* error);
 
 void laAnimationSetPlayStatus(int PlayStatus);
 void laAnimationSetPlayHead(real time);
