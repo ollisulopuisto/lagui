@@ -1597,6 +1597,22 @@ STRUCTURE(laOKHSL2RGBNode){
     laNodeOutSocket* Out;
     real rOut[3];
 };
+STRUCTURE(laLoopNode){
+    laBaseNode Base;
+    laNodeInSocket *InIndex;
+    laNodeInSocket *InIterations;
+    laNodeInSocket *Branch;
+    laNodeInSocket *Prev;
+    laNodeOutSocket* Next;
+    int Iterations;
+    laRackPage* Page;
+    uint64_t BranchControl;
+};
+STRUCTURE(laLoopIndexNode){
+    laBaseNode Base;
+    laNodeOutSocket* Out;
+    int Iteration;
+};
 
 STRUCTURE(laNodeCategory){
     laListItem Item;
