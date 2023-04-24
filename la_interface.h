@@ -257,7 +257,6 @@ NEED_STRUCTURE(laNodeCategory);
 STRUCTURE(laRackPageCollection){
     laRackPage* CurrentPage;
     laListHandle Pages;
-    laListHandle Eval;
     int NeedEval,NeedRebuild;
 };
 
@@ -1357,6 +1356,10 @@ void la_RegisterInputMapperOperators();
 #define LA_DAG_FLAG_TEMP 1
 #define LA_DAG_FLAG_PERM 2
 
+
+int laRebuildPageEval(laRackPage* rp);
+int laRunPage(laRackPage* rp, uint64_t mask);
+
 void laMappingRequestRebuild();
 void laMappingRequestEval();
 int la_RebuildInputMapping();
@@ -1389,11 +1392,14 @@ void latouched_NodeInSocket(void* unused, int hint);
 #define LA_SRC_AND_PARENT(socket) \
     ((socket)->Source && (socket)->Source->Parent)
 
-#define LA_VISIT_NODE(node) \
-    {int result=node->Type->Visit(node,l); if(result!=LA_DAG_FLAG_PERM) return LA_DAG_FLAG_ERR;}
+#define LA_VISIT_NODE(node,vi) \
+    {if(node){int result=node->Type->Visit(node,vi); if(result!=LA_DAG_FLAG_PERM) return LA_DAG_FLAG_ERR;} }
 
-#define LA_GUARD_THIS_NODE(n) \
-    {if(n->Base.Eval==LA_DAG_FLAG_PERM) return LA_DAG_FLAG_PERM; if(n->Base.Eval==LA_DAG_FLAG_TEMP) return LA_DAG_FLAG_ERR; n->Base.Eval=LA_DAG_FLAG_TEMP; }
+#define LA_GUARD_THIS_NODE(n,vi) \
+    {uint64_t br=vi->Branch; if((n->Base.Branch&br)==br) return LA_DAG_FLAG_PERM; if((n->Base.BranchTemp&br)==br) return LA_DAG_FLAG_ERR; n->Base.BranchTemp|=br; }
+
+#define LA_ADD_THIS_NODE(n,vi) \
+    {uint64_t br=vi->Branch; if(!n->Base.Branch){ lstAppendPointer(vi->l,n); } n->Base.Branch|=br; n->Base.BranchTemp&=(~br); }
 
 extern laBaseNodeType LA_IDN_KEYBOARD;
 extern laBaseNodeType LA_IDN_MOUSE;
@@ -1454,6 +1460,8 @@ STRUCTURE(laRackPage){
     laListItem Item;
     laSafeString* Name;
     laListHandle Racks;
+    laListHandle Eval;
+    laListHandle AlwaysBranchers;
     int RackType;
 };
 #define LA_RACK_TYPE_INPUT (1<<0)
@@ -1505,6 +1513,9 @@ STRUCTURE(laSwitchNode){
     laNodeInSocket* SwitchIn;
     real TempVal;
     int Switch;
+    int MaxUsed;
+    laRackPage* Page;
+    uint64_t BranchSW;
 };
 STRUCTURE(laCombineNode){
     laBaseNode Base;

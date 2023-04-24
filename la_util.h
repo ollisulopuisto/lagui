@@ -393,10 +393,21 @@ STRUCTURE(laTranslationMatch) {
 	char * Target;
 	char * Replacement;
 };
+
+NEED_STRUCTURE(laRackPage);
+
+STRUCTURE(laNodeVisitInfo){
+    laListHandle* l;
+    laListHandle* br;
+    uint64_t Branch;
+    int NextBranch;
+    laRackPage* Page;
+};
+
 NEED_STRUCTURE(laBaseNode);
 typedef void (*laBaseNodeInitF)(laBaseNode*, int NoCreate);
 typedef void (*laBaseNodeDestroyF)(laBaseNode*);
-typedef int (*laBaseNodeVisitF)(laBaseNode*, laListHandle*);
+typedef int (*laBaseNodeVisitF)(laBaseNode*, laNodeVisitInfo*);
 typedef int (*laBaseNodeEvalF)(laBaseNode*);
 
 STRUCTURE(laBaseNodeType){
@@ -416,7 +427,10 @@ STRUCTURE(laBaseNode){
     laSafeString* Name;
     laBaseNodeType* Type;
     laNodeRack* InRack;
-    int Gap; int Eval; int InitDone;
+    int Gap; int InitDone;
+	uint64_t EvalMagic;
+	uint64_t Branch;
+	uint64_t BranchTemp;
 };
 
 
