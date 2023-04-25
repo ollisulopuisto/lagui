@@ -154,16 +154,19 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     laListHandle xrays={0};
 
     if(root){
+        tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1);
+        tnsEvaluateObjectTree(root);
+
         glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
 
         tnsUseShader(T->immShader); tnsEnableShaderv(T->immShader);
         tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
-        tnsDrawObjectTree(root, 0, 0, e->SelectMode, 0, e->SelectThrough,&xrays);
+        tnsDrawObjectTree(root,TNS_EVAL_LAYER_SOLID,0);
         
         glLineWidth(3); 
         glEnable(GL_POLYGON_OFFSET_LINE); glPolygonOffset(-1,-1);
         glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        tnsDrawObjectTree(root, root->Active, 1, 0, 0, 0, 0);
+        tnsDrawObjectTree(root,TNS_EVAL_LAYER_OUTLINE,0);
         glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         glLineWidth(1);
         glDisable(GL_POLYGON_OFFSET_LINE);
@@ -176,7 +179,10 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
         tnsFlush();
     }
 
-    tnsDrawXRay(&xrays,e->SelectMode,0,e->SelectThrough);
+    la3DObjectDrawExtra de={0}; de.MeshEditType=e->SelectMode;
+
+    if(e->SelectThrough){ glClear(GL_DEPTH_BUFFER_BIT); }
+    tnsDrawObjectTree(root,TNS_EVAL_LAYER_OVERLAY,&de);
 
     if(root){
         glDisable(GL_DEPTH_TEST);
@@ -190,7 +196,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     //laInvoke(0,"M_select",e,&ui->ExtraPP,0,0);
 
     //glColorMask(GL_FALSE, GL_FALSE,GL_FALSE,GL_FALSE);
-    //tnsDrawObjectTree(e->CurrentScene, 0);
+    //tnsEvaluateObjectTree(e->CurrentScene, 0);
 
     tnsFlush();
     //glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);

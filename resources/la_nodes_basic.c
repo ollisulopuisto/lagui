@@ -830,7 +830,7 @@ int IDN_LoopVisit(laLoopNode* n, laNodeVisitInfo* vi){
     if(socket->Source->DataType&(LA_PROP_INT|LA_PROP_ENUM)) var=*((int*)socket->Source->Data);}
 int IDN_LoopEval(laLoopNode* n){
     laLoopIndexNode* lin=LA_SRC_AND_PARENT(n->InIndex)?n->InIndex->Source->Parent:0;
-    if(lin->Base.Type!=LA_IDN_LOOP_INDEX){lin=0;}
+    if(lin->Base.Type!=&LA_IDN_LOOP_INDEX){lin=0;}
     int Iterations=n->Iterations;
     if(LA_SRC_AND_PARENT(n->InIterations)){ LA_GET_SRC_AS_INT(Iterations, n->InIterations); }
     for(int i=0; i<Iterations; i++){

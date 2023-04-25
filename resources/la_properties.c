@@ -773,6 +773,7 @@ void tnstouched_Object(tnsObject *o, int hint){
     if(o->Type==TNS_OBJECT_MESH && (hint&TNS_HINT_GEOMETRY)){
         tnsInvalidateMeshBatch(o);
     }
+    tnsInvalidateEvaluation(o);
     laNotifyUsers("tns.world");
 }
 

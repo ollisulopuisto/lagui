@@ -840,6 +840,10 @@ STRUCTURE(laMultiStringExtra){
 
 NEED_STRUCTURE(laCanvasExtra);
 
+STRUCTURE(la3DObjectDrawExtra){
+    int MeshEditType;
+};
+
 typedef void(*laCanvasDrawFunc)(laBoxedTheme* bt, void* DataInstance, laCanvasExtra* Extra);
 typedef int (*laModalFunc)(laOperator *, laEvent *);
 

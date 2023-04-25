@@ -565,6 +565,33 @@ NEED_STRUCTURE(tnsRenderVert);
 
 NEED_STRUCTURE(tnsBatch)
 
+#define TNS_EVAL_LAYER_SOLID (1<<0)
+#define TNS_EVAL_LAYER_OVERLAY (1<<1)
+#define TNS_EVAL_LAYER_OUTLINE (1<<2)
+#define TNS_EVAL_LAYER_SELECTION (1<<3)
+
+NEED_STRUCTURE(tnsEvaluatedInstance);
+typedef void (*tnsDrawEvaluatedInstanceF)(tnsEvaluatedInstance* ei, void* CustomData);
+STRUCTURE(tnsEvaluatedInstance){
+    tnsObject *Object;
+    tnsMatrix44d Mat;
+    int IsActive;
+    int MeshSelectionType;
+    int InstanceSelectionID;
+    tnsDrawEvaluatedInstanceF Draw;
+};
+STRUCTURE(tnsEvaluateData){
+    int Done;
+    tnsObject *Active;
+    int FillOutline;
+    int FillSelectionID;
+    int OverrideID;
+    tnsEvaluatedInstance* Commands; int NextCommand, MaxCommand;
+    tnsEvaluatedInstance* Outlines; int NextOutline, MaxOutline;
+    tnsEvaluatedInstance* Overlays; int NextOverlay, MaxOverlay;
+    tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
+};
+
 typedef struct _tnsObject tnsObject;
 struct _tnsObject
 {
@@ -611,6 +638,8 @@ struct _tnsObject
     laListHandle Drivers; // rack
 
     laListHandle Actions;
+
+    tnsEvaluateData Evaluated; // runtime
 };
 
 NEED_STRUCTURE(laNodeInSocket);
@@ -688,19 +717,6 @@ struct _tnsLight
     real Strength;
 
     tnsMaterial *Material;
-};
-
-STRUCTURE(tnsGroup){
-    laListItem Item;
-
-    laListHandle ObjectLinks;
-
-    laSafeString *Name;
-
-    tnsVector4d Color1;
-    tnsVector4d Color2;
-
-    int ExcludeFromCalculation;
 };
 
 #define TNS_MESH_FLAG_SELECTED (1<<0)
@@ -1248,9 +1264,7 @@ int tnsMMeshMergeVerts(tnsMeshObject* mo, tnsMVert* into, tnsMVert* mv);
 void tnsInvalidateMeshBatch(tnsMeshObject* mo);
 void tnsRegenerateMeshBatch(tnsMeshObject* mo);
 void tnsEnsureMeshBatch(tnsMeshObject* mo);
-void tnsDrawMeshObject(tnsMeshObject* mo, int DrawAsObjectSelection, int MeshSelectionMode, tnsMeshObject* Active,
-    int ViewMode, int SelectThrough, laListHandle* XRayCommands);
-void tnsDrawMeshObjectXRay(tnsMeshObject* mo, int MeshSelectionMode, int ViewMode, int SelectThrough);
+void tnsEvaluateMeshObject(tnsMeshObject* mo, tnsEvaluateData* ed);
 
 void la_RegisterModellingOperators();
 
@@ -1259,15 +1273,19 @@ void tnsGetCameraViewProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Came
 void tnsApplyCameraView(int W, int H, tnsCamera *Camera);
 void tnsApplyShadowCameraView(tnsLight *Light);
 
-void tnsApplyObjectMatrix(tnsObject *Object);
+void tnsApplyModelMatrix(tnsMatrix44d m);
 
 void tnsLookAt(tnsObject *o, tnsVector3d Target, tnsVector3d Up);
 
-void tnsDrawThisObject(tnsObject *o, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode,
-    int ViewMode, int SelectThrough, laListHandle* XRayCommands);
-void tnsDrawObjectTree(tnsObject *from, tnsObject *active, int DrawAsObjectSelection, int MeshSelectionMode,
-    int ViewMode, int SelectThrough, laListHandle* XRayCommands);
-void tnsDrawXRay(laListHandle* XRayPasses, int MeshSelectionMode, int ViewMode, int SelectThrough);
+void tnsInvalidateEvaluation(tnsObject* o);
+void tnsFreeEvaluatedArray(tnsEvaluateData* ed);
+void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed);
+void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID);
+void tnsEvaluateObjectTree(tnsObject* from);
+void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
+    int IsActive, int MeshSelectionType, int InstanceSelectionID);
+void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData);
+void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData);
 void tnsDrawObjectOrigins(tnsObject *from, tnsObject *active, int AllOrigins);
 void tnsDrawCursor(tnsObject* root);
 void tnsDrawScene(int W, int H, tnsObject *root);
