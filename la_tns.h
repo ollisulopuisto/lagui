@@ -592,9 +592,7 @@ STRUCTURE(tnsEvaluateData){
     tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
 };
 
-typedef struct _tnsObject tnsObject;
-struct _tnsObject
-{
+STRUCTURE(tnsObject){
     laListItem Item;
 
     int Type;

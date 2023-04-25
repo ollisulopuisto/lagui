@@ -1526,7 +1526,7 @@ int OPMOD_Window(laOperator *a, laEvent *e){
     if(w->MaximizedUi && w->MaximizedUiPanel){
         if(((e->y<LA_RH && e->x<LA_RH)||e->y<LA_SEAM_W) && uid->Dragging){ laShowMenuBar(); uid->Dragging=0; }
         if(!la_UiOperatorExists(w->MaximizedUi)){
-            laSetOperatorLocalizer(0);
+            laSetOperatorLocalizer(w->MaximizedUiPanel);
             laInvokeUi(a, w->MaximizedUi->Type->OperatorID, e, w->MaximizedUi, 0, 1);
             return LA_RUNNING;
         }
