@@ -257,7 +257,6 @@ NEED_STRUCTURE(laNodeCategory);
 STRUCTURE(laRackPageCollection){
     laRackPage* CurrentPage;
     laListHandle Pages;
-    int NeedEval,NeedRebuild;
 };
 
 typedef laBaseNodeType* (*laGetBaseNodeTypeF)(char* str);
@@ -514,8 +513,10 @@ STRUCTURE(LA){
 
     laListHandle MediaFiles;
 
+    int GraphNeedsRebuild; // current mechanism only allows global.
+    int InputNeedsEval;
     laRackPageCollection* InputMapping;
-    laRackPageCollection* Drivers;
+    //laRackPageCollection* Drivers;
     laListHandle NodeCategories;
     laNodeCategory* CurrentNodeCategory;
     int FilterNodeCategory;
@@ -532,6 +533,7 @@ STRUCTURE(LA){
 
     //pthread_spinlock_t csMediaPlay;
 
+    int DetachedViewSwitch;
     int example_int;
     laSafeString* example_string;
 };
@@ -1046,6 +1048,7 @@ STRUCTURE(laWidget){
 #define LA_UI_IMAGE_FULL_W     LA_TEXT_MONO
 #define LA_UI_MIN_WIDTH        LA_UI_FLAGS_COLOR_SPACE_CLAY
 #define LA_UI_FLAGS_NO_LABEL   (1<<29)
+#define LA_UI_COLLECTION_SIMPLE_SELECTOR LA_UI_FLAGS_CYCLE
 
 #define LA_UI_FLAGS_INT_ICON  (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT|LA_UI_FLAGS_ICON)
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)
@@ -1364,14 +1367,11 @@ void la_RegisterInputMapperOperators();
 int laRebuildPageEval(laRackPage* rp);
 int laRunPage(laRackPage* rp, uint64_t mask);
 
-void laMappingRequestRebuild();
+void laGraphRequestRebuild();
 void laMappingRequestEval();
 int la_RebuildInputMapping();
 int la_RunInputMapping();
 
-void laDriverRequestRebuild();
-void laDriverRequestEval();
-int la_RebuildDriverEval();
 int la_RunDrivers();
 
 void lapost_Node(laBaseNode *bn);
@@ -1460,13 +1460,19 @@ extern laNodeCategory* LA_NODE_CATEGORY_COLOR;
 #define LA_VECTOR_MATH_OP_LEN 8
 #define LA_VECTOR_MATH_OP_NORMALIZE 9
 
+#define LA_PAGE_TRIGGER_ALWAYS 0
+#define LA_PAGE_TRIGGER_NONE   1
+
 STRUCTURE(laRackPage){
     laListItem Item;
     laSafeString* Name;
     laListHandle Racks;
     laListHandle Eval;
     laListHandle AlwaysBranchers;
+    laSafeString* Script;
     int RackType;
+    int TriggerMode;
+    int UseScript;
 };
 #define LA_RACK_TYPE_INPUT (1<<0)
 #define LA_RACK_TYPE_DRIVER (1<<1)

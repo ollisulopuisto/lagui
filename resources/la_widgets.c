@@ -348,6 +348,8 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
     real Color[16] = {0};
     tnsVector4d Transp = {0};
     int CrossDraw = 0;
+    int Simple=ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR;
+    if(Simple){ CrossDraw=0; }
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
 
@@ -357,7 +359,9 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
     tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
     tnsPackAs(GL_TRIANGLE_FAN);
 
-    CrossDraw = laGetActiveInstanceStrict(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance) ? 1 : 0;
+    if(!Simple){
+        CrossDraw = laGetActiveInstanceStrict(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance) ? 1 : 0;
+    }
 
     if (CrossDraw){
         tnsVectorCopy4d(laThemeColor(bt,LA_BT_BORDER), Transp);
@@ -366,12 +370,9 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
         tnsMakeLinerGradient4dv(Color, 2, Transp, laThemeColor(bt,LA_BT_BORDER));
         tnsMakeLinerGradient4dv(&Color[8], 2, Transp, laThemeColor(bt,LA_BT_BORDER));
         //tnsMakeLinerGradient4dv(&Color[8], 2, laThemeColor(bt, LA_BT_BORDER), Transp);
-        tnsVertex2d(ui->R - LA_RH, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R - LA_RH, ui->B);
-        tnsVertex2d(ui->R, ui->B);
+        tnsVertex2d(ui->R - LA_RH, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R - LA_RH, ui->B); tnsVertex2d(ui->R, ui->B);
         tnsColorArray4d(Color, 4);
-
         tnsPackAs(GL_TRIANGLE_STRIP);
     }
 
@@ -384,6 +385,9 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
 
     if (CrossDraw){
         tnsDrawStringAuto("🧹", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->R - LA_RH, ui->R, ui->U, 0);
+    }
+    if(Simple){
+        tnsDrawStringAuto("⯆", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->L, ui->R, ui->U, LA_TEXT_ALIGN_CENTER);
     }
 }
 void la_EmptyDraw(laUiItem *ui, int h){
@@ -990,9 +994,10 @@ void la_MultiStringDraw(laUiItem *ui, int h){
     int NumberWidth=bt->LM;
 
 
-    if(!ui->Extra->Edit){
+    if((!ui->Extra->Edit) || (ui->Extra->Ptr1!=ui->PP.EndInstance)){
         laGetString(&ui->PP, _temp, &temp);
         strBeginEdit(&ui->Extra->Edit, temp);
+        ui->Extra->Ptr1=ui->PP.EndInstance;
     }
 
     laStringEdit* se=ui->Extra->Edit;
@@ -2729,6 +2734,7 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
     int at = 0;
     int ReadOnly=laIsPropertyReadOnly(&ui->PP);
+    int Simple=ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR;
 
     if (a->ConfirmData /* && a->ConfirmData->Mode == LA_CONFIRM_DATA*/){
         ui->State = LA_UI_NORMAL;
@@ -2753,10 +2759,12 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
         int GX = ui->L, GY = ui->B, GR = ui->R, t = 0;
         if(ReadOnly){ return LA_FINISHED; }
 
-        if (e->x >= TNS_MAX2(ui->R - LA_RH,(ui->R+ui->L)/2) && e->x < ui->R){
-            laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, 0);
-            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-            return LA_FINISHED;
+        if(!Simple){
+            if (e->x >= TNS_MAX2(ui->R - LA_RH,(ui->R+ui->L)/2) && e->x < ui->R){
+                laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, 0);
+                laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
+                return LA_FINISHED;
+            }
         }
 
         laLocalToWindow(a, a->ToPanel, &GX, &GY);
@@ -2820,6 +2828,7 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
 
     if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y))){ return LA_FINISHED_PASS; }
 
+    if (e->Type==LA_TIME_IDLE){ return LA_RUNNING_PASS; }
     if (e->Type == LA_L_MOUSE_DOWN){
         uit->Dragging=1; MAIN.NextWireColor+=3;
         if(pc==LA_PC_SOCKET_IN)   {

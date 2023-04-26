@@ -592,6 +592,8 @@ STRUCTURE(tnsEvaluateData){
     tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
 };
 
+NEED_STRUCTURE(laRackPageCollection);
+
 STRUCTURE(tnsObject){
     laListItem Item;
 
@@ -633,7 +635,7 @@ STRUCTURE(tnsObject){
     tnsObject *ParentObject;   // reused as root active sun.
     laListHandle ChildObjects;
 
-    laListHandle Drivers; // rack
+    laRackPageCollection* Drivers; // rack
 
     laListHandle Actions;
 

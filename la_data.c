@@ -3238,7 +3238,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
 
                     if(p->UDFReadProgress){ laShowProgress((real)i/NumItems,-1); } //printf("add pc %s\n",pc->Identifier);
 
-                    if(pc==LA_PC_SOCKET_OUT || pc==LA_PC_SOCKET_IN){ laMappingRequestRebuild(); laDriverRequestRebuild(); }
+                    if(pc==LA_PC_SOCKET_OUT || pc==LA_PC_SOCKET_IN){ laGraphRequestRebuild(); }
 
                     int replaced=0;
                     if (udf){
@@ -4560,7 +4560,7 @@ void laRecordCustomDifferences(void* Data, laDiffCommandUndoF Undo, laDiffComman
 }
 int laRecordDifferences(laPropPack* base, char* path){
     laPropPack PP={0};
-    la_GetPropFromPath(&PP,base,path,0);
+    if(!la_GetPropFromPath(&PP,base,path,0)) return 0;
     la_StepPropPack(&PP);
     //laPropPackToLocal(&LocalPP, &PP);
     int success=0;

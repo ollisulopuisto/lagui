@@ -900,7 +900,8 @@ void laui_LoopIndexNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laCo
 int OPINV_AddInputMapperPage(laOperator* a, laEvent *e){
     laRackPage* dp=memAcquireHyper(sizeof(laRackPage));
     strSafeSet(&dp->Name,"New Page");
-    lstAppendItem(&MAIN.InputMapping->Pages, dp); MAIN.InputMapping->CurrentPage=dp; dp->RackType=LA_RACK_TYPE_INPUT;
+    lstAppendItem(&MAIN.InputMapping->Pages, dp);
+    memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentPage,dp); dp->RackType=LA_RACK_TYPE_INPUT;
     laNotifyUsers("la.input_mapping"); laRecordAndPush(0,"la.input_mapping","Add Page", 0);
     return LA_FINISHED;
 }
@@ -915,7 +916,7 @@ int OPINV_AddNodesRack(laOperator* a, laEvent *e){
 
 }
 int OPINV_RebuildInputMapping(laOperator* a, laEvent *e){
-    laMappingRequestRebuild();
+    laGraphRequestRebuild();
     return LA_FINISHED;
 }
 
@@ -990,7 +991,7 @@ int OPINV_DeleteNode(laOperator* a, laEvent *e){
     laNodeRack* parent=n->InRack;
 
     lstRemoveItem(&n->InRack->Nodes, n); n->Type->Destroy(n); memLeave(n);
-    laMappingRequestRebuild(); laDriverRequestRebuild();
+    laGraphRequestRebuild();
     laNotifyInstanceUsers(parent); laRecordInstanceDifferences(parent,"la_node_rack"); laPushDifferences("Delete Node", 0);
 
     return LA_FINISHED;
@@ -1059,7 +1060,7 @@ void laset_InputNodeUserID(laInputControllerNode* n, int i){
 }
 void laset_InputControllerNodeSocketWhich(laInputControllerNodeSocket* s, char* str){
     strSafeSet(&s->Which, str);
-    laNotifyUsers("la.input_racks"); laMappingRequestRebuild();
+    laNotifyUsers("la.input_racks"); laGraphRequestRebuild();
 }
 int laget_SocketEnumArrayLength(laInputControllerNodeSocket* s){
     return s->Out->ArrLen?s->Out->ArrLen:1;
@@ -1410,8 +1411,8 @@ typedef laMathNode laSmallMathNode;
     MAIN.tNodeOut=laCreateOutSocket(0,"TOUT",0);
 }
 
-void laMappingRequestRebuild(){ MAIN.InputMapping->NeedRebuild=1; }
-void laMappingRequestEval(){ MAIN.InputMapping->NeedEval=1; }
+void laGraphRequestRebuild(){ MAIN.GraphNeedsRebuild=1; }
+void laMappingRequestEval(){ MAIN.InputNeedsEval=1; }
 
 int __DEBUG_PAGE_EVAL__=1;
 
@@ -1463,11 +1464,10 @@ int laRunPage(laRackPage* rp, uint64_t mask){
 }
 
 int la_RunInputMapping(){
-    MAIN.InputMapping->NeedEval = 0;
+    MAIN.InputNeedsEval = 0;
     return laRunPage(MAIN.InputMapping->CurrentPage, 1);
 }
 int la_RebuildInputMapping(){
-    MAIN.InputMapping->NeedRebuild = 0;
     return laRebuildPageEval(MAIN.InputMapping->CurrentPage);
 }
 

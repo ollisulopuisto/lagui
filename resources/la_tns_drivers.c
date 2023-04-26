@@ -131,16 +131,21 @@ void tnsui_MakeTransformNode(laUiList *uil, laPropPack *This, laPropPack *Extra,
     laEndRow(uil,b);
 }
 
-
+int OPCHK_AddDriverPage(laPropPack *This, laStringSplitor *ss){
+    if (This && la_EnsureSubTarget(This->LastPs->p,0) == TNS_PC_OBJECT_GENERIC) return 1;
+    return 0;
+}
 int OPINV_AddDriverPage(laOperator* a, laEvent *e){
-    laRackPage* dp=memAcquire(sizeof(laRackPage));
+    tnsObject* ob=a->This?a->This->EndInstance:0; if(!ob || !ob->Drivers) return LA_CANCELED;
+    laRackPage* dp=memAcquireHyper(sizeof(laRackPage));
     strSafeSet(&dp->Name,"New Page");
-    lstAppendItem(&MAIN.Drivers->Pages, dp); MAIN.Drivers->CurrentPage=dp; dp->RackType=LA_RACK_TYPE_DRIVER;
-    laNotifyUsers("la.drivers.pages"); laRecordAndPush(0,"la.drivers","Add page", 0);
+    lstAppendItem(&ob->Drivers->Pages, dp);
+    memAssignRef(ob->Drivers,&ob->Drivers->CurrentPage,dp); dp->RackType=LA_RACK_TYPE_DRIVER;
+    laNotifyInstanceUsers(ob->Drivers); laRecordAndPush(a->This,"","Add driver page", 0);
     return LA_FINISHED;
 }
 int OPINV_RebuildDrivers(laOperator* a, laEvent *e){
-    laDriverRequestRebuild();
+    laGraphRequestRebuild();
     return LA_FINISHED;
 }
 
@@ -153,7 +158,7 @@ void tns_RegisterNodes(){
     laOperatorType *at;
     laEnumProp *ep;
 
-    laCreateOperatorType("LA_add_driver_page", "New Page", "Add a driver page", 0,0,0,OPINV_AddDriverPage,0,'+',0);
+    laCreateOperatorType("LA_add_driver_page", "New Page", "Add a driver page",OPCHK_AddDriverPage,0,0,OPINV_AddDriverPage,0,'+',0);
     laCreateOperatorType("LA_driver_rebuild", "Rebuild Drivers", "Rebuild drivers for evaluation",0,0,0,OPINV_RebuildDrivers,0,U'⭮',0);
 
     pc=laAddPropertyContainer("tns_transform_node", "Transform", "Transform objects",0,tnsui_TransformNode,sizeof(tnsTransformNode),lapost_Node,0,1);
@@ -184,14 +189,3 @@ void tns_RegisterNodes(){
     laNodeCategoryAddNodeTypes(LA_NODE_CATEGORY_DRIVER, &TNS_IDN_TRANSFORM,0);
 }
 
-void laDriverRequestRebuild(){ MAIN.Drivers->NeedRebuild=1; }
-void laDriverRequestEval(){ MAIN.Drivers->NeedEval=1; }
-
-int la_RunDrivers(){
-    MAIN.Drivers->NeedEval = 0;
-    return laRunPage(MAIN.Drivers->CurrentPage, 1);
-}
-int la_RebuildDriverEval(){
-    MAIN.Drivers->NeedRebuild = 0;
-    return laRebuildPageEval(MAIN.Drivers->CurrentPage);
-}

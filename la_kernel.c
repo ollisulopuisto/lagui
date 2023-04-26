@@ -845,7 +845,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     arrEnsureLength(&MAIN.NodeTypes,0,&MAIN.NodeTypeMax,sizeof(laBaseNode*));
 
     MAIN.InputMapping=memAcquire(sizeof(laRackPageCollection));
-    MAIN.Drivers=memAcquire(sizeof(laRackPageCollection));
+    //MAIN.Drivers=memAcquire(sizeof(laRackPageCollection));
     
     MAIN.Animation=memAcquire(sizeof(laAnimation));
 
@@ -5084,34 +5084,39 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                 if(Spread){ ui->TR=ER-Spread*LA_RH; if(ui->TR>MaxR) MaxR=ui->TR; }
                 if (!WaitAnimation){ ui->L = ui->TL; ui->R = ui->TR; ui->U = ui->TU; ui->B = ui->TB = MaxB; }
             }else if (ui->Type == _LA_UI_COLLECTION_SELECTOR || ui->Type == _LA_UI_COLLECTION_SINGLE){
-                void *TInstance = laGetActiveInstanceStrict(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance);
-                ui->PP.EndInstance = TInstance;
-                laUiTemplate *Template = ui->Template ? ui->Template : laGetPropertyUiDefine(&ui->PP, TInstance);
-                if(!Template) Template=laui_SubPropInfoDefault;
-                //ui->Template = Template;
-                int EraseWidth=(ui->Type == _LA_UI_COLLECTION_SELECTOR)?LA_RH:0;
-                if (!ui->Subs.pFirst && TInstance){
-                    la_AddInstancePage(ui, TInstance, 0);
-                    la_CalcUiTopInfluence(&uil->Columns, ui);
-                    laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
-                    SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
-                    ui->TB = SubB + (NoDecal?0:bt->TM);
-                }else if (ui->Subs.pFirst){
-                    if (!TInstance || TInstance != ui->Page->Instance){
-                        la_DestroyTabPage(ui, ui->Subs.pFirst, 0);
-                        ui->Page = 0;
-                        if (TInstance){
-                            la_AddInstancePage(ui, TInstance, 0);
-                            la_CalcUiTopInfluence(&uil->Columns, ui);
-                            laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
-                            SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
-                            ui->TB = SubB + (NoDecal?0:bt->TM);
-                        }else
-                            ui->TB = ui->TU + LA_RH + bt->BM;
-                    }else{
+                if(ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR){
+                    ui->TB=ui->TU+LA_RH;
+                }else{
+                    void *TInstance = laGetActiveInstanceStrict(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance);
+                    ui->PP.EndInstance = TInstance;
+                    laUiTemplate *Template = ui->Template ? ui->Template : laGetPropertyUiDefine(&ui->PP, TInstance);
+                    if(!Template) Template=laui_SubPropInfoDefault;
+                    //ui->Template = Template;
+                    int EraseWidth=(ui->Type == _LA_UI_COLLECTION_SELECTOR)?LA_RH:0;
+                    if (!ui->Subs.pFirst && TInstance){
+                        la_AddInstancePage(ui, TInstance, 0);
+                        la_CalcUiTopInfluence(&uil->Columns, ui);
+                        laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
                         SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
                         ui->TB = SubB + (NoDecal?0:bt->TM);
+                    }else if (ui->Subs.pFirst){
+                        if (!TInstance || TInstance != ui->Page->Instance){
+                            la_DestroyTabPage(ui, ui->Subs.pFirst, 0);
+                            ui->Page = 0;
+                            if (TInstance){
+                                la_AddInstancePage(ui, TInstance, 0);
+                                la_CalcUiTopInfluence(&uil->Columns, ui);
+                                laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
+                                SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
+                                ui->TB = SubB + (NoDecal?0:bt->TM);
+                            }else
+                                ui->TB = ui->TU + LA_RH + bt->BM;
+                        }else{
+                            SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
+                            ui->TB = SubB + (NoDecal?0:bt->TM);
+                        }
                     }
+
                 }
                 if (ui->TB-ui->TU<LA_RH) ui->TB = ui->TU + LA_RH;
                 if (!WaitAnimation){
@@ -7201,10 +7206,8 @@ void laMainLoop(){
 
         la_UpdateControllerStatus();
 
-        if(MAIN.InputMapping->NeedRebuild){ la_RebuildInputMapping(); }
-        if(MAIN.InputMapping->NeedEval){ la_RunInputMapping(); }
-        if(MAIN.Drivers->NeedRebuild){ la_RebuildDriverEval(); }
-        if(MAIN.Drivers->NeedEval){ la_RunDrivers(); }
+        if(MAIN.GraphNeedsRebuild){ la_RebuildInputMapping(); MAIN.InputNeedsEval = 0; }
+        if(MAIN.InputNeedsEval){ la_RunInputMapping(); }
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){
             NextW = w->Item.pNext;

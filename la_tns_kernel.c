@@ -3549,6 +3549,8 @@ tnsObject *tnsCreateRootObject(char *name){
 
     w->ActiveRoot = o; // XXX: same here
 
+    o->Drivers=memAcquireHyper(sizeof(laRackPageCollection));
+
     return o;
 }
 void tnsDestroyRootObject(tnsObject *root){
@@ -3557,6 +3559,9 @@ void tnsDestroyRootObject(tnsObject *root){
     w->ActiveRoot = root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0;
 
     tnsFreeEvaluatedArray(&root->Evaluated);
+
+    //XXX: destroy rack page; and then release memory;
+    o->Drivers=0; memLeave(o->Drivers); 
 
     lstRemoveItem(&w->RootObjects, root);
     while (lstPopPointerLeave(&root->ChildObjects));
