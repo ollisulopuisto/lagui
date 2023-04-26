@@ -3147,50 +3147,6 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
 
     return p;
 }
-laPanel *laEnableMultiMessagePanel(laOperator *a, laPanel *Attachment, char *Title, laPanelMessageList *pml, int X, int Y, int W, laEvent *e){
-    laPanel *p;
-    int b;
-    laUiList *uil;
-    laColumn *col, *cor, *corl, *corr;
-    laPanelMessage *pm;
-
-    p = la_NewPanel(0, X, Y, W, 0, 1000, 1000, 100, 0, 0, 0, 0, 0);
-    strSafeSet(&p->Title, Title);
-    p->BoundUi = 1;
-    p->Mode = LA_PANEL_FLOATING_TOP;
-    p->BT = &_LA_THEME_FLOATING_PANEL;
-    MAIN.ToPanel = p;
-
-    laui_DefaultOperatorPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0);
-
-    uil = laPrepareUi(p);
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.35);
-    cor = laRightColumn(col, 200);
-
-    while (pm = lstPopItem(pml)){
-        laShowLabel(uil, col, pm->Message->Ptr, 0, 0);
-        strSafeDestroy(&pm->Message);
-        FreeMem(pm);
-    }
-
-    laShowItemFull(uil, cor, 0, "LA_confirm",0,"text=Okay;",0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT;
-
-    laShowPanelWithExpandEffect(p);
-
-    lstPushItem(&MAIN.CurrentWindow->Panels, p);
-    laSetOperatorLocalizer(p);
-    laInvokeUi(a, "LA_modal_panel_operator", e, p, 0, 1);
-
-    return p;
-}
-
-void laAddPanelMessage(laPanelMessageList *pml, char *Message){
-    if (!Message || !Message[0]) return;
-    laPanelMessage *pm = CreateNew(laPanelMessage);
-    strSafeSet(&pm->Message, Message);
-    lstAppendItem(&pml->Msg, pm);
-}
 
 void laRedrawAllWindows(){ if((!MAIN.CurrentWindow) || (!MAIN.CurrentWindow->win)) return;
     laWindow* cur=MAIN.CurrentWindow;
@@ -4427,38 +4383,6 @@ laUiItem *laShowSeparator(laUiList *uil, laColumn *widest){
 void laFixHeight(laUiList *uil, short Rows){
     if (!uil) return;
     uil->HeightCoeff = Rows;
-}
-
-int la_GetUiType(laUiItem* ui) {
-	if (ui->AT) return LA_UI_INTERNAL_BUTTON;
-
-	if (ui->PP.LastPs) {
-		if (ui->Type == _LA_UI_CANVAS) return LA_UI_INTERNAL_2D_VIEW;
-		return LA_UI_INTERNAL_WATCHER;
-	}
-	if (ui->Display) {
-		if (ui->Type == _LA_UI_MENU_ROOT) return LA_UI_INTERNAL_MENU;
-		return LA_UI_INTERNAL_LABEL;
-	}
-
-	if (ui->Subs.pFirst) {
-		if (ui->Type == _LA_UI_FIXED_GROUP)return LA_UI_INTERNAL_GROUP;
-		if (ui->Type == _LA_UI_TAB)return LA_UI_INTERNAL_TAB;
-		return LA_UI_INTERNAL_GROUP;
-	}
-
-	if (ui->Type == _LA_UI_BUTTON) return LA_UI_INTERNAL_BUTTON;
-	
-	if (ui->Type == &_LA_UI_CONDITION) return LA_UI_INTERNAL_BRACKET_BEGIN;
-	if (ui->Type == &_LA_UI_CONDITION_ELSE) return LA_UI_INTERNAL_BRACKET_ELSE;
-	if (ui->Type == &_LA_UI_CONDITION_END) return LA_UI_INTERNAL_BRACKET_END;
-	if (ui->Type == _LA_UI_CONDITION_TOGGLE) return LA_UI_INTERNAL_FOLDER_BEGIN;
-
-	if (ui->Type == _LA_UI_ALIGN) return LA_UI_INTERNAL_ALIGNER;
-	if (ui->Type == _LA_UI_COLUMN_ADJUSTER) return LA_UI_INTERNAL_ADJUSTER;
-	if (ui->Type == _LA_UI_SYMBOL) return LA_UI_INTERNAL_SYMBOL;
-
-	return LA_UI_INTERNAL_WATCHER;
 }
 
 void laMakeUiListFromTemplate(laUiList *Into, laUiDefineFunc Template,

@@ -163,7 +163,6 @@
 #define LA_ONLY_BITS_AND(orig, yours) \
     ((orig & yours) == yours)
 
-NEED_STRUCTURE(laTunnel);
 NEED_STRUCTURE(laUiList);
 NEED_STRUCTURE(laUiItem);
 NEED_STRUCTURE(laColumn);
@@ -201,8 +200,6 @@ STRUCTURE(laEvent){
     real Pressure,Orientation,Deviation;
 
     void *Localized;
-
-    //void* BoardcastedData;
 };
 
 NEED_STRUCTURE(laWindow)
@@ -865,12 +862,6 @@ STRUCTURE(laCanvasTemplate){
     laUiDestroyFunc  Destroy;
 };
 
-#define LA_EDIT_ORIGIN_CENTER 0
-#define LA_EDIT_ORIGIN_INDIVIDUAL 1
-#define LA_EDIT_ORIGIN_CURSOR 2
-
-#define LA_LINE_WIDTH_WARNING_TOO_WIDE 1
-#define LA_LINE_WIDTH_WARNING_TOO_THIN 2
 
 #define LA_CANVAS_CURSOR_CROSS 1
 #define LA_CANVAS_CURSOR_BOX   2
@@ -1359,7 +1350,6 @@ void la_RegisterInputMapperOperators();
 #define LA_DAG_FLAG_ERR  0
 #define LA_DAG_FLAG_TEMP 1
 #define LA_DAG_FLAG_PERM 2
-
 
 int laRebuildPageEval(laRackPage* rp);
 int laRunPage(laRackPage* rp, uint64_t mask);
@@ -1899,8 +1889,6 @@ laPanel *laDefineAndEnableMenuPanel(laPanel *Attachment, laOperator *a, laPropPa
 laPanel *laEnableOperatorPanel(laOperator *For, laPropPack *This, int X, int Y, int W, int H, int MaxW, int MaxH, int MinW, int MinH, int SnapL, int SnapR, int SnapT, int SnapB, laEvent *e);
 laPanel *laEnableYesNoPanel(laOperator *a, laPanel *Attachment, char *Title, char *Message, int X, int Y, int W, laEvent *e);
 laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, char *Message, int X, int Y, int W, laEvent *e);
-laPanel *laEnableMultiMessagePanel(laOperator *a, laPanel *Attachment, char *Title, laPanelMessageList *pml, int X, int Y, int W, laEvent *e);
-void laAddPanelMessage(laPanelMessageList *pml, char *Message);
 
 void la_PropPanelUserRemover(void* This, laItemUserLinker* iul);
 
@@ -2017,11 +2005,6 @@ void la_DestroyCanvasTemplate(laCanvasTemplate* uit);
 laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat, int DefaultW_RH, int DefaultH_RH);
 laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
 
-void laGet2DViewRange(laCanvasExtra *e, int *L, int *R, int *U, int *B);
-void laGet2DViewRanged(laCanvasExtra *e, real *L, real *R, real *U, real *B);
-void laGet2DViewRangeW(laCanvasExtra *e, int *L, int *R);
-void laGet2DViewRangeWd(laCanvasExtra *e, real *L, real *R);
-
 void la_DestroyTheme(laTheme* t);
 laTheme *laDesignTheme(const char *Name, const char *AuthorName);
 laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** BackRef,
@@ -2090,9 +2073,7 @@ void laRetriggerOperators();
 
 int la_GenericTopPanelProcessing(laOperator* a, laEvent* e);
 
-
 int OPMOD_FinishOnData(laOperator* a, laEvent* e);
-
 
 void laHideCursor();
 void laShowCursor();
@@ -2213,47 +2194,6 @@ extern laPropContainer *_LA_PROP_FILE_BROWSER;
  
 extern laProp _P_LA_USE_INSTANCE_ONLY;
 #define _LA_USE_INSTANCE_ONLY (&_P_LA_USE_INSTANCE_ONLY)
-
-#define LA_CARE_ALL64 (~(0ull))
-#define LA_CARE_ALL32 (~(0ull))
-
-#define LA_MATCH_INSTANCE (1ull << 63)
-
-#define LA_IN_USER_PREF (1ull << 62)
-#define LA_IN_LIVE_EDIT (1ull << 61)
-#define LA_IN_PANEL (1ull << 60)
-#define LA_IN_WINDOW (1ull << 59)
-#define LA_IN_LAYOUT (1ull << 58)
-
-#define LA_USER_THEME (1ull << 63)
-#define LA_USER_THEME_SIZE (1ull << 62)
-#define LA_USER_THEME_COLOR (1ull << 61)
-#define LA_USER_DISPLAY (1ull << 60)
-
-#define LA_LIVE_PATH (1ull << 63)
-#define LA_LIVE_TYPE (1ull << 62)
-#define LA_LIVE_THEME (1ull << 61)
-#define LA_LIVE_EXTRA (1ull << 60)
-
-#define LA_WINDOW_INFO (1ull << 63)
-
-#define LA_LAYOUT_INFO (1ull << 63)
-
-#define LA_UI_INTERNAL_BUTTON 1
-#define LA_UI_INTERNAL_WATCHER 2
-#define LA_UI_INTERNAL_GROUP 3
-#define LA_UI_INTERNAL_TAB 4
-#define LA_UI_INTERNAL_LABEL 5
-#define LA_UI_INTERNAL_3D_VIEW 6
-#define LA_UI_INTERNAL_2D_VIEW 7
-#define LA_UI_INTERNAL_ADJUSTER 8
-#define LA_UI_INTERNAL_BRACKET_BEGIN 9
-#define LA_UI_INTERNAL_BRACKET_ELSE 10
-#define LA_UI_INTERNAL_FOLDER_BEGIN 11
-#define LA_UI_INTERNAL_BRACKET_END 12
-#define LA_UI_INTERNAL_ALIGNER 13
-#define LA_UI_INTERNAL_MENU 14
-#define LA_UI_INTERNAL_SYMBOL 15
 
 #define LA_RH0 (MAIN.UiRowHeight)
 #define LA_RH (MAIN.ScaledUiRowHeight)

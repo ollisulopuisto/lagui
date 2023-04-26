@@ -404,16 +404,6 @@ STRUCTURE(laPropIterator){
     void *Handle;
 };
 
-//STRUCTURE(laPropGroup) {
-//	laListItem Item;
-//	const char * Identifier;
-//	const char * Name;
-//	const char * Description;
-//	//const char * Prefix;
-//	//const char * Unit;
-//
-//	laListHandle Properties;
-//};
 
 STRUCTURE(laResourceFolder){
     laListItem Item;
@@ -429,21 +419,6 @@ STRUCTURE(laUDFPostRead){
     void *Instance;
     laContainerPostReadFunc Func;
 };
-//STRUCTURE(laUDFPointerSync) {
-//	laListItem    Item;
-//	void*        ReadPointer;
-//	void*        ActualPointer;
-//	char *        NUID;
-//};
-//STRUCTURE(laUDFPointerRecord) {
-//	laListItem    Item;
-//	void*        UseInstance;
-//	laSubProp*    SubProp;
-//	void**       PendingReference;
-//	void*        ReadInstance;
-//	char *        NUID;
-//};
-
 
 STRUCTURE(laPtrSync){
     laListItem Item; //hash
@@ -722,11 +697,6 @@ STRUCTURE(laActionKey){
 
 #define LA_ACTION_FRAME(aa)\
     (aa->PlayHead*(real)aa->FrameCount)
-
-    //STRUCTURE(laUDFFailNode) {
-    //	laListItemPointer Item;
-    //	laPropContainer*  pc;
-    //};
 
 /* Only little endian are supported right now */
 #define LA_UDF_IDENTIFIER "UDF_LE"

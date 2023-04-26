@@ -201,27 +201,6 @@ void DrawWireCross4drs(real x, real y, real w, real h){
 void DrawGrid6f(real L, real R, real U, real B, real stepX, real stepY){
     //do nothing;
 }
-void DrawSolidArrow1i3d(int direction, real xoff, real yoff, real size){
-    real size_2 = size / 2.0f;
-    real Verts[6];
-
-    switch (direction){
-    case TNS_ARROW_L:
-        tnsMakeTriangle(Verts,
-                        xoff + size_2, yoff,
-                        xoff, yoff - size_2,
-                        xoff + size_2, yoff - size);
-        break;
-    case TNS_ARROW_R:
-        tnsMakeTriangle(Verts,
-                        xoff, yoff,
-                        xoff + size_2, yoff - size_2,
-                        xoff, yoff - size);
-        break;
-    }
-
-    tnsPackAs(GL_TRIANGLES);
-}
 
 //=======================================[Shader]
 
@@ -1910,58 +1889,6 @@ int tnsTextureMemorySize(tnsTexture *t, int Mem){
     t->ElemSize = ElemSize;
 
     return t->Width * t->Height * ElemSize;
-}
-
-void tnsCreateTextureReadbackBuffer(tnsTexture *t){
-    if (t->SamplePtr){
-        tnsTextureSample *tns;
-        memset(t->SamplePtr, 0, tnsTextureMemorySize(t, 1));
-        while (tns = lstPopItem(&t->ErasedSamples))
-            FreeMem(tns);
-        while (tns = lstPopItem(&t->PendingSamples))
-            FreeMem(tns);
-    }else{
-        t->TextureReadBack = calloc(1, tnsTextureMemorySize(t, 0));
-        t->SamplePtr = calloc(1, tnsTextureMemorySize(t, 1));
-    }
-    t->RBWidth = t->Width;
-    t->RBHeight = t->Height;
-}
-void tnsDeleteTextureReadbackBuffer(tnsTexture *t){
-    FreeMem(t->TextureReadBack);
-    FreeMem(t->SamplePtr);
-    tnsTextureSample *tns;
-    while (tns = lstPopItem(&t->ErasedSamples))
-        FreeMem(tns);
-    while (tns = lstPopItem(&t->PendingSamples))
-        FreeMem(tns);
-    t->RBWidth = t->RBHeight = 0;
-}
-void tnsReadbackTexture(tnsTexture *t){
-    //if (t->RBWidth != t->Width || t->RBHeight != t->Height) tnsDeleteTextureReadbackBuffer(t);
-//
-    //tnsCreateTextureReadbackBuffer(t);
-//
-    //tnsBindTexture(t);
-    //glGetTexImage(t->GLTexType, 0, t->DataFormat, t->DataType, t->TextureReadBack);
-    //tnsUnbindTexture();
-//
-    //int w, h;
-    //tnsTextureSample *tns;
-    //u8bit sample;
-    //for (h = 0; h < t->Height; h++){
-    //    for (w = 0; w < t->Width; w++){
-    //        int index = h * t->Width + w;
-    //        if ((sample = *tnsTextureSampleU8(t, w, h)) > TNS_SNAKE_STRENGTH_LIMIT){
-    //            tns = CreateNew(tnsTextureSample);
-    //            lstAppendItem(&t->PendingSamples, tns);
-    //            t->SamplePtr[h * t->Width + w] = tns;
-    //            tns->X = w;
-    //            tns->Y = h;
-    //            tns->Sample = sample;
-    //        }
-    //    }
-    //}
 }
 
 tnsImage* tnsNewImage(void* MemPNG){
