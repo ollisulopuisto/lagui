@@ -263,7 +263,7 @@ struct _tnsMain {
     tnsCommand* DrawingCommand;
     int NextCommand, MaxCommand;
 
-    tnsWorld World;
+    tnsWorld* World;
 
     laListHandle RenderBuffers;
     tnsRenderBuffer *ActiveRenderBuffer;

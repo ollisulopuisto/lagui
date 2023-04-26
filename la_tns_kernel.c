@@ -1247,6 +1247,7 @@ void tnsSetRayShaderUniformTextures(tnsOffscreen* doff){
 void tnsInitRenderKernel(int matrixStackLevel){
     tnsCommand *c;
     T = memAcquireHyper(sizeof(tnsMain));
+    T->World=memAcquire(sizeof(tnsWorld));
     GLuint m_nQuadVAO;
 
     T->GLVersionStr = glGetString(GL_VERSION);
@@ -1346,8 +1347,8 @@ void tnsQuit(){
     tnsQuitFontManager();
 
     tnsObject*o; 
-    while(o=lstPopItem(&T->World.AllObjects)){ tnsDestroyObject(o); }
-    while(o=lstPopItem(&T->World.RootObjects)){ tnsDestroyRootObject(o); }
+    while(o=lstPopItem(&T->World->AllObjects)){ tnsDestroyObject(o); }
+    while(o=lstPopItem(&T->World->RootObjects)){ tnsDestroyRootObject(o); }
     //memFreeRemainingLeftNodes();
 
     tnsDeleteBuiltinShaders();
@@ -1372,6 +1373,7 @@ void tnsQuit(){
     glDeleteVertexArrays(1,&T->GlobalVAO);
 
     FreeMem(T->stack.level);
+    memFree(T->World);
     memFree(T);
 }
 
@@ -3086,9 +3088,9 @@ void tnsDrawIcon(uint32_t ID, real Color[4], int L,int R, int T, int Flags){
 
 tnsObject *tnsFindObject(char *Name, tnsObject *FromObj){
     tnsObject *io; tnsObject *ro;
-    laListHandle* l=FromObj?(&FromObj->ChildObjects):(&T->World.AllObjects);
+    laListHandle* l=FromObj?(&FromObj->ChildObjects):(&T->World->AllObjects);
     for (laListItemPointer*lip=l->pFirst;lip;lip=lip->pNext){
-        io=((l==&T->World.AllObjects)?lip:lip->p); if (strSame(io->Name->Ptr, Name)){ return io; }
+        io=((l==&T->World->AllObjects)?lip:lip->p); if (strSame(io->Name->Ptr, Name)){ return io; }
         if (ro = tnsFindObject(Name, io)) return ro;
     }
     return 0;
@@ -3222,9 +3224,7 @@ void tnsGlobalTransformValueChanged(tnsObject* o){
 
 void tnsSetCurrentRoot(tnsObject *o){
     if(o->Type!=TNS_OBJECT_ROOT) return;
-    T->World.ActiveRoot=o;
-    // memAssignRef(s, &s->CurrentObject, o); we can't use this apparently because World is not Hyper 2.
-    // XXX: Needs fake mempool/user, or T->World prop redesign because T is runtime allocated.
+    memAssignRef(T->World, &T->World->ActiveRoot, o);
 }
 void tnsInitObjectBase(tnsObject *o, tnsObject *under, char *Name, int Type,
                         real AtX, real AtY, real AtZ,
@@ -3246,7 +3246,7 @@ void tnsInitObjectBase(tnsObject *o, tnsObject *under, char *Name, int Type,
     o->DrawMode = GL_LINE_LOOP;
     tnsLoadIdentity44d(o->DeltaTransform);
     tnsSelfTransformValueChanged(o);
-    lstAppendItem(&T->World.AllObjects, o);
+    lstAppendItem(&T->World->AllObjects, o);
     if (under){ lstAppendPointer(&under->ChildObjects, o);
         tnsObject* root=under->Type==TNS_OBJECT_ROOT?under:under->InRoot; memAssignRef(o, &o->InRoot, root); 
     }
@@ -3448,7 +3448,7 @@ void tnsTranslateViewingCamera(tnsCamera *c, int ViewportW, int ViewportH, real 
 }
 
 tnsObject *tnsCreateRootObject(char *name){
-    tnsWorld *w = &T->World;
+    tnsWorld *w = T->World;
     tnsObject *o = memAcquireHyper(sizeof(tnsObject));
 
     o->Type==TNS_OBJECT_ROOT;
@@ -3462,7 +3462,7 @@ tnsObject *tnsCreateRootObject(char *name){
     return o;
 }
 void tnsDestroyRootObject(tnsObject *root){
-    tnsWorld *w = &T->World;
+    tnsWorld *w = T->World;
     tnsObject *o, *NextO;
     w->ActiveRoot = root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0;
 
@@ -3484,7 +3484,7 @@ void tnsDestroyObject(tnsObject *o){
     tnsUnparentObject(o,1);
     while(o->ChildObjects.pFirst){ tnsUnparentObject(((laListItemPointer*)o->ChildObjects.pFirst)->p, 1); }
 
-    lstRemoveItem(&T->World.AllObjects, o);
+    lstRemoveItem(&T->World->AllObjects, o);
 
     if(o->InRoot){ lstRemovePointerLeave(&o->InRoot->ChildObjects, o);
         tnsInvalidateEvaluation(o);
@@ -3505,7 +3505,7 @@ tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
                         real AtX, real AtY, real AtZ,
                         real RotX, real RotY, real RotZ,
                         real FocusDistance){
-    tnsCamera *c; tnsWorld *w = &T->World;
+    tnsCamera *c; tnsWorld *w = T->World;
 
     c = memAcquireHyper(sizeof(tnsCamera));
     tnsInitObjectBase(&c->Base, under, Name, TNS_OBJECT_CAMERA, AtX, AtY, AtZ, RotX, RotY, RotZ, 1.0f, TNS_ROTATION_XYZ_EULER, 1.0f);
@@ -3519,7 +3519,7 @@ tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
     return c;
 }
 tnsObject *tnsCreateInstancer(tnsObject *under, char *Name, real AtX, real AtY, real AtZ){
-    tnsObject *o; tnsWorld *w = &T->World; if (!under) return 0;
+    tnsObject *o; tnsWorld *w = T->World; if (!under) return 0;
 
     o = memAcquireHyper(sizeof(tnsInstancer));
     tnsInitObjectBase(o, under, Name, TNS_OBJECT_INSTANCER, AtX, AtY, AtZ, 0, 0, 0, 1.0f, TNS_ROTATION_XYZ_EULER, 1.0f);
@@ -3527,7 +3527,7 @@ tnsObject *tnsCreateInstancer(tnsObject *under, char *Name, real AtX, real AtY, 
     return o;
 }
 tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real Strength, int UniDirectional){
-    tnsLight *l; tnsWorld *w = &T->World; if (!under) return 0;
+    tnsLight *l; tnsWorld *w = T->World; if (!under) return 0;
     tnsObject* root=under->Type==TNS_OBJECT_ROOT?under:under->InRoot;
     if (UniDirectional&&under){
         if(root){ if(root->ParentObject) return root->ParentObject; }
@@ -3710,19 +3710,21 @@ void tnsEvaluateEmptyObject(tnsObject* o, tnsEvaluateData* ed){
 }
 void tnsPushEvaluateMatrixWith(tnsEvaluateData* ed, tnsMatrix44d mat){
     arrEnsureLength(&ed->MatArr,ed->NextMat,&ed->MaxMat,sizeof(tnsMatrix44d)); if(ed->NextMat<1) return;
-    real* new=ed->MatArr[ed->NextMat]; ed->NextMat++;
+    real* new=ed->MatArr[ed->NextMat];
     tnsMultiply44d(new, ed->MatArr[ed->NextMat-1], mat);
+    ed->NextMat++;
 }
 void tnsPopEvaluateMatrix(tnsEvaluateData* ed){ ed->NextMat--; }
 void tnsEvaluateInstancerObject(tnsInstancer* o, tnsEvaluateData* ed){
     int origid=ed->OverrideID; ed->OverrideID = o->Base.SelectID;
     tnsEvaluateEmptyObject(o,ed);
+    int origoutline=ed->FillOutline; ed->FillOutline=0;
     if(o->DefaultInstance){
         tnsPushEvaluateMatrixWith(ed,o->Base.GlobalTransform);
         tnsEvaluateObjectTree(o->DefaultInstance, ed);
         tnsPopEvaluateMatrix(ed);
     }
-    ed->OverrideID=origid;
+    ed->OverrideID=origid; ed->FillOutline=origoutline;
 }
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
     if (!o->Show) return;
@@ -3776,14 +3778,14 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED){
     if(!from) return;
     tnsEvaluateData* ed=UseED?UseED:(from->InRoot?(&from->InRoot->Evaluated):(&from->Evaluated));
     if(ed->Done) return;
-    else{ ed->NextCommand=ed->NextOverlay=ed->NextSelection=ed->NextOutline=ed->NextMat=0;
+    elif(!UseED){ ed->NextCommand=ed->NextOverlay=ed->NextSelection=ed->NextOutline=ed->NextMat=0;
         if(!ed->Commands) arrInitLength(&ed->Commands,16,&ed->MaxCommand,sizeof(tnsEvaluatedInstance));
         if(!ed->Outlines) arrInitLength(&ed->Outlines,16,&ed->MaxOutline,sizeof(tnsEvaluatedInstance));
         if(!ed->Overlays) arrInitLength(&ed->Overlays,16,&ed->MaxOverlay,sizeof(tnsEvaluatedInstance));
         if(!ed->Selections) arrInitLength(&ed->Selections,16,&ed->MaxSelection,sizeof(tnsEvaluatedInstance));
         if(!ed->MatArr) arrInitLength(&ed->MatArr,8,&ed->MaxMat,sizeof(tnsMatrix44d));
+        tnsLoadIdentity44d(ed->MatArr[0]); ed->NextMat=1;
     }
-    tnsLoadIdentity44d(ed->MatArr[0]); ed->NextMat=1;
     for (laListItemPointer* lip=from->ChildObjects.pFirst;lip;lip=lip->pNext){
         tnsObject *o=lip->p;
         tnsEvaluateThisObject(o, ed);
@@ -3791,8 +3793,7 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED){
             tnsEvaluateObjectTree(o,ed);
         }
     }
-
-    ed->Done=1;
+    if(!UseED)ed->Done=1;
 }
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     tnsEvaluatedInstance* ei; int next=0;
@@ -3851,12 +3852,12 @@ tnsMaterial *tnsCreateMaterial(char *Name){
 
     m = memAcquireHyper(sizeof(tnsMaterial));
     strSafeSet(&m->Name, Name);
-    lstAppendItem(&T->World.Materials, m);
+    lstAppendItem(&T->World->Materials, m);
     return m;
 }
 tnsMaterial *tnsFindMaterialByIndex(int index){
     tnsMaterial *m; int i = 0;
-    for (m = T->World.Materials.pFirst; m; m = m->Item.pNext){
+    for (m = T->World->Materials.pFirst; m; m = m->Item.pNext){
         if (i == index){ m->ID = i; return m; } i++;
     }
     return 0;
@@ -3864,7 +3865,7 @@ tnsMaterial *tnsFindMaterialByIndex(int index){
 tnsMaterial *tnsFindMaterial(char *name){
     tnsMaterial *m;
     int i = 0;
-    for (m = T->World.Materials.pFirst; m; m = m->Item.pNext){
+    for (m = T->World->Materials.pFirst; m; m = m->Item.pNext){
         if (strSame(m->Name->Ptr, name)){ return m; }
     }
     return 0;

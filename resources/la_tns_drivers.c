@@ -150,7 +150,7 @@ int OPINV_RebuildDrivers(laOperator* a, laEvent *e){
 }
 
 tnsObject* tnsget_FirstObject(void* unused, void* unused2){
-    return T->World.AllObjects.pFirst;
+    return T->World->AllObjects.pFirst;
 }
 
 void tns_RegisterNodes(){

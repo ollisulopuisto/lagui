@@ -1486,36 +1486,43 @@ void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
     laSplitColumn(uil,cl,0.4); cll=laLeftColumn(cl,1); clr=laRightColumn(cl,0);
 
     laShowItemFull(uil,cll,Extra,"detached",0,0,0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_ICON;
-    laUiItem* rb=laShowItemFull(uil,clr,Extra,"root_object",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
 
-    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,""));{
-
-        laUiItem* b=laBeginRow(uil,cr,0,0);
-        laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,"drivers.current_page"));{
-            laShowItemFull(uil,cr,&rb->PP,"drivers.current_page",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0)
-                ->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;
-            laShowItem(uil,cr,&rb->PP,"drivers.current_page.name");
-            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON;
-            laShowSeparator(uil,cr);
-            laShowItem(uil,cr,&rb->PP,"drivers.current_page.trigger");
-            laShowItemFull(uil,cr,&rb->PP,"drivers.current_page.use_script",0,"icon=📃",0,0)
-                ->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_ICON;
-        }laElse(uil,b3);{
-            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON;
-        }laEndCondition(uil,b3);
-        laEndRow(uil,b);
-
+#define ADD_PAGE \
+    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,""));{\
+        laUiItem* b=laBeginRow(uil,cr,0,0);\
+        laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,"drivers.current_page"));{\
+            laShowItemFull(uil,cr,&rb->PP,"drivers.current_page",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0)\
+                ->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;\
+            laShowItem(uil,cr,&rb->PP,"drivers.current_page.name");\
+            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON;\
+            laShowSeparator(uil,cr);\
+            laShowItem(uil,cr,&rb->PP,"drivers.current_page.trigger");\
+            laShowItemFull(uil,cr,&rb->PP,"drivers.current_page.use_script",0,"icon=📃",0,0)\
+                ->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_ICON;\
+        }laElse(uil,b3);{\
+            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON;\
+        }laEndCondition(uil,b3);\
+        laEndRow(uil,b);\
+    }laEndCondition(uil,b2);\
+    b2=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"drivers.current_page"));{\
+        laUiItem* b3=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"drivers.current_page.use_script"));{\
+            laShowItemFull(uil,c,&rb->PP,"drivers.current_page.script",0,0,0,0)->Extra->HeightCoeff=-2;\
+        }laElse(uil,b3);{\
+            laShowItemFull(uil,c,&rb->PP,"drivers.current_page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,0)->Flags|=LA_UI_FLAGS_NO_DECAL;\
+        }laEndCondition(uil,b3);\
+    }laElse(uil,b2);{\
+        laShowLabel(uil,c,"Select or add a logic page.",0,0)->Flags|=LA_TEXT_ALIGN_CENTER;\
     }laEndCondition(uil,b2);
 
-    b2=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"drivers.current_page"));{
-        laUiItem* b3=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"drivers.current_page.use_script"));{
-            laShowItemFull(uil,c,Extra,"root_object.drivers.current_page.script",0,0,0,0)->Extra->HeightCoeff=-2;
-        }laElse(uil,b3);{
-            laShowItemFull(uil,c,Extra,"root_object.drivers.current_page",LA_WIDGET_COLLECTION_SINGLE,0,laui_RackPage,0)->Flags|=LA_UI_FLAGS_NO_DECAL;;
-        }laEndCondition(uil,b3);
-    }laElse(uil,b2);{
-        laShowLabel(uil,c,"Select or add a logic page.",0,0)->Flags|=LA_TEXT_ALIGN_CENTER;
-    }laEndCondition(uil,b2);
+    laUiItem* b1=laOnConditionThat(uil,c,laPropExpression(Extra,"detached"));{
+        laUiItem* rb=laShowItemFull(uil,clr,Extra,"root_object",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+        ADD_PAGE
+    }laElse(uil,b1);{
+        laUiItem* rb=laShowItemFull(uil,clr,0,"tns.world.active_root",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+        ADD_PAGE
+    }laEndCondition(uil,b1);
+
+#undef ADD_PAGE
 }
 
 void laui_AnimationActionSimple(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context){
@@ -1680,31 +1687,39 @@ void tnsui_ObjectProperties(laUiList *uil, laPropPack *This, laPropPack *Extra, 
 
     laShowItemFull(uil,cl,Extra,"detached",0,0,0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_ICON;
 
-    laUiItem* b=laBeginRow(uil,cr,0,0);
-
-    laUiItem* rb=laShowItemFull(uil,cr,Extra,"root_object",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
-    rb->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;
-
-    laUiItem* b2=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,""));{
-        laShowItem(uil,cr,&rb->PP,"name")->Flags|=LA_UI_FLAGS_NO_DECAL;
-        laUiItem* b3=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,"active"));{
-            laShowLabel(uil,cr,"⯈",0,0); laShowItem(uil,cr,&rb->PP,"active.name")->Flags|=LA_UI_FLAGS_NO_DECAL;
-        }laEndCondition(uil,b3);
-    }laEndCondition(uil,b2);
-
-    laEndRow(uil,b);
-
-    laUiItem* g; laUiList* gu; laColumn* gc;
+#define ADD_PAGE1(base,path) \
+    laUiItem* b=laBeginRow(uil,cr,0,0);\
+    laUiItem* rb=laShowItemFull(uil,cr,base,path,LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);\
+        rb->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;\
+    laUiItem* b2=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,""));{\
+        laShowItem(uil,cr,&rb->PP,"name")->Flags|=LA_UI_FLAGS_NO_DECAL;\
+        laUiItem* b3=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,"active"));{\
+            laShowLabel(uil,cr,"⯈",0,0); laShowItem(uil,cr,&rb->PP,"active.name")->Flags|=LA_UI_FLAGS_NO_DECAL;\
+        }laEndCondition(uil,b3);\
+    }laEndCondition(uil,b2);\
+    laEndRow(uil,b);\
+    laUiItem* g; laUiList* gu; laColumn* gc;\
     g=laMakeEmptyGroup(uil,c,"Object",0); gu=g->Page; gc=laFirstColumn(gu); g->Flags|=LA_UI_FLAGS_NO_DECAL;
 
-    b2=laOnConditionThat(gu,gc,laPropExpression(Extra,"detached"));{
+#define ADD_PAGE2 \
+    laUiItem* b3=laOnConditionThat(gu,gc,laPropExpression(&actui->PP,""));{\
+        tnsui_BaseObjectProperties(gu,&actui->PP,0,0,0);\
+    }laElse(gu,b3);{\
+        laShowLabel(gu,gc,"No active object.",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED;;\
+    }laEndCondition(gu,b3);
+
+    laUiItem* b0=laOnConditionThat(uil,c,laPropExpression(Extra,"detached"));{
+        ADD_PAGE1(Extra,"root_object")
         laUiItem* actui=laShowItem(gu,gc,&rb->PP,"active"); actui->Flags|=LA_UI_COLLECTION_NO_HIGHLIGHT|LA_UI_FLAGS_NO_DECAL;
-        tnsui_BaseObjectProperties(gu,&actui->PP,0,0,0);
-    }laElse(gu,b2);{
-        laUiItem* actui=laShowItemFull(gu,gc,0,"tns.world.root_objects",LA_WIDGET_COLLECTION_SINGLE,0,0,0);
+        ADD_PAGE2
+    }laElse(uil,b0);{
+        ADD_PAGE1(0,"tns.world.active_root")
+        laUiItem* actui=laShowItemFull(gu,gc,0,"tns.world.active_root.active",LA_WIDGET_COLLECTION_SINGLE,0,0,0);
         actui->Flags|=LA_UI_COLLECTION_NO_HIGHLIGHT|LA_UI_FLAGS_NO_DECAL;
-        tnsui_BaseObjectProperties(gu,&actui->PP,0,0,0);
-    }laEndCondition(gu,b2);
+        ADD_PAGE2
+    }laEndCondition(uil,b0);
+#undef ADD_PAGE1
+#undef ADD_PAGE2
 }
 
 void la_RegisterBuiltinTemplates(){
