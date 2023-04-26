@@ -201,12 +201,8 @@ void laui_SubPropInfoDefault(laUiList *uil, laPropPack *Base, laPropPack *Operat
     char buf[LA_RAW_CSTR_MAX_LEN]={0};
 
     c = laFirstColumn(uil);
-    laSplitColumn(uil, c, 0.2);
-    cl = laLeftColumn(c, 1);
-    cr = laRightColumn(c, 0);
-    laSplitColumn(uil, cr, 0.5);
-    crrl = laLeftColumn(cr, 1*6);
-    crrr = laRightColumn(cr, 0);
+    laSplitColumn(uil, c, 0.2); cl = laLeftColumn(c, 1); cr = laRightColumn(c, 0);
+    laSplitColumn(uil, cr, 0.5); crrl = laLeftColumn(cr, 1*6); crrr = laRightColumn(cr, 0);
 
     laPropContainer* subc=Base->LastPs->p->SubProp;
     if (!((laSubProp*)Base->LastPs->p)->GetType){
@@ -245,7 +241,7 @@ void laui_SubPropInfoDefault(laUiList *uil, laPropPack *Base, laPropPack *Operat
                 sprintf(buf, "text=...%s;", p->Name);
                 strSafeSet(&b1->ExtraInstructions, buf);
                 laUiDefineFunc f=laui_SubPropInfoDefault;
-                if(!context) f=((laSubProp*)p)->GetType?0:(p->UiDefine?p->UiDefine:(p->SubProp&&p->SubProp->UiDefine?p->SubProp->UiDefine:laui_SubPropInfoDefault));
+                //if(!context) f=((laSubProp*)p)->GetType?0:(p->UiDefine?p->UiDefine:(p->SubProp&&p->SubProp->UiDefine?p->SubProp->UiDefine:laui_SubPropInfoDefault));
                 laShowItemFull(uil, cr, Base, p->Identifier, 0,0, f, context);
             }
             laEndCondition(uil, b1);
@@ -826,67 +822,6 @@ void laui_UiTemplateListItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED
         laEndCondition(uil, b1);
     }
     laEndCondition(uil, bracket);
-}
-
-void tnsui_GroupItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColumn *UNUSED_Colums, int context){
-    laColumn *col, *cl, *cr, *crl, *crr;
-    laUiItem *b1;
-
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.3);
-    cl = laLeftColumn(col, 1);
-    cr = laRightColumn(col, 0);
-    laSplitColumn(uil, cr, 0.5);
-    crl = laLeftColumn(cr, 0);
-    crr = laRightColumn(cr, 0);
-
-    laShowItem(uil, cr, Base, "name");
-    b1 = laOnConditionToggle(uil, cl, 0, 0, 0, 0, 0);{
-        laShowItem(uil, cr, Base, "objects");
-    }
-    laEndCondition(uil, b1);
-}
-void tnsui_ObjectGroupItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColumn *UNUSED_Colums, int context){
-    laColumn *col, *cl, *cr, *crl, *crr;
-    laUiItem *b1;
-
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.3);
-    cl = laLeftColumn(col, 1);
-    cr = laRightColumn(col, 0);
-    laSplitColumn(uil, cr, 0.5);
-    crl = laLeftColumn(cr, 0);
-    crr = laRightColumn(cr, 0);
-
-    laShowItem(uil, cr, Base, "group.name");
-}
-void tnsui_GroupObjectItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColumn *UNUSED_Colums, int context){
-    laColumn *col, *cl, *cr, *crl, *crr;
-    laUiItem *b1;
-
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.3);
-    cl = laLeftColumn(col, 1);
-    cr = laRightColumn(col, 0);
-    laSplitColumn(uil, cr, 0.5);
-    crl = laLeftColumn(cr, 0);
-    crr = laRightColumn(cr, 0);
-
-    laShowItem(uil, cr, Base, "object.identifier");
-}
-void tnsui_MaterialItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColumn *UNUSED_Colums, int context){
-    laColumn *col, *cl, *cr, *crl, *crr;
-    laUiItem *b1;
-
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.3);
-    cl = laLeftColumn(col, 1);
-    cr = laRightColumn(col, 0);
-    laSplitColumn(uil, cr, 0.5);
-    crl = laLeftColumn(cr, 0);
-    crr = laRightColumn(cr, 0);
-
-    laShowItem(uil, cr, Base, "object.identifier");
 }
 
 void laui_PlainSceneListItem(laUiList *uil, laPropPack *This, laPropPack *OP_UNUSED, laColumn *Extra, int context){
@@ -1583,7 +1518,6 @@ void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
     }laEndCondition(uil,b2);
 }
 
-
 void laui_AnimationActionSimple(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context){
     laColumn* c=laFirstColumn(uil);
     laUiItem* b=laBeginRow(uil,c,0,0);{
@@ -1699,7 +1633,82 @@ void laui_AnimationActionChannels(laUiList *uil, laPropPack *This, laPropPack *E
 }
 
 
+void tnsui_CameraObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context){
+    laColumn* c=laFirstColumn(uil);
+    laShowLabel(uil,c,"Camera Object",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED; 
+}
+void tnsui_LightObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context){
+    laColumn* c=laFirstColumn(uil);
+    laShowLabel(uil,c,"Light Object",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED; 
+}
+void tnsui_MeshObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context){
+    laColumn* c=laFirstColumn(uil);
+    laShowLabel(uil,c,"Mesh Object",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED; 
+}
+void tnsui_InstancerObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context){
+    laColumn* c=laFirstColumn(uil), *cl,*cr;
+    laSplitColumn(uil,c,0.5); cl=laLeftColumn(c,5); cr=laRightColumn(c,0);
+    laShowLabel(uil,cl,"Instance",0,0); laShowItemFull(uil,cr,This,"default_instance",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+    laShowLabel(uil,cl,"Runtime",0,0); laShowItemFull(uil,cr,This,"runtime_instance",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+}
+void tnsui_BaseObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context){
+    laColumn* c=laFirstColumn(uil); laUiItem* g; laUiList* gu; laColumn* gc,*gcl,*gcr;
+    g=laMakeGroup(uil,c,"Object",0); gu=g->Page; gc=laFirstColumn(gu);
+
+    laUiItem* b1=laOnConditionToggle(gu,gc,0,0,0,0,0);{ strSafeSet(&b1->ExtraInstructions,"text=Transformations");
+        //b1->State=LA_UI_ACTIVE;
+        laSplitColumn(gu,gc,0.5); gcl=laLeftColumn(gc,0); gcr=laRightColumn(gc,0);
+        laShowLabel(gu,gcl,"Location",0,0); laShowItem(gu,gcl,This,"location")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+        laShowLabel(gu,gcr,"Rotation",0,0); laShowItem(gu,gcr,This,"rotation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+        laShowLabel(gu,gcl,"Scale",0,0);    laShowItem(gu,gcr,This,"scale");
+        laUiItem* b=laOnConditionToggle(gu,gc,0,0,0,0,0);{ strSafeSet(&b->ExtraInstructions,"text=Delta");
+            laShowLabel(gu,gcl,"Delta Loc",0,0); laShowItem(gu,gcl,This,"dlocation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+            laShowLabel(gu,gcr,"Delta Rot",0,0); laShowItem(gu,gcr,This,"drotation")->Flags|=LA_UI_FLAGS_TRANSPOSE;
+            laShowLabel(gu,gcl,"Delta Scale",0,0);laShowItem(gu,gcr,This,"dscale");
+        }laEndCondition(gu,b);
+        laShowSeparator(gu,gc);
+    }laEndCondition(gu,b1);
+}
+
+void tnsuidetached_ObjectProperties(laPanel* p){
+    la_MakeDetachedProp(p, "la.detached_view_switch", "detached");
+    la_MakeDetachedProp(p, "tns.world.root_objects", "root_object");
+}
+void tnsui_ObjectProperties(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil),*cl, *cr;
+    laSplitColumn(uil,c,0.2); cl=laLeftColumn(c,1); cr=laRightColumn(c,0);
+
+    laShowItemFull(uil,cl,Extra,"detached",0,0,0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_ICON;
+
+    laUiItem* b=laBeginRow(uil,cr,0,0);
+
+    laUiItem* rb=laShowItemFull(uil,cr,Extra,"root_object",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+    rb->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;
+
+    laUiItem* b2=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,""));{
+        laShowItem(uil,cr,&rb->PP,"name")->Flags|=LA_UI_FLAGS_NO_DECAL;
+        laUiItem* b3=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,"active"));{
+            laShowLabel(uil,cr,"⯈",0,0); laShowItem(uil,cr,&rb->PP,"active.name")->Flags|=LA_UI_FLAGS_NO_DECAL;
+        }laEndCondition(uil,b3);
+    }laEndCondition(uil,b2);
+
+    laEndRow(uil,b);
+
+    laUiItem* g; laUiList* gu; laColumn* gc;
+    g=laMakeEmptyGroup(uil,c,"Object",0); gu=g->Page; gc=laFirstColumn(gu); g->Flags|=LA_UI_FLAGS_NO_DECAL;
+
+    b2=laOnConditionThat(gu,gc,laPropExpression(Extra,"detached"));{
+        laUiItem* actui=laShowItem(gu,gc,&rb->PP,"active"); actui->Flags|=LA_UI_COLLECTION_NO_HIGHLIGHT|LA_UI_FLAGS_NO_DECAL;
+        tnsui_BaseObjectProperties(gu,&actui->PP,0,0,0);
+    }laElse(gu,b2);{
+        laUiItem* actui=laShowItemFull(gu,gc,0,"tns.world.root_objects",LA_WIDGET_COLLECTION_SINGLE,0,0,0);
+        actui->Flags|=LA_UI_COLLECTION_NO_HIGHLIGHT|LA_UI_FLAGS_NO_DECAL;
+        tnsui_BaseObjectProperties(gu,&actui->PP,0,0,0);
+    }laEndCondition(gu,b2);
+}
+
 void la_RegisterBuiltinTemplates(){
+    laRegisterUiTemplate("LAUI_object_properties", "Properties", tnsui_ObjectProperties, tnsuidetached_ObjectProperties, 0, 0, 0,15,25);
     laRegisterUiTemplate("LAUI_animation_actions", "Actions", laui_AnimationActions, 0, 0, 0, 0,15,25);
     laRegisterUiTemplate("LAUI_animation_action_channels", "Action Channels", laui_AnimationActionChannels, 0, 0, 0, 0,20,15);
     laRegisterUiTemplate("LAUI_input_mapper","Input Mapper",laui_InputMapper,0,0,"Controlling",0,0,0);

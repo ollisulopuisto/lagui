@@ -2177,7 +2177,6 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
     if (l->Draw) l->Draw(w, l);
 
     tnsResetModelMatrix();tnsResetProjectionMatrix();tnsResetViewMatrix();
-    //tnsShadeMode(GL_SMOOTH);
 
     glEnable(GL_BLEND);
     //lBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -2210,6 +2209,7 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
             }
         }
         if (DrawState_){ p->Refresh = LA_TAG_RECALC; laRefreshWindow(); }
+        la_AttachedPanelDefDraw(w,p,*p->BT);
     }else{
         laBlock* RootBlock= w->MaximizedBlock?w->MaximizedBlock:l->FirstBlock;
         la_BlockDefDrawRecursive(w, bt, RootBlock);
@@ -3741,6 +3741,9 @@ laUiItem *laShowIcon(laUiList *uil, laColumn *c, laPropPack *Base, const char *P
 
     return ui;
 }
+laUiItem *laShowInvisibleItem(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path){
+    laWidget wg={&_LA_UI_INVISIBLE, 0}; return laShowItemFull(uil,c,Base,Path,&wg,0,0,0);
+}
 laUiItem *laShowItem(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path){
     return laShowItemFull(uil,c,Base,Path,0,0,0,0);
 }
@@ -3799,16 +3802,27 @@ laUiItem *laShowCanvas(laUiList *uil, laColumn *c, laPropPack *Base, const char 
 
     return ui;
 }
-laUiItem *laShow3DCanvasCombo(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, int Height){
-    laUiItem* ui=laShowCanvas(uil,c,Base,Path,0,Height-1);
-    laDefault3DViewOverlay(ui);
-
-    laUiItem* b=laBeginRow(uil,c,0,0);
-    laShowItem(uil,c,&ui->ExtraPP,"select_mode")->Flags|=LA_UI_FLAGS_EXPAND;
-    laShowItem(uil,c,&ui->ExtraPP,"select_through");
-    laShowSeparator(uil,c)->Expand=1;
-    laShowItem(uil,c,&ui->ExtraPP,"delta_mode")->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
-    laEndRow(uil,b);
+laUiItem *laShow3DCanvasCombo(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, int Height, laPropPack* Detached){
+    laUiItem* ui=0;
+    if(Detached){
+        laColumn* cl,*cll,*clr,*cr;
+        laSplitColumn(uil,c,0.35); cl=laLeftColumn(c,7); cr=laRightColumn(c,0);
+        laSplitColumn(uil,cl,0.4); cll=laLeftColumn(cl,1); clr=laRightColumn(cl,0);
+        laShowItemFull(uil,cll,Detached,"detached",0,0,0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_ICON;
+        laUiItem* rb=laShowItemFull(uil,clr,Detached,"root_object",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+        laUiItem* b2=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"active"));{
+            laUiItem* b=laBeginRow(uil,cr,0,0);
+            laShowLabel(uil,cr,"⯈",0,0); laShowItem(uil,cr,&rb->PP,"active.name")->Flags|=LA_UI_FLAGS_NO_DECAL;
+            laEndRow(uil,b);
+        }laEndCondition(uil,b2);
+        b2=laOnConditionThat(uil,c,laPropExpression(Detached,"detached"));{
+            ui=laShowCanvas(uil,c,Detached,"root_object",0,Height); laDefault3DViewOverlay(ui);
+        }laElse(uil,b2);{
+            ui=laShowCanvas(uil,c,0,"tns.world.root_objects",0,Height); laDefault3DViewOverlay(ui);
+        }laEndCondition(uil,b2);
+    }else{
+        ui=laShowCanvas(uil,c,Base,Path,0,Height); laDefault3DViewOverlay(ui);
+    }
 }
 laUiItem *laShowColumnAdjuster(laUiList *uil, laColumn *c){
     laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
@@ -4851,11 +4865,11 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
             }
         }
 
-        if (/*!ui->NoRefresh && */ ui->PP.LastPs){
-            la_StepPropPack(&ui->PP);
-        }
-
+        if (ui->PP.LastPs){ la_StepPropPack(&ui->PP); }
         la_UsePropPack(&ui->PP, 0);
+
+        if(ui->Type==&_LA_UI_INVISIBLE){ ui=ui->Item.pNext; continue; }
+
         //if (ui->PP.LastPs && (HyperValue = ui->PP.LastPs->p->Container ? ui->PP.LastPs->p->Container->Hyper : 0)){
         //    laUseDataBlock(ui->PP.Go ? ui->PP.LastPs->UseInstance : ui->PP.RawThis->LastPs->UseInstance, ui->PP.LastPs->p, MAIN.PropMatcherContextP->FrameDistinguish, MAIN.PropMatcherContextP, la_PropPanelUserRemover, 0);
         //}
@@ -5098,7 +5112,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                         la_CalcUiTopInfluence(&uil->Columns, ui);
                         laMakeUiListFromTemplate(ui->Page, Template, &ParentPanel->PP, &ParentPanel->PropLinkPP, &ui->PP, 0, &uil->Columns, ui->TemplateContext);
                         SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
-                        ui->TB = SubB + (NoDecal?0:bt->TM);
+                        ui->TB = SubB + (NoDecal?0:bt->BM);
                     }else if (ui->Subs.pFirst){
                         if (!TInstance || TInstance != ui->Page->Instance){
                             la_DestroyTabPage(ui, ui->Subs.pFirst, 0);
@@ -5113,10 +5127,12 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                                 ui->TB = ui->TU + LA_RH + bt->BM;
                         }else{
                             SubB = la_UpdateUiListRecursive(ui->Page, ui->TB+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-EraseWidth, B, Fast, ParentPanel);
-                            ui->TB = SubB + (NoDecal?0:bt->TM);
+                            ui->TB = SubB + (NoDecal?0:bt->BM);
                         }
                     }
-
+                    if(ui->Type == _LA_UI_COLLECTION_SELECTOR && (ui->TB>(ui->TU+LA_RH*0.9))&&(ui->TB<ui->TU+(LA_RH*1.1))){
+                        ui->TB=ui->TU+LA_RH;
+                    }
                 }
                 if (ui->TB-ui->TU<LA_RH) ui->TB = ui->TU + LA_RH;
                 if (!WaitAnimation){

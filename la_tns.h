@@ -109,9 +109,8 @@ struct _tnsShader{
     int uViewDir,uViewPos,uFOV,uNear,uFar;
 };
 typedef struct _tnsTexture tnsTexture;
-typedef struct _tnsCommand tnsCommand;
-struct _tnsCommand
-{
+
+STRUCTURE(tnsCommand){
     GLenum Mode;
     short Dimensions; // 2 or 3
     short UVDimensions; // 2 or 3
@@ -141,6 +140,8 @@ struct _tnsCommand
     tnsTexture *ColorTexture;
     int TextureMode;
     int MultiplyColor;
+
+    GLfloat LineWidth,PointSize;
 };
 typedef struct _tnsMain tnsMain;
 typedef struct _tnsWorld tnsWorld;
@@ -245,8 +246,6 @@ struct _tnsMain {
     tnsTexture *TexRenderbuffer;
 
     // For commands
-    GLenum StateShadeMode;
-    GLenum StatePolyMode;
     tnsTexture *StateTexColor;
     int StateTextureMode;
     int StateMultiplyColor;
@@ -256,6 +255,8 @@ struct _tnsMain {
     tnsShader* StateShader;
 
     GLfloat StateColor[4];
+    GLfloat StateLineWidth,SetLineWidth;
+    GLfloat StatePointSize,SetPointSize;
 
     GLfloat* Vert;
     GLuint VertBufObject;
@@ -547,7 +548,7 @@ typedef struct _tnsObject tnsObject;
 #define TNS_ROTATION_QUATERNION 6
 
 #define TNS_OBJECT_ROOT   0
-#define TNS_OBJECT_EMPTY  (1<<0)
+#define TNS_OBJECT_INSTANCER  (1<<0)
 #define TNS_OBJECT_CAMERA (1<<1)
 #define TNS_OBJECT_LIGHT  (1<<2)
 #define TNS_OBJECT_MESH   (1<<3)
@@ -590,6 +591,7 @@ STRUCTURE(tnsEvaluateData){
     tnsEvaluatedInstance* Outlines; int NextOutline, MaxOutline;
     tnsEvaluatedInstance* Overlays; int NextOverlay, MaxOverlay;
     tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
+    tnsMatrix44d* MatArr; int NextMat, MaxMat;
 };
 
 NEED_STRUCTURE(laRackPageCollection);
@@ -657,9 +659,8 @@ STRUCTURE(tnsMakeTransformNode){
     tnsMatrix44d Mat; tnsVector3d UseLoc; tnsVector3d UseRot; real UseSca; real UseAngle;
 };
 
-#define TNS_PRESPECTIVE_CAMERA 0
-#define TNS_ORTHOGRAPHICAL_CAMERA 1
-#define TNS_FISHEYE_CAMERA 2
+#define TNS_CAMERA_PERSP 0
+#define TNS_CAMERA_ORTHO 1
 
 #define TNS_ID_TO_COLOR(color, i) \
     {color[0]=(real)((i & 0x000000FF)>>0)/255.0; color[1]=(real)((i & 0x0000FF00)>>8)/255.0; color[2]=(real)((i & 0x00FF0000)>>16)/255.0;}
@@ -693,9 +694,14 @@ struct _tnsMaterial
 #define TNS_CAMERA_ORTHO 1
 #define TNS_CAMERA_FISHEYE 2
 
-typedef struct _tnsCamera tnsCamera;
-struct _tnsCamera
-{
+STRUCTURE(tnsInstancer){
+    tnsObject Base;
+    
+    tnsObject* DefaultInstance;
+    tnsObject* RuntimeInstance;
+};
+
+STRUCTURE(tnsCamera){
     tnsObject Base;
 
     int CameraType;
@@ -707,9 +713,7 @@ struct _tnsCamera
     tnsVector3d RenderViewDir;
 };
 
-typedef struct _tnsLight tnsLight;
-struct _tnsLight
-{
+STRUCTURE(tnsLight){
     tnsObject Base;
 
     int LightType;
@@ -799,6 +803,7 @@ STRUCTURE(tnsBatch){
 #define TNS_MESH_EDIT_MODE   1
 
 extern laPropContainer* TNS_PC_OBJECT_GENERIC;
+extern laPropContainer* TNS_PC_OBJECT_INSTANCER;
 extern laPropContainer* TNS_PC_OBJECT_CAMERA;
 extern laPropContainer* TNS_PC_OBJECT_LIGHT;
 extern laPropContainer* TNS_PC_OBJECT_MESH;
@@ -1003,9 +1008,8 @@ void tnsPreScale3d(real x, real y, real z);
 
 void tnsColor4d(real r, real g, real b, real a);
 void tnsColor4dv(real *rgba);
-
-void tnsPolygonMode(GLenum PolyMode);
-void tnsShadeMode(GLenum ShadeMode);
+void tnsLineWidth(real Width);
+void tnsPointSize(real PointSize);
 
 tnsBatch *tnsCreateBatch(u32bit NumVert, int Dimension, float *Data, int NormalDimension, float *Normal, int ColorDimension, float *Colors);
 tnsBatch *tnsCreateBatchi(u32bit NumVert, int Dimension, int *Data);
@@ -1196,7 +1200,7 @@ tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
                               real AtX, real AtY, real AtZ,
                               real RotX, real RotY, real RotZ,
                               real FocusDistance);
-tnsObject *tnsCreateEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
+tnsObject *tnsCreateInstancer(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
 tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real Strength, int UniDirectional);
 tnsMeshObject *tnsCreateMeshEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
 tnsMeshObject *tnsCreateMeshPlane(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size);
@@ -1281,7 +1285,7 @@ void tnsInvalidateEvaluation(tnsObject* o);
 void tnsFreeEvaluatedArray(tnsEvaluateData* ed);
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed);
 void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID);
-void tnsEvaluateObjectTree(tnsObject* from);
+void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED);
 void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
     int IsActive, int MeshSelectionType, int InstanceSelectionID);
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData);

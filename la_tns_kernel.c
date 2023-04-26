@@ -1281,6 +1281,8 @@ void tnsInitRenderKernel(int matrixStackLevel){
     T->BindedShader = -1;
     tnsInitFirstLevel(&T->stack);
 
+    T->StateLineWidth=T->SetLineWidth=1; T->StatePointSize=T->SetPointSize=1;
+
     /* Needed for gl3.3+ */
     glGenVertexArrays(1,&T->GlobalVAO);
     glBindVertexArray(T->GlobalVAO);
@@ -2027,25 +2029,15 @@ void tnsStopUsingImage(tnsImage* im){
 //====================================================[NEW RENDER KERNEL]
 //=================[Immediate-style api]
 
-void tnsColor4d(real r, real g, real b, real a){
-    T->StateColor[0] = r;
-    T->StateColor[1] = g;
-    T->StateColor[2] = b;
-    T->StateColor[3] = a;
+void tnsColor4d(real r, real g, real b, real a){ tnsVectorSet4(T->StateColor,r,g,b,a); }
+void tnsColor4dv(real *rgba){ tnsVectorSet4v(T->StateColor,rgba); }
+void tnsLineWidth(real Width){ if(TNS_FLOAT_CLOSE_ENOUGH_WIDER(Width,T->StateLineWidth)) return;
+    T->StateLineWidth=Width;
 }
-void tnsColor4dv(real *rgba){
-    T->StateColor[0] = rgba[0];
-    T->StateColor[1] = rgba[1];
-    T->StateColor[2] = rgba[2];
-    T->StateColor[3] = rgba[3];
+void tnsPointSize(real PointSize){ if(TNS_FLOAT_CLOSE_ENOUGH_WIDER(PointSize,T->StatePointSize)) return;
+    T->StatePointSize=PointSize;
 }
 
-void tnsPolygonMode(GLenum PolyMode){
-    T->StatePolyMode = PolyMode;
-}
-void tnsShadeMode(GLenum ShadeMode){
-    T->StateShadeMode = ShadeMode;
-}
 void tnsVertex3d(real x, real y, real z){
     tnsCommand *c = &T->DrawingCommand[T->NextCommand];
     int vend = c->VertEnd;
@@ -2270,11 +2262,11 @@ void tnsPackAs(GLenum Mode){
     //if (Mode == GL_QUADS) Mode=GL_TRIANGLE_STRIP;
     c->Mode = Mode;
     c->ReplaceShader = T->StateShader;
-    c->PolyMode = T->StatePolyMode;
-    c->Shade = T->StateShadeMode;
     c->ColorTexture = T->StateTexColor;
     c->TextureMode = T->StateTextureMode;
     c->MultiplyColor = T->StateMultiplyColor;
+    c->LineWidth=T->StateLineWidth;
+    c->PointSize=T->StatePointSize;
 
     memset(nc, 0, sizeof(tnsCommand));
     nc->VertBegin = nc->VertEnd = c->VertEnd;
@@ -2292,35 +2284,24 @@ void tnsFlush(){
 
     if (!c || !cs) return;
 
-    if (T->NextVert){
-        glBindBuffer(GL_ARRAY_BUFFER, T->VertBufObject);
-        //glEnableVertexAttribArray(cs->iVertex);
+    if (T->NextVert){ glBindBuffer(GL_ARRAY_BUFFER, T->VertBufObject);
         glBufferSubData(GL_ARRAY_BUFFER, 0, T->NextVert * sizeof(GLfloat), T->Vert);
     }
-    if (T->NextColor){
-        glBindBuffer(GL_ARRAY_BUFFER, T->ColorBufObject);
-        //glEnableVertexAttribArray(cs->iColor);
+    if (T->NextColor){ glBindBuffer(GL_ARRAY_BUFFER, T->ColorBufObject);
         glBufferSubData(GL_ARRAY_BUFFER, 0, T->NextColor * sizeof(GLfloat), T->Color);
     }
-    if (T->NextNormal){
-        glBindBuffer(GL_ARRAY_BUFFER, T->NormalBufObject);
-        //glEnableVertexAttribArray(cs->iColor);
+    if (T->NextNormal){ glBindBuffer(GL_ARRAY_BUFFER, T->NormalBufObject);
         glBufferSubData(GL_ARRAY_BUFFER, 0, T->NextNormal * sizeof(GLfloat), T->Normal);
     }
-    if (T->NextTexCoord){
-        glBindBuffer(GL_ARRAY_BUFFER, T->TexCoordBufObject);
-        //glEnableVertexAttribArray(cs->iColor);
+    if (T->NextTexCoord){ glBindBuffer(GL_ARRAY_BUFFER, T->TexCoordBufObject);
         glBufferSubData(GL_ARRAY_BUFFER, 0, T->NextTexCoord * sizeof(GLfloat), T->TexCoord);
     }
 
-    for (int i=0;i<T->NextCommand;i++){
-        c=&T->DrawingCommand[i];
-
-        if (c->PolyMode != T->StatePolyMode){glPolygonMode(GL_FRONT_AND_BACK, c->PolyMode); T->StatePolyMode=c->PolyMode;}
-        if (c->Shade != T->StateShadeMode){glShadeModel(c->Shade); T->StateShadeMode=c->Shade;}
+    for (int i=0;i<T->NextCommand;i++){ c=&T->DrawingCommand[i];
+        if (c->LineWidth!=T->SetLineWidth){ glLineWidth(c->LineWidth); T->SetLineWidth=c->LineWidth; }
+        if (c->PointSize!=T->SetPointSize){ glLineWidth(c->PointSize); T->SetPointSize=c->PointSize; }
         if (c->ReplaceShader && c->ReplaceShader != T->CurrentShader){
-            tnsEnableShaderv(c->ReplaceShader);
-            cs = c->ReplaceShader;
+            tnsEnableShaderv(c->ReplaceShader); cs = c->ReplaceShader;
             if (!cs) continue;
         }
 
@@ -3561,7 +3542,7 @@ void tnsDestroyRootObject(tnsObject *root){
     tnsFreeEvaluatedArray(&root->Evaluated);
 
     //XXX: destroy rack page; and then release memory;
-    o->Drivers=0; memLeave(o->Drivers); 
+    root->Drivers=0; memLeave(root->Drivers); 
 
     lstRemoveItem(&w->RootObjects, root);
     while (lstPopPointerLeave(&root->ChildObjects));
@@ -3578,7 +3559,10 @@ void tnsDestroyObject(tnsObject *o){
 
     lstRemoveItem(&T->World.AllObjects, o);
 
-    if(o->InRoot){ lstRemovePointerLeave(&o->InRoot->ChildObjects, o); }
+    if(o->InRoot){ lstRemovePointerLeave(&o->InRoot->ChildObjects, o);
+        tnsInvalidateEvaluation(o);
+        if(o->InRoot->Active==o){ memAssignRef(o->InRoot,&o->InRoot->Active,0); }
+    }
 
     if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
         if(mo->v) arrFree(&mo->v, &mo->maxv); if(mo->e) arrFree(&mo->e, &mo->maxe);
@@ -3599,7 +3583,7 @@ tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
     c = memAcquireHyper(sizeof(tnsCamera));
     tnsInitObjectBase(&c->Base, under, Name, TNS_OBJECT_CAMERA, AtX, AtY, AtZ, RotX, RotY, RotZ, 1.0f, TNS_ROTATION_XYZ_EULER, 1.0f);
     c->FOV = FOV;
-    c->CameraType = TNS_PRESPECTIVE_CAMERA;
+    c->CameraType = TNS_CAMERA_PERSP;
     c->ZMin = 0.1f;
     c->ZMax = 1000.0f;
     c->FocusDistance = FocusDistance;
@@ -3607,11 +3591,11 @@ tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
 
     return c;
 }
-tnsObject *tnsCreateEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ){
+tnsObject *tnsCreateInstancer(tnsObject *under, char *Name, real AtX, real AtY, real AtZ){
     tnsObject *o; tnsWorld *w = &T->World; if (!under) return 0;
 
-    o = memAcquireHyper(sizeof(tnsObject));
-    tnsInitObjectBase(o, under, Name, TNS_OBJECT_EMPTY, AtX, AtY, AtZ, 0, 0, 0, 1.0f, TNS_ROTATION_XYZ_EULER, 1.0f);
+    o = memAcquireHyper(sizeof(tnsInstancer));
+    tnsInitObjectBase(o, under, Name, TNS_OBJECT_INSTANCER, AtX, AtY, AtZ, 0, 0, 0, 1.0f, TNS_ROTATION_XYZ_EULER, 1.0f);
 
     return o;
 }
@@ -3640,6 +3624,7 @@ void tnsDeselectAllObjects(tnsObject *root){
     for(laListItemPointer* lip=root->ChildObjects.pFirst;lip;lip=lip->pNext){ tnsObject* o=lip->p; o->Flags&=(~TNS_OBJECT_FLAGS_SELECTED);
         if(o->ChildObjects.pFirst)tnsDeselectAllObjects(o);
     }
+    memAssignRef(root,&root->Active,0);
     tnsInvalidateEvaluation(root);
 }
 void tnsSelectAllObjects(tnsObject *root){
@@ -3744,23 +3729,13 @@ void tnsLookAt(tnsObject *o, tnsVector3d Target, tnsVector3d Up){
 void tnsDrawCamera(tnsObject *o){
     tnsCamera *c = o;
     real fov_2 = c->FOV / 2;
-    real ex, ey, ez;
-    ey = 10 * sin(fov_2);
-    ex = ey;
-    ez = 10 * cos(fov_2);
-
-    //if (T->CurrentShader != T->uiShader) tnsEnableShaderv(T->uiShader);
+    real ex, ey, ez; ey = 10 * sin(fov_2); ex = ey; ez = 10 * cos(fov_2);
 
     tnsColor4d(1, 1, 1, 1);
 
-    tnsVertex3d(ex, ey, -ez);
-    tnsVertex3d(ex, -ey, -ez);
-    tnsVertex3d(0.0, 0.0, 0.0);
-    tnsVertex3d(ex, ey, -ez);
-    tnsVertex3d(-ex, ey, -ez);
-    tnsVertex3d(0.0, 0.0, 0.0);
-    tnsVertex3d(-ex, -ey, -ez);
-    tnsVertex3d(-ex, ey, -ez);
+    tnsVertex3d(ex, ey, -ez); tnsVertex3d(ex, -ey, -ez); tnsVertex3d(0.0, 0.0, 0.0);
+    tnsVertex3d(ex, ey, -ez); tnsVertex3d(-ex, ey, -ez); tnsVertex3d(0.0, 0.0, 0.0);
+    tnsVertex3d(-ex, -ey, -ez); tnsVertex3d(-ex, ey, -ez);
 
     tnsPackAs(GL_LINE_STRIP);
     tnsFlush();
@@ -3784,19 +3759,51 @@ void tnsDrawPlaceholder(tnsObject* o, tnsEvaluateData* ed){
     tnsPackAs(GL_LINES);
     tnsFlush();
 }
+
+void tnsDrawEmptySelectionID(tnsEvaluatedInstance* ei, void* unused){
+    int i=ei->InstanceSelectionID; real color[4]={0,0,0,1}; TNS_ID_TO_COLOR(color,i); tnsColor4dv(color);
+    tnsDrawCross(0,0,0,-1,5,-1,5,-1,5); tnsPackAs(GL_LINES); tnsFlush();
+}
+void tnsDrawEmptyOutline(tnsEvaluatedInstance* ei, void* unused){
+    real* color=(ei->IsActive)?laAccentColor(LA_BT_TEXT):laAccentColor(LA_BT_NORMAL); tnsColor4dv(color);
+    tnsDrawCross(0,0,0,-1,5,-1,5,-1,5); tnsLineWidth(3);tnsPackAs(GL_LINES); tnsLineWidth(1); tnsFlush();
+}
+void tnsDrawEmptyObject(tnsEvaluatedInstance* ei, void* unused){
+    tnsColor4dv(laThemeColor(_LA_THEME_3D_VIEW,LA_BT_BORDER));
+    tnsDrawCross(0,0,0,-1,5,-1,5,-1,5);tnsLineWidth(3); tnsPackAs(GL_LINES); tnsLineWidth(1); tnsFlush();
+}
+void tnsEvaluateEmptyObject(tnsObject* o, tnsEvaluateData* ed){
+    tnsAddEvaluatedInstance(ed,o,tnsDrawEmptyObject,TNS_EVAL_LAYER_SOLID,0,0,0);
+    if(ed->FillOutline && o->Flags&TNS_OBJECT_FLAGS_SELECTED){
+        tnsAddEvaluatedInstance(ed,o,tnsDrawEmptyOutline,TNS_EVAL_LAYER_OUTLINE,ed->Active==o,0,0);
+    }
+    if(ed->FillSelectionID){
+        tnsAddEvaluatedInstance(ed,o,tnsDrawEmptySelectionID,TNS_EVAL_LAYER_SELECTION,0,1,o->SelectID);
+    }
+}
+void tnsPushEvaluateMatrixWith(tnsEvaluateData* ed, tnsMatrix44d mat){
+    arrEnsureLength(&ed->MatArr,ed->NextMat,&ed->MaxMat,sizeof(tnsMatrix44d)); if(ed->NextMat<1) return;
+    real* new=ed->MatArr[ed->NextMat]; ed->NextMat++;
+    tnsMultiply44d(new, ed->MatArr[ed->NextMat-1], mat);
+}
+void tnsPopEvaluateMatrix(tnsEvaluateData* ed){ ed->NextMat--; }
+void tnsEvaluateInstancerObject(tnsInstancer* o, tnsEvaluateData* ed){
+    int origid=ed->OverrideID; ed->OverrideID = o->Base.SelectID;
+    tnsEvaluateEmptyObject(o,ed);
+    if(o->DefaultInstance){
+        tnsPushEvaluateMatrixWith(ed,o->Base.GlobalTransform);
+        tnsEvaluateObjectTree(o->DefaultInstance, ed);
+        tnsPopEvaluateMatrix(ed);
+    }
+    ed->OverrideID=origid;
+}
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
     if (!o->Show) return;
     switch (o->Type){
-    case TNS_OBJECT_MESH:
-        tnsEvaluateMeshObject(o, ed);
-        break;
-    case TNS_OBJECT_CAMERA:
-        tnsDrawCamera(o);
-        break;
-    case TNS_OBJECT_EMPTY:
-    default:
-        tnsDrawPlaceholder(o,ed);
-        break;
+    case TNS_OBJECT_MESH: tnsEvaluateMeshObject(o, ed); break;
+    case TNS_OBJECT_INSTANCER: tnsEvaluateInstancerObject(o,ed); break;
+    case TNS_OBJECT_CAMERA: tnsDrawCamera(o); break;
+    default: tnsEvaluateEmptyObject(o,ed); break;
     }
 }
 
@@ -3816,9 +3823,10 @@ void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluate
         arrEnsureLength(&ed->Selections,ed->NextSelection,&ed->MaxSelection,sizeof(tnsEvaluatedInstance));
         ei=&ed->Selections[ed->NextSelection]; ed->NextSelection++;
     }else{ return; }
-    ei->IsActive=IsActive; ei->MeshSelectionType=MeshSelectionType; ei->InstanceSelectionID=InstanceSelectionID;
+    ei->IsActive=IsActive; ei->MeshSelectionType=MeshSelectionType;
+    ei->InstanceSelectionID=ed->OverrideID?ed->OverrideID:InstanceSelectionID;
     ei->Draw=Draw; ei->Object=ob;
-    tnsCopyMatrix44d(ob->GlobalTransform,ei->Mat);
+    tnsMultiply44d(ei->Mat,ed->MatArr[ed->NextMat-1],ob->GlobalTransform);
 }
 void tnsFreeEvaluatedArray(tnsEvaluateData* ed){
     ed->Done=0;
@@ -3837,22 +3845,23 @@ void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int Fill
     SETARG(Active); SETARG(FillOutline); SETARG(FillSelectionID);
     if(set) ed->Done=0;
 }
-void tnsEvaluateObjectTree(tnsObject* from){
+void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED){
     if(!from) return;
-    tnsEvaluateData* ed=&from->Evaluated;
+    tnsEvaluateData* ed=UseED?UseED:(from->InRoot?(&from->InRoot->Evaluated):(&from->Evaluated));
     if(ed->Done) return;
-    else{ ed->NextCommand=ed->NextOverlay=ed->NextSelection=ed->NextOutline=0;
+    else{ ed->NextCommand=ed->NextOverlay=ed->NextSelection=ed->NextOutline=ed->NextMat=0;
         if(!ed->Commands) arrInitLength(&ed->Commands,16,&ed->MaxCommand,sizeof(tnsEvaluatedInstance));
         if(!ed->Outlines) arrInitLength(&ed->Outlines,16,&ed->MaxOutline,sizeof(tnsEvaluatedInstance));
         if(!ed->Overlays) arrInitLength(&ed->Overlays,16,&ed->MaxOverlay,sizeof(tnsEvaluatedInstance));
         if(!ed->Selections) arrInitLength(&ed->Selections,16,&ed->MaxSelection,sizeof(tnsEvaluatedInstance));
+        if(!ed->MatArr) arrInitLength(&ed->MatArr,8,&ed->MaxMat,sizeof(tnsMatrix44d));
     }
-
+    tnsLoadIdentity44d(ed->MatArr[0]); ed->NextMat=1;
     for (laListItemPointer* lip=from->ChildObjects.pFirst;lip;lip=lip->pNext){
         tnsObject *o=lip->p;
         tnsEvaluateThisObject(o, ed);
         if (o->ChildObjects.pFirst){
-            tnsEvaluateObjectTree(o);
+            tnsEvaluateObjectTree(o,ed);
         }
     }
 
