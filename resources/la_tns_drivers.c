@@ -137,7 +137,7 @@ int OPCHK_AddDriverPage(laPropPack *This, laStringSplitor *ss){
 }
 int OPINV_AddDriverPage(laOperator* a, laEvent *e){
     tnsObject* ob=a->This?a->This->EndInstance:0; if(!ob || !ob->Drivers) return LA_CANCELED;
-    laRackPage* dp=memAcquireHyper(sizeof(laRackPage));
+    laRackPage* dp=memAcquire(sizeof(laRackPage));
     strSafeSet(&dp->Name,"New Page");
     lstAppendItem(&ob->Drivers->Pages, dp);
     memAssignRef(ob->Drivers,&ob->Drivers->CurrentPage,dp); dp->RackType=LA_RACK_TYPE_DRIVER;

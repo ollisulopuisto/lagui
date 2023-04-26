@@ -3457,7 +3457,7 @@ tnsObject *tnsCreateRootObject(char *name){
 
     w->ActiveRoot = o; // XXX: same here
 
-    o->Drivers=memAcquireHyper(sizeof(laRackPageCollection));
+    o->Drivers=memAcquire(sizeof(laRackPageCollection));
 
     return o;
 }

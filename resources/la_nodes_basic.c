@@ -898,7 +898,7 @@ void laui_LoopIndexNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laCo
 
 
 int OPINV_AddInputMapperPage(laOperator* a, laEvent *e){
-    laRackPage* dp=memAcquireHyper(sizeof(laRackPage));
+    laRackPage* dp=memAcquire(sizeof(laRackPage));
     strSafeSet(&dp->Name,"New Page");
     lstAppendItem(&MAIN.InputMapping->Pages, dp);
     memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentPage,dp); dp->RackType=LA_RACK_TYPE_INPUT;
