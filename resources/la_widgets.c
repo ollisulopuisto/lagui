@@ -2730,8 +2730,6 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
     laUiItem *ui = a->Instance;
     laBoxedTheme *bt = (*ui->Type->Theme);
     laGeneralUiExtraData *uit = a->CustomData;
-    laEnumItem *ei;
-    laEnumProp *ep = ui->PP.LastPs->p;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
     int at = 0;
     int ReadOnly=laIsPropertyReadOnly(&ui->PP);

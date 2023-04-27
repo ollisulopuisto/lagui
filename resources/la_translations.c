@@ -19,6 +19,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Enable Color Management","启用色彩管理",
+"Remove Page","删除页",
 "Move Left","向左移动",
 "Move Right","向右移动",
 "Driver:","驱动程序：",
@@ -191,6 +193,7 @@ static const char *entries[]={
 "Idle time","静止时间",
 "UDF Extensions:","UDF扩展：",
 "Options","选项",
+"Top Framerate:","最高帧率：",
 "Top Framerate","最高帧率",
 "Goto","前往",
 "Cursor:","光标：",

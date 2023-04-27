@@ -637,18 +637,43 @@ void laSetFontFolderPath(char* absolute){
     if(MAIN.SysFontDir[len-1]!='/'){ MAIN.SysFontDir[len]='/'; MAIN.SysFontDir[len+1]=0; }
 }
 
-void laProcessInitArguments(int argc, char* argv[]) {
+void laSetDefaultInitArguments(laInitArguments* ia){
+    ia->GLMajor=3; ia->GLMinor=3; ia->BufferSamples=0;
+    ia->UseColorManagement=0;
+    ia->HasWorldObjects=0;
+    ia->HasAction=0;
+    ia->HasTextureInspector=0;
+    ia->HasHistories=0;
+    ia->HasTerminal=1;
+}
+void laSetCompleteInitArguments(laInitArguments* ia){
+    ia->GLMajor=3; ia->GLMinor=3; ia->BufferSamples=0;
+    ia->UseColorManagement=1;
+    ia->HasWorldObjects=1;
+    ia->HasAction=1;
+    ia->HasTextureInspector=1;
+    ia->HasHistories=1;
+    ia->HasTerminal=1;
+}
+void laProcessInitArguments(int argc, char* argv[],laInitArguments* ia) {
     MAIN.GLMajor=MAIN.GLMinor=-1;
     char* arg = 0;
     printf("Initializing LaGUI...\n",argc);
     for(int i=0;i<argc;i++){
         if(strstr(argv[i], "--gl-version=")==argv[i]){ arg=&argv[i][strlen(argv[i])-3];
             if(arg[0]>='2'&&arg[0]<='4'&&arg[1]=='.'&&arg[2]>='0'&&arg[2]<='9'){
-                MAIN.GLMajor=arg[0]-'0'; MAIN.GLMinor=arg[2]-'0'; printf("Set gl-version = %d.%d\n",MAIN.GLMajor,MAIN.GLMinor);}
+                MAIN.InitArgs.GLMajor=arg[0]-'0'; MAIN.InitArgs.GLMinor=arg[2]-'0';
+                printf("Set gl-version = %d.%d\n",MAIN.GLMajor,MAIN.GLMinor);
+            }
         }
     }
 }
-int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
+int laGetReadyWith(laInitArguments* ia){
+    memcpy(&MAIN.InitArgs,ia,sizeof(laInitArguments));
+    if(MAIN.InitArgs.GLMajor>4||MAIN.InitArgs.GLMajor<1){ MAIN.InitArgs.GLMajor=3; }
+    if(MAIN.InitArgs.GLMinor<1){ MAIN.InitArgs.GLMinor=3; }
+    if(MAIN.BufferSamples==1){ MAIN.BufferSamples=0; }
+
 #ifdef __linux__
     SYSWINDOW root, win;
     GLint att[] = {GLX_RGBA, GLX_DEPTH_SIZE, 24, GLX_DOUBLEBUFFER, None};
@@ -672,7 +697,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
 
     la_ScanWacomDevices(MAIN.dpy,XIAllDevices);
     
-    MAIN.GLMajor=MAIN.GLMajor<0?GLMajor:3; MAIN.GLMinor=MAIN.GLMinor<0?GLMinor:3; MAIN.BufferSamples=BufferSamples;
+    MAIN.GLMajor=MAIN.InitArgs.GLMajor; MAIN.GLMinor=MAIN.InitArgs.GLMinor; MAIN.BufferSamples=MAIN.InitArgs.BufferSamples;
     logPrint("Chosen OpenGL version %d.%d\n",MAIN.GLMajor,MAIN.GLMinor);
 
     int visual_attribs[] = {
@@ -823,6 +848,7 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     MAIN.MarginSize = 1;
 
     MAIN.ColorPickerGamma=1.5;
+    MAIN.EnableColorManagement=MAIN.InitArgs.UseColorManagement;
 
     tnsInitRenderKernel(64);
     tnsInitBuiltinShaders();
@@ -914,7 +940,8 @@ int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples){
     return 1;
 }
 int laGetReady(){
-    return laGetReadyWith(3,3,0);
+    laInitArguments ia={0}; laSetDefaultInitArguments(&ia);
+    return laGetReadyWith(&ia);
 }
 
 void la_DestroyUiType(laUiType* uit);
@@ -4277,10 +4304,10 @@ void la_StepExpression(laUiConditionNode *e){
         break;
     case LA_CONDITION_PROP:
         la_StepPropPack(&e->PP);
-        if (e->PP.LastPs && e->PP.LastPs->p->Container && e->PP.LastPs->p->Container->Hyper){
+        //if (e->PP.LastPs && e->PP.LastPs->p->Container && e->PP.LastPs->p->Container->Hyper){ // doesn't seem needed now with getuser
             la_UsePropPack(&e->PP, 1);
             //laUseDataBlock(e->PP.Go ? e->PP.LastPs->UseInstance : e->PP.EndInstance, e->PP.LastPs->p, MAIN.PropMatcherContextP->FrameDistinguish, MAIN.PropMatcherContextP, la_PropPanelUserRemover,1);
-        }
+        //}
         break;
     default:
         break;
@@ -5505,7 +5532,7 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
     MAIN.UiScale*=uil->Scale;
     MAIN.ScaledUiRowHeight=MAIN.UiRowHeight*MAIN.UiScale;
 
-    for (; ui;){
+    for (; ui;){ if(ui->Type==&_LA_UI_INVISIBLE){ ui=ui->Item.pNext; continue; }
 
         bt = ui->Type->Theme ? (*ui->Type->Theme) : 0;
 

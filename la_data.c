@@ -84,9 +84,9 @@ void la_CopyPropPack(laPropPack* From, laPropPack* To) {
 
 laListHandle* laGetUserList(void* HyperUserMem, laProp* Which, int* IsLocal){
     laListHandle* users;
-    if(Which){
+    if(Which && Which->Container){
         laPropContainer* pc=Which->Container;
-        if(pc->OtherAlloc || !pc->Hyper){
+        if(pc->OtherAlloc || (!pc->Hyper)){
             *IsLocal=1;
             return &pc->LocalUsers;
         }
@@ -480,7 +480,7 @@ void laNotifyUsersPP(laPropPack *pp){
             laPanel *p = iul->Pointer.p;
             if (iul->Which == pp->LastPs->p && iul->FrameDistinguish == p->FrameDistinguish){
                 //pthread_spin_lock(&MAIN.csNotifier);
-                if (iul->Which->PropertyType & LA_PROP_SUB || iul->ForceRecalc) laRecalcPanel(p);
+                if ((iul->Which->PropertyType & LA_PROP_SUB) || iul->ForceRecalc) laRecalcPanel(p);
                 else laRedrawPanel(p);
                 //pthread_spin_unlock(&MAIN.csNotifier);
             }
@@ -4250,6 +4250,7 @@ int laIterateDB(laDBInst* parent, laPropPack* pp, laDiff* diff, laDBProp* dp){
             pp->EndInstance = inst;
             while (inst){ //printf("work  %x\n",inst);
                 laPropContainer* spc=p->SubProp; if(((laSubProp*)p)->GetType){spc=((laSubProp*)p)->GetType(inst);}
+                if(!spc){ inst = laGetNextInstance(p, inst, &pi); continue; } // unlikely, because not registered
                 if(diff){
                     if(dbi->OriginalInstance != inst){ 
                         printf("dbi/inst doesn't match.\n"); }

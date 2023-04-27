@@ -285,6 +285,16 @@ STRUCTURE(laProgressDisplay){
     int Called,Shown;
 };
 
+STRUCTURE(laInitArguments){
+    int GLMajor,GLMinor,BufferSamples;
+    int UseColorManagement;
+    int HasWorldObjects;
+    int HasAction;
+    int HasTextureInspector;
+    int HasHistories;
+    int HasTerminal;
+};
+
 NEED_STRUCTURE(laAnimation);
 
 STRUCTURE(LA){
@@ -310,6 +320,8 @@ STRUCTURE(LA){
     laPanel* DockingPanel;
 
     char SysFontDir[512];
+
+    laInitArguments InitArgs;
 
     char *InputBuf; int InputBufNext, InputBufMax;
     int32_t *InputBufU; int InputBufUNext, InputBufUMax;
@@ -348,6 +360,8 @@ STRUCTURE(LA){
     int WacomDeviceEraser; real EraserPressure, EraserOrientation, EraserDeviation, EraserMaxPressure;
     int PointerIsEraser,IsPen;
     int evLastX,evLastY;
+
+    int EnableColorManagement;
 
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
@@ -1832,9 +1846,11 @@ void la_OpenWacomWinTab(HWND hwnd);
 #endif
 
 void laSetFontFolderPath(char* absolute);
-void laProcessInitArguments(int argc, char* argv[]);
+void laSetDefaultInitArguments(laInitArguments* ia);
+void laSetCompleteInitArguments(laInitArguments* ia);
+void laProcessInitArguments(int argc, char* argv[],laInitArguments* ia);
 int laGetReady();
-int laGetReadyWith(int GLMajor, int GLMinor, int BufferSamples);
+int laGetReadyWith(laInitArguments* ia);
 void laShutoff(int SavePreferences);
 void laSaveUserPreferences();
 void laEnsureUserPreferences();
