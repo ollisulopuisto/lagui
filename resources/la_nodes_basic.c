@@ -118,6 +118,13 @@ int IDN_ControllerEval(laInputControllerNode* n){
     }
     return 1;
 }
+void IDN_ControllerCopy(laInputControllerNode* new, laInputControllerNode* old, int DoRematch){
+    if(DoRematch) return;
+    for(int i=0;i<8;i++){ old->Sockets[i].Out->Duplicated=new->Sockets[i].Out;
+        strSafeSet(&new->Sockets[i].Which,old->Sockets[i].Which?old->Sockets[i].Which->Ptr:0);
+    }
+    new->Mode=old->Mode;new->UserID=old->UserID;
+}
 void laui_ControllerNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laInputControllerNode*n=This->EndInstance;
     laColumn* cl,*cr; 
@@ -148,16 +155,16 @@ void laui_ControllerNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laC
     }
 }
 
-void IDN_InputVisualizeInit(laInputVisualizerNode* n, int NoCreate){
+void IDN_InputVisualizerInit(laInputVisualizerNode* n, int NoCreate){
     if(NoCreate){return;}
     n->In=laCreateInSocket("IN", 0);
     strSafeSet(&n->Base.Name,"Input Visualizer");
 }
-void IDN_InputVisualizeDestroy(laInputVisualizerNode* n){
+void IDN_InputVisualizerDestroy(laInputVisualizerNode* n){
     laDestroyInSocket(n->In);
     strSafeDestroy(&n->Base.Name);
 }
-int IDN_InputVisualizeVisit(laInputVisualizerNode* n, laNodeVisitInfo* vi){
+int IDN_InputVisualizerVisit(laInputVisualizerNode* n, laNodeVisitInfo* vi){
     LA_GUARD_THIS_NODE(n,vi);
     if(LA_SRC_AND_PARENT(n->In)){ laBaseNode* sn=n->In->Source->Parent;LA_VISIT_NODE(sn,vi); }
     LA_ADD_THIS_NODE(n,vi);
@@ -176,6 +183,9 @@ int IDN_InputVisualizerEval(laInputVisualizerNode* n){
     n->In->DataType=os->DataType;
     laNotifyInstanceUsers(n);
     return 1;
+}
+void IDN_InputVisualizerCopy(laInputVisualizerNode* new, laInputVisualizerNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(In) return; }
 }
 void laui_InputVisualizeNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laInputVisualizerNode*n=This->EndInstance;
@@ -227,6 +237,10 @@ int IDN_SplitEval(laSplitNode* n){
     }
     n->In->DataType=os->DataType;
     return 1;
+}
+void IDN_SplitCopy(laSplitNode* new, laSplitNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(In) return; }
+    for(int i=0;i<8;i++){ old->Out[i].Out->Duplicated=new->Out[i].Out; }
 }
 void laui_SplitNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laSplitNode*n=This->EndInstance;
@@ -293,6 +307,10 @@ int IDN_SwitchEval(laSwitchNode* n){
     else{ n->Out->Data=&n->TempVal; n->Out->DataType=LA_PROP_FLOAT; n->Out->ArrLen=1; }
     return 1;
 }
+void IDN_SwitchCopy(laSwitchNode* new, laSwitchNode* old, int DoRematch){
+    if(DoRematch){ for(int i=0;i<8;i++){ LA_IDN_NEW_LINK(In[i].In) } LA_IDN_NEW_LINK(SwitchIn) return; }
+    old->Out->Duplicated=new->Out; new->Switch=old->Switch; 
+}
 void laui_SwitchNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laSwitchNode*n=This->EndInstance;
     laColumn* cl,*cr; laSplitColumn(uil,c,0.4); cl=laLeftColumn(c,1); cr=laRightColumn(c,0);
@@ -349,6 +367,13 @@ int IDN_CombineEval(laCombineNode* n){
     n->Out->ArrLen=n->OutInt->ArrLen=n->OutEnum->ArrLen=maxlen;
     return 1;
 }
+void IDN_CombineCopy(laCombineNode* new, laCombineNode* old, int DoRematch){
+    if(DoRematch){
+        for(int i=0;i<8;i++){ LA_IDN_NEW_LINK(In[i].In) }
+        return;
+    }
+    old->Out->Duplicated=new->Out; old->OutInt->Duplicated=new->OutInt; old->OutEnum->Duplicated=new->OutEnum;
+}
 void laui_CombineNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laCombineNode*n=This->EndInstance;
     laColumn* cl,*cr; laSplitColumn(uil,c,0.4); cl=laLeftColumn(c,1); cr=laRightColumn(c,0);
@@ -390,6 +415,13 @@ int IDN_ValuesEval(laValuesNode* n){
         if(n->Modes[i]==LA_VALUES_NODE_ENUM){  is->Data=&n->ValuesE[i]; is->DataType=LA_PROP_ENUM; }
     }
     return 1;
+}
+void IDN_ValuesCopy(laValuesNode* new, laValuesNode* old, int DoRematch){
+    if(DoRematch){ return; }
+    for(int i=0;i<8;i++){
+        old->Out[i].Out->Duplicated=new->Out[i].Out; new->Modes[i]=old->Modes[i];
+        new->Values[i]=old->Values[i]; new->ValuesE[i]=old->ValuesE[i]; new->ValuesI[i]=old->ValuesI[i];
+    }
 }
 void laui_ValuesNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laValuesNode*n=This->EndInstance;
@@ -449,6 +481,10 @@ int IDN_MatrixEval(laMatrixNode* n){
     }
     return 1;
 }
+void IDN_MatrixCopy(laMatrixNode* new, laMatrixNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(InL) LA_IDN_NEW_LINK(InR) return; }
+    old->Out->Duplicated=new->Out; new->Operation=old->Operation;
+}
 void laui_MatrixNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laMatrixNode*n=This->EndInstance;
     laColumn* cl,*cr; laSplitColumn(uil,c,0.4); cl=laLeftColumn(c,3); cr=laRightColumn(c,0);
@@ -504,6 +540,11 @@ int IDN_MathEval(laMathNode* n){
     }
     n->ValueI=(int)n->Value;
     return 1;
+}
+void IDN_MathCopy(laMathNode* new, laMathNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(InL) LA_IDN_NEW_LINK(InR) return; }
+    old->Out->Duplicated=new->Out; old->OutInt->Duplicated=new->OutInt; new->Operation=old->Operation;
+    new->ValueL=old->ValueL; new->ValueR=old->ValueR;
 }
 void laui_MathNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laMathNode*n=This->EndInstance;
@@ -572,6 +613,13 @@ int IDN_MapperEval(laMapperNode* n){
     n->rOut=result;
     return 1;
 }
+void IDN_MapperCopy(laMapperNode* new, laMapperNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(In) LA_IDN_NEW_LINK(InMax)
+        LA_IDN_NEW_LINK(InMin) LA_IDN_NEW_LINK(OutMax) LA_IDN_NEW_LINK(OutMin)  return;
+    }
+    old->Out->Duplicated=new->Out; new->ClampInput=old->ClampInput; new->ClampOutput=old->ClampOutput;
+    laValueMapperCopy(new->Mapper,old->Mapper);
+}
 void laui_MapperNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laMapperNode*n=This->EndInstance;
     laColumn* cl,*cr; laSplitColumn(uil,c,0.4); cl=laLeftColumn(c,3); cr=laRightColumn(c,0);
@@ -614,6 +662,10 @@ int IDN_RandomEval(laRandomNode* n){
     if(LA_SRC_AND_PARENT(n->InMax) && (n->InMax->Source->DataType&LA_PROP_FLOAT)){ Max=*((real*)n->InMax->Source->Data); }
     n->rOut=Min+(real)rand()/(real)(RAND_MAX/(Max-Min));
     return 1;
+}
+void IDN_RandomCopy(laRandomNode* new, laRandomNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(InMax) LA_IDN_NEW_LINK(InMin) return; }
+    old->Out->Duplicated=new->Out; new->Max=old->Max; new->Min=old->Min;
 }
 void laui_RandomNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laRandomNode*n=This->EndInstance;
@@ -671,6 +723,10 @@ int IDN_VectorMathEval(laVectorMathNode* n){
     }
     return 1;
 }
+void IDN_VectorMathCopy(laVectorMathNode* new, laVectorMathNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(InL) LA_IDN_NEW_LINK(InR) return; }
+    old->Out->Duplicated=new->Out; new->Operation=old->Operation;
+}
 void laui_VectorMathNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laVectorMathNode*n=This->EndInstance;
     laColumn* cl,*cr; laSplitColumn(uil,c,0.4); cl=laLeftColumn(c,3); cr=laRightColumn(c,0);
@@ -699,6 +755,10 @@ int IDN_CommentVisit(laCommentNode* n, laNodeVisitInfo* vi){
     return LA_DAG_FLAG_PERM;
 }
 int IDN_CommentEval(laCommentNode* n){ return 1; }
+void IDN_CommentCopy(laCommentNode* new, laCommentNode* old, int DoRematch){
+    if(DoRematch){ return; }
+    strSafeSet(new->Content,old->Content?old->Content->Ptr:0);
+}
 void laui_CommentNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laCommentNode*n=This->EndInstance;
     LA_BASE_NODE_HEADER(uil,c,This);
@@ -734,6 +794,10 @@ int IDN_RGB2OKHSLEval(laRGB2OKHSLNode* n){
     if(LA_SRC_AND_PARENT(n->In) && (n->In->Source->DataType==(LA_PROP_FLOAT|LA_PROP_ARRAY) && n->In->Source->ArrLen>=3)){ in=n->In->Source->Data; }
     tnsRGB2HCYLinear(in, n->rOut);
     return 1;
+}
+void IDN_RGB2OKHSLCopy(laRGB2OKHSLNode* new, laRGB2OKHSLNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(In) return; }
+    old->OutH->Duplicated=new->OutH;old->OutS->Duplicated=new->OutS;old->OutL->Duplicated=new->OutL;
 }
 void laui_RGB2OKHSLNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laRGB2OKHSLNode*n=This->EndInstance;
@@ -781,6 +845,10 @@ int IDN_OKHSL2RGBEval(laOKHSL2RGBNode* n){
     if(LA_SRC_AND_PARENT(n->InL) && (n->InL->Source->DataType&LA_PROP_FLOAT)){ in[2]=*((real*)n->InL->Source->Data); }
     tnsHCY2RGBLinear(in, n->rOut);
     return 1;
+}
+void IDN_OKHSL2RGBCopy(laOKHSL2RGBNode* new, laOKHSL2RGBNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(InH) LA_IDN_NEW_LINK(InS) LA_IDN_NEW_LINK(InL) return; }
+    old->Out->Duplicated=new->Out;
 }
 void laui_OKHSL2RGBNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil); laOKHSL2RGBNode*n=This->EndInstance;
@@ -840,6 +908,10 @@ int IDN_LoopEval(laLoopNode* n){
     }
     return 1;
 }
+void IDN_LoopCopy(laLoopNode* new, laLoopNode* old, int DoRematch){
+    if(DoRematch){ LA_IDN_NEW_LINK(Branch) LA_IDN_NEW_LINK(InIndex) LA_IDN_NEW_LINK(InIterations) LA_IDN_NEW_LINK(Prev) return; }
+    old->Next->Duplicated=new->Next;
+}
 void laui_LoopNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil), *cl,*cr; 
     laLoopNode*n=This->EndInstance;
@@ -882,6 +954,9 @@ int IDN_LoopIndexVisit(laLoopIndexNode* n, laNodeVisitInfo* vi){
 }
 int IDN_LoopIndexEval(laLoopIndexNode* n){
     return 1;
+}
+void IDN_LoopIndexCopy(laLoopIndexNode* new, laLoopIndexNode* old, int DoRematch){
+    if(DoRematch){ return; } old->Out->Duplicated=new->Out;
 }
 void laui_LoopIndexNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil);
@@ -1073,11 +1148,11 @@ laBoxedTheme* laget_NodeGetTheme(laNodeRack* rack_unused, laBaseNode* n){
 }
 
 void laRegisterNode(laBaseNodeType* type, laPropContainer* pc,
-                    laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval,
+                    laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, laBaseNodeCopyF copy,
                     int nodesize, char* udf_string, char* type_string, char* UiText, int icon){
     arrEnsureLength(&MAIN.NodeTypes, MAIN.NodeTypeNext, &MAIN.NodeTypeMax, sizeof(laBaseNode*));
-    type->Init = init; type->Destroy = destroy; type->Visit=visit; type->Eval=eval; type->NodeSize=nodesize; type->pc=pc;
-    type->TypeName=type_string;type->Name=UiText;type->Icon=icon;
+    type->Init = init; type->Destroy = destroy; type->Visit=visit; type->Eval=eval; type->NodeSize=nodesize; type->Copy=copy;
+    type->pc=pc; type->TypeName=type_string;type->Name=UiText;type->Icon=icon;
     MAIN.NodeTypes[MAIN.NodeTypeNext]=type; MAIN.NodeTypeNext++;
     la_UDFAppendSharedTypePointer(udf_string, type);
 }
@@ -1377,23 +1452,23 @@ void la_RegisterInputMapperOperators(){
     laAddSubGroup(pc,"index", "Index","Index output","la_out_socket",0,0,0,offsetof(laLoopIndexNode, Out),0,0,0,0,0,0,0,LA_UDF_SINGLE);
     
 typedef laMathNode laSmallMathNode;
-    LA_IDN_REGISTER("Controller",U'🕹',LA_IDN_CONTROLLER,LA_PC_IDN_CONTROLLER, IDN_ControllerInit, IDN_ControllerDestroy, IDN_ControllerVisit, IDN_ControllerEval, laInputControllerNode);
-    LA_IDN_REGISTER("Visualizer",U'🔍',LA_IDN_VISUALIZER,LA_PC_IDN_VISUALIZER, IDN_InputVisualizeInit, IDN_InputVisualizeDestroy, IDN_InputVisualizeVisit, IDN_InputVisualizerEval, laInputVisualizerNode);
-    LA_IDN_REGISTER("Split",U'⚟',LA_IDN_SPLIT,LA_PC_IDN_SPLIT, IDN_SplitInit, IDN_SplitDestroy, IDN_SplitVisit, IDN_SplitEval, laSplitNode);
-    LA_IDN_REGISTER("Switch",U'🚦',LA_IDN_SWITCH,LA_PC_IDN_SWITCH, IDN_SwitchInit, IDN_SwitchDestroy, IDN_SwitchVisit, IDN_SwitchEval, laSwitchNode);
-    LA_IDN_REGISTER("Combine",U'⚞',LA_IDN_COMBINE,LA_PC_IDN_COMBINE, IDN_CombineInit, IDN_CombineDestroy, IDN_CombineVisit, IDN_CombineEval, laCombineNode);
-    LA_IDN_REGISTER("Values",0,LA_IDN_VALUES,LA_PC_IDN_VALUES, IDN_ValuesInit, IDN_ValuesDestroy, IDN_ValuesVisit, IDN_ValuesEval, laValuesNode);
-    LA_IDN_REGISTER("Matrix",0,LA_IDN_MATRIX,LA_PC_IDN_MATRIX, IDN_MatrixInit, IDN_MatrixDestroy, IDN_MatrixVisit, IDN_MatrixEval, laMatrixNode);
-    LA_IDN_REGISTER("Math",0,LA_IDN_MATH,LA_PC_IDN_MATH, IDN_MathInit, IDN_MathDestroy, IDN_MathVisit, IDN_MathEval, laMathNode);
-    LA_IDN_REGISTER("Small Math",0,LA_IDN_SMALL_MATH,LA_PC_IDN_SMALL_MATH, IDN_MathInit, IDN_MathDestroy, IDN_MathVisit, IDN_MathEval, laSmallMathNode);
-    LA_IDN_REGISTER("Mapper",0,LA_IDN_MAPPER,LA_PC_IDN_MAPPER, IDN_MapperInit, IDN_MapperDestroy, IDN_MapperVisit, IDN_MapperEval, laMapperNode);
-    LA_IDN_REGISTER("Random",0,LA_IDN_RANDOM,LA_PC_IDN_RANDOM, IDN_RandomInit, IDN_RandomDestroy, IDN_RandomVisit, IDN_RandomEval, laRandomNode);
-    LA_IDN_REGISTER("Vector Math",0,LA_IDN_VECTOR_MATH,LA_PC_IDN_VECTOR_MATH, IDN_VectorMathInit, IDN_VectorMathDestroy, IDN_VectorMathVisit, IDN_VectorMathEval, laVectorMathNode);
-    LA_IDN_REGISTER("Comment",0,LA_IDN_COMMENT,LA_PC_IDN_COMMENT, IDN_CommentInit, IDN_CommentDestroy, IDN_CommentVisit, IDN_CommentEval, laCommentNode);
-    LA_IDN_REGISTER("RGB to OKHSL",0,LA_IDN_RGB2OKHSL,LA_PC_IDN_RGB2OKHSL, IDN_RGB2OKHSLInit, IDN_RGB2OKHSLDestroy, IDN_RGB2OKHSLVisit, IDN_RGB2OKHSLEval, laRGB2OKHSLNode);
-    LA_IDN_REGISTER("OKHSL to RGB",0,LA_IDN_OKHSL2RGB,LA_PC_IDN_OKHSL2RGB, IDN_OKHSL2RGBInit, IDN_OKHSL2RGBDestroy, IDN_OKHSL2RGBVisit, IDN_OKHSL2RGBEval, laOKHSL2RGBNode);
-    LA_IDN_REGISTER("Loop",0,LA_IDN_LOOP,LA_PC_IDN_LOOP, IDN_LoopInit, IDN_LoopDestroy, IDN_LoopVisit, IDN_LoopEval, laLoopNode);
-    LA_IDN_REGISTER("Loop Index",0,LA_IDN_LOOP_INDEX,LA_PC_IDN_LOOP_INDEX, IDN_LoopIndexInit, IDN_LoopIndexDestroy, IDN_LoopIndexVisit, IDN_LoopIndexEval, laLoopIndexNode);
+    LA_IDN_REGISTER("Controller",U'🕹',LA_IDN_CONTROLLER,LA_PC_IDN_CONTROLLER, IDN_Controller, laInputControllerNode);
+    LA_IDN_REGISTER("Visualizer",U'🔍',LA_IDN_VISUALIZER,LA_PC_IDN_VISUALIZER, IDN_InputVisualizer, laInputVisualizerNode);
+    LA_IDN_REGISTER("Split",U'⚟',LA_IDN_SPLIT,LA_PC_IDN_SPLIT, IDN_Split, laSplitNode);
+    LA_IDN_REGISTER("Switch",U'🚦',LA_IDN_SWITCH,LA_PC_IDN_SWITCH, IDN_Switch, laSwitchNode);
+    LA_IDN_REGISTER("Combine",U'⚞',LA_IDN_COMBINE,LA_PC_IDN_COMBINE, IDN_Combine, laCombineNode);
+    LA_IDN_REGISTER("Values",0,LA_IDN_VALUES,LA_PC_IDN_VALUES, IDN_Values, laValuesNode);
+    LA_IDN_REGISTER("Matrix",0,LA_IDN_MATRIX,LA_PC_IDN_MATRIX, IDN_Matrix, laMatrixNode);
+    LA_IDN_REGISTER("Math",0,LA_IDN_MATH,LA_PC_IDN_MATH, IDN_Math, laMathNode);
+    LA_IDN_REGISTER("Small Math",0,LA_IDN_SMALL_MATH,LA_PC_IDN_SMALL_MATH, IDN_Math, laSmallMathNode);
+    LA_IDN_REGISTER("Mapper",0,LA_IDN_MAPPER,LA_PC_IDN_MAPPER, IDN_Mapper, laMapperNode);
+    LA_IDN_REGISTER("Random",0,LA_IDN_RANDOM,LA_PC_IDN_RANDOM, IDN_Random, laRandomNode);
+    LA_IDN_REGISTER("Vector Math",0,LA_IDN_VECTOR_MATH,LA_PC_IDN_VECTOR_MATH, IDN_VectorMath, laVectorMathNode);
+    LA_IDN_REGISTER("Comment",0,LA_IDN_COMMENT,LA_PC_IDN_COMMENT, IDN_Comment, laCommentNode);
+    LA_IDN_REGISTER("RGB to OKHSL",0,LA_IDN_RGB2OKHSL,LA_PC_IDN_RGB2OKHSL, IDN_RGB2OKHSL, laRGB2OKHSLNode);
+    LA_IDN_REGISTER("OKHSL to RGB",0,LA_IDN_OKHSL2RGB,LA_PC_IDN_OKHSL2RGB, IDN_OKHSL2RGB, laOKHSL2RGBNode);
+    LA_IDN_REGISTER("Loop",0,LA_IDN_LOOP,LA_PC_IDN_LOOP, IDN_Loop, laLoopNode);
+    LA_IDN_REGISTER("Loop Index",0,LA_IDN_LOOP_INDEX,LA_PC_IDN_LOOP_INDEX, IDN_LoopIndex, laLoopIndexNode);
    
     LA_NODE_CATEGORY_INPUT=laAddNodeCategory("Input",0,LA_RACK_TYPE_INPUT);
     LA_NODE_CATEGORY_MATH=laAddNodeCategory("Math",0,LA_RACK_TYPE_ALL);
@@ -1414,7 +1489,7 @@ typedef laMathNode laSmallMathNode;
 void laGraphRequestRebuild(){ MAIN.GraphNeedsRebuild=1; }
 void laMappingRequestEval(){ MAIN.InputNeedsEval=1; }
 
-int __DEBUG_PAGE_EVAL__=1;
+int __DEBUG_PAGE_EVAL__=0;
 
 void la_PageClearBranch(laRackPage* rp, int mask){
     for(laListItemPointer*lip=rp->Eval.pFirst;lip;lip=lip->pNext){
@@ -1499,4 +1574,27 @@ void laNodeCategoryAddNodeTypes(laNodeCategory* nc, ...){
         lstAppendPointer(&nc->NodeTypes, nt);
     }
     va_end(list);
+}
+
+laRackPage* laDuplicateRackPage(laRackPage* new_optional, laRackPage* from){
+    laRackPage* nr=new_optional?new_optional:memAcquire(sizeof(laRackPage));
+    strSafeSet(&nr->Name,from->Name?from->Name->Ptr:0);
+    strSafeSet(&nr->Script,nr->Script?from->Script->Ptr:0);
+    nr->TriggerMode=from->TriggerMode; nr->UseScript=from->UseScript; nr->RackType=from->RackType;
+    for(laNodeRack* r=from->Racks.pFirst;r;r=r->Item.pNext){
+        laNodeRack* nnr=memAcquire(sizeof(laNodeRack)); r->Duplicated=nnr; lstAppendItem(&nr->Racks, nnr);
+        strSafeSet(&nnr->Name,r->Name?r->Name->Ptr:0);
+        nnr->ParentPage=nr; nnr->RackType=r->RackType;
+        for(laBaseNode* n=r->Nodes.pFirst;n;n=n->Item.pNext){
+            laBaseNode* nn=memAcquire(n->Type->NodeSize);
+            nn->Type=n->Type; nn->InitDone=1; lstAppendItem(&nnr->Nodes, nn); nn->InRack=nnr; n->Duplicated=nn;
+            nn->Type->Init(nn, 0); nn->Type->Copy(nn,n,0);
+        }
+    }
+    for(laNodeRack* r=from->Racks.pFirst;r;r=r->Item.pNext){
+        for(laBaseNode* n=r->Nodes.pFirst;n;n=n->Item.pNext){
+            n->Type->Copy(n->Duplicated,n,1);
+        }
+    }
+    return nr;
 }

@@ -239,6 +239,7 @@ STRUCTURE(laNodeOutSocket){
     laSafeString* Label;
     int DataType, ArrLen;
     int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
+    void* Duplicated;
 };
 STRUCTURE(laNodeInSocket){
     laNodeOutSocket* Source;
@@ -1368,7 +1369,7 @@ laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 
 laPropContainer* laget_BaseNodeType(laBaseNode* bn);
 void laRegisterNode(laBaseNodeType* type, laPropContainer* pc,
-                    laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval,
+                    laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, laBaseNodeCopyF copy,
                     int nodesize, char* udf_string, char* type_string, char* UiText, int icon);
 
 void latouched_NodeInSocket(void* unused, int hint);
@@ -1377,8 +1378,8 @@ void latouched_NodeInSocket(void* unused, int hint);
     {laSplitColumn(uil,c,0.2);laColumn*c1=laLeftColumn(c,1);c=laRightColumn(c,0);\
     laShowHeightAdjuster(uil,c1,This,"base.__gap",0);}
 
-#define LA_IDN_REGISTER(uitext,icon,a,pc,init,destroy,visit,eval,type) \
-    laRegisterNode(&a,pc,init,destroy,visit,eval,sizeof(type),"UDFRES_" #type, #type, uitext,icon);
+#define LA_IDN_REGISTER(uitext,icon,a,pc,funcname,type) \
+    laRegisterNode(&a,pc,funcname##Init,funcname##Destroy,funcname##Visit,funcname##Eval,funcname##Copy,sizeof(type),"UDFRES_" #type, #type, uitext,icon);
 
 #define LA_SRC_AND_PARENT(socket) \
     ((socket)->Source && (socket)->Source->Parent)
@@ -1391,6 +1392,12 @@ void latouched_NodeInSocket(void* unused, int hint);
 
 #define LA_ADD_THIS_NODE(n,vi) \
     {uint64_t br=vi->Branch; if(!n->Base.Branch){ lstAppendPointer(vi->l,n); } n->Base.Branch|=br; n->Base.BranchTemp&=(~br); }
+
+#define LA_IDN_OLD_DUPL(socket) \
+    old->socket->Duplicated=new->socket;
+#define LA_IDN_NEW_LINK(socket) \
+    { new->socket->Source=old->socket->Source?old->socket->Source->Duplicated:0; new->socket->ColorId=old->socket->ColorId; }
+
 
 extern laBaseNodeType LA_IDN_KEYBOARD;
 extern laBaseNodeType LA_IDN_MOUSE;
@@ -1470,6 +1477,7 @@ STRUCTURE(laNodeRack){
     laListHandle Nodes;
     laRackPage* ParentPage;
     int RackType;
+    laNodeRack* Duplicated;
 };
 NEED_STRUCTURE(laInputControllerNode);
 STRUCTURE(laInputControllerNodeSocket){
@@ -1624,6 +1632,7 @@ STRUCTURE(laNodeCategory){
 
 laValueMapper* laValueMapperInit();
 laValueMapper* laValueMapperDestroy(laValueMapper* vm);
+laValueMapper* laValueMapperCopy(laValueMapper* new_optional, laValueMapper* vm);
 real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut);
 
 void laShowProgress(real p1, real p2);
@@ -2054,6 +2063,8 @@ void laDestroyInSocket(laNodeInSocket* s);
 void laDestroyOutSocket(laNodeOutSocket* s);
 laNodeCategory* laAddNodeCategory(char* Name,laUiDefineFunc* Ui,int ForRackTypes);
 void laNodeCategoryAddNodeTypes(laNodeCategory* nc, ...);
+laRackPage* laDuplicateRackPage(laRackPage* new_optional, laRackPage* from);
+
 
 void laFreeKeyMapItem(laKeyMapItem* kmi);
 laKeyMapItem *laAssignNewKey(laKeyMapper *km, char *Path, char *Operation, char SelectBase, int SpecialKeyBits, int EventType, int Key, char *ExtraInstructions);

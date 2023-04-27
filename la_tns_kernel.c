@@ -3542,6 +3542,21 @@ tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real 
     return l;
 }
 
+int tnsSizeOfObject(tnsObject* o){
+    switch(o->Type){
+    case TNS_OBJECT_ROOT: default: return sizeof(tnsObject);
+    case TNS_OBJECT_INSTANCER: return sizeof(tnsInstancer);
+    case TNS_OBJECT_MESH: return sizeof(tnsMeshObject);
+    case TNS_OBJECT_CAMERA: return sizeof(tnsCamera);
+    case TNS_OBJECT_LIGHT: return sizeof(tnsLight);
+    }
+}
+tnsObject* tnsDuplicateObject(tnsObject* o){
+    tnsMeshObject* to = memAcquireHyper(tnsSizeOfObject(o));
+    tnsInitObjectBase(to, o->ParentObject?o->ParentObject:o->InRoot, o->Name->Ptr, TNS_OBJECT_MESH,0,0,0,0,0,0,0,0,1);
+    tnsCopyObjectTransformationsLocal(to,o);
+}
+
 int tnsAnyObjectsSelected(tnsObject *root){
     for(laListItemPointer* lip=root->ChildObjects.pFirst;lip;lip=lip->pNext){ tnsObject* o=lip->p; if(o->Flags&TNS_OBJECT_FLAGS_SELECTED) return 1; 
         if(o->ChildObjects.pFirst && tnsAnyObjectsSelected(o)) return 1;

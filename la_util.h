@@ -409,12 +409,14 @@ typedef void (*laBaseNodeInitF)(laBaseNode*, int NoCreate);
 typedef void (*laBaseNodeDestroyF)(laBaseNode*);
 typedef int (*laBaseNodeVisitF)(laBaseNode*, laNodeVisitInfo*);
 typedef int (*laBaseNodeEvalF)(laBaseNode*);
+typedef void (*laBaseNodeCopyF)(laBaseNode* _new, laBaseNode* _old, int DoRematch);
 
 STRUCTURE(laBaseNodeType){
     laBaseNodeInitF    Init;
     laBaseNodeDestroyF Destroy;
     laBaseNodeVisitF   Visit;
     laBaseNodeEvalF    Eval;
+	laBaseNodeCopyF    Copy;
     laPropContainer*   pc;
 	char* TypeName;
 	char* Name;
@@ -431,6 +433,7 @@ STRUCTURE(laBaseNode){
 	uint64_t EvalMagic;
 	uint64_t Branch;
 	uint64_t BranchTemp;
+	laBaseNode* Duplicated;
 };
 
 
