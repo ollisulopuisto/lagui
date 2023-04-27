@@ -149,10 +149,40 @@ int OPINV_AddDriverPage(laOperator* a, laEvent *e){
     laRackPage* dp=memAcquire(sizeof(laRackPage));
     strSafeSet(&dp->Name,"New Page");
     lstAppendItem(&ob->Drivers->Pages, dp);
-    memAssignRef(ob->Drivers,&ob->Drivers->CurrentPage,dp); dp->RackType=LA_RACK_TYPE_DRIVER;
+    memAssignRef(dp,&dp->ParentObject,ob); memAssignRef(ob->Drivers,&ob->Drivers->CurrentPage,dp);
+    dp->RackType=LA_RACK_TYPE_DRIVER;
     laNotifyInstanceUsers(ob->Drivers); laRecordAndPush(a->This,"","Add driver page", 0);
     return LA_FINISHED;
 }
+int OPCHK_RemoveDriverPage(laPropPack *This, laStringSplitor *ss){
+    if ((!This) || (la_EnsureSubTarget(This->LastPs->p,0) != LA_PC_RACK_PAGE)) return 0;
+    laRackPage* dp=This->EndInstance; if(!dp->ParentObject) return 0;
+    return 1;
+}
+int OPINV_RemoveDriverPage(laOperator* a, laEvent *e){
+    laRackPage* dp=a->This?a->This->EndInstance:0; if(!dp || !dp->ParentObject) return LA_CANCELED;
+    tnsObject* ob=dp->ParentObject;
+
+    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"confirm"),"true")){
+        strSafeDestroy(&dp->Name);
+        while(dp->Racks.pFirst){ laDestroyRack(dp->Racks.pFirst); }
+        while(lstPopPointer(&dp->Eval)); while(lstPopPointer(&dp->AlwaysBranchers));
+        if(dp->ParentObject->Drivers->CurrentPage==dp){
+            laRackPage* adp=dp->Item.pNext?dp->Item.pNext:dp->Item.pPrev;
+            memAssignRef(dp->ParentObject->Drivers,&dp->ParentObject->Drivers->CurrentPage,adp);
+        }laNotifyInstanceUsers(dp);
+        lstRemoveItem(&dp->ParentObject->Drivers->Pages, dp); memLeave(dp);
+        laNotifyInstanceUsers(ob->Drivers); laRecordAndPush(a->This,"","Remove driver page", 0);
+        return LA_FINISHED;
+    }
+    laEnableOperatorPanel(a,a->This,e->x,e->y,200,200,0,0,0,0,0,0,0,0,e);
+    return LA_RUNNING;
+}
+void laui_RemoveDriverPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil);
+    laShowItemFull(uil,c,This,"remove_driver_page",0,"confirm=true;text=Confirm",0,0);
+}
+
 int OPINV_RebuildDrivers(laOperator* a, laEvent *e){
     laGraphRequestRebuild();
     return LA_FINISHED;
@@ -168,6 +198,8 @@ void tns_RegisterNodes(){
     laEnumProp *ep;
 
     laCreateOperatorType("LA_add_driver_page", "New Page", "Add a driver page",OPCHK_AddDriverPage,0,0,OPINV_AddDriverPage,0,'+',0);
+    laCreateOperatorType("LA_remove_driver_page", "Remove Page", "Remove a driver page",OPCHK_RemoveDriverPage,0,0,OPINV_RemoveDriverPage,OPMOD_FinishOnData,L'🗴',0)
+        ->UiDefine=laui_RemoveDriverPage;
     laCreateOperatorType("LA_driver_rebuild", "Rebuild Drivers", "Rebuild drivers for evaluation",0,0,0,OPINV_RebuildDrivers,0,U'⭮',0);
 
     pc=laAddPropertyContainer("tns_transform_node", "Transform", "Transform objects",0,tnsui_TransformNode,sizeof(tnsTransformNode),lapost_Node,0,1);

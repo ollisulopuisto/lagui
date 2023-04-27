@@ -994,6 +994,32 @@ int OPINV_RebuildInputMapping(laOperator* a, laEvent *e){
     laGraphRequestRebuild();
     return LA_FINISHED;
 }
+int OPCHK_RemoveInputMappingPage(laPropPack *This, laStringSplitor *ss){
+    if ((!This) || (la_EnsureSubTarget(This->LastPs->p,0) != LA_PC_RACK_PAGE)) return 0;
+    laRackPage* dp=This->EndInstance; if(dp->ParentObject) return 0;
+    return 1;
+}
+int OPINV_RemoveInputMappingPage(laOperator* a, laEvent *e){
+    laRackPage* dp=a->This?a->This->EndInstance:0; if((!dp) || dp->ParentObject) return LA_CANCELED;
+    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"confirm"),"true")){
+        strSafeDestroy(&dp->Name);
+        while(dp->Racks.pFirst){ laDestroyRack(dp->Racks.pFirst); }
+        while(lstPopPointer(&dp->Eval)); while(lstPopPointer(&dp->AlwaysBranchers));
+        if(MAIN.InputMapping->CurrentPage==dp){
+            laRackPage* adp=dp->Item.pNext?dp->Item.pNext:dp->Item.pPrev;
+            memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentPage,adp);
+        }laNotifyInstanceUsers(dp);
+        lstRemoveItem(&MAIN.InputMapping->Pages, dp); memLeave(dp);
+        laNotifyInstanceUsers(MAIN.InputMapping); laRecordAndPush(a->This,"","Remove input mapping page", 0);
+        return LA_FINISHED;
+    }
+    laEnableOperatorPanel(a,a->This,e->x,e->y,200,200,0,0,0,0,0,0,0,0,e);
+    return LA_RUNNING;
+}
+void laui_RemoveInputMappingPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil);
+    laShowItemFull(uil,c,This,"remove_input_mapping_page",0,"confirm=true;text=Confirm",0,0);
+}
 
 laBaseNode* la_CreateNode(laNodeRack* ir, laBaseNodeType* NodeType){
     laBaseNode* bn=memAcquire(NodeType->NodeSize);
@@ -1001,11 +1027,7 @@ laBaseNode* la_CreateNode(laNodeRack* ir, laBaseNodeType* NodeType){
     laNotifyInstanceUsers(ir); laRecordInstanceDifferences(ir,"la_node_rack"); laPushDifferences("Add Node", 0);
     return bn;
 }
-void la_DestroyInputMapperNode(laBaseNode* bn){
-    lstRemoveItem(bn->InRack, bn); bn->Type->Destroy(bn);
-    laNotifyUsers("la.input_racks"); laRecordAndPush(0,"la.input_mapping","Delete node", 0);
-    memLeave(bn);
-}
+
 
 int OPINV_AddNode(laOperator* a, laEvent *e){
     laNodeRack* ir=a->This?a->This->EndInstance:0; if(!ir) return LA_CANCELED;
@@ -1091,9 +1113,7 @@ int OPINV_InsertRack(laOperator* a, laEvent *e){
 int OPINV_DeleteRack(laOperator* a, laEvent *e){
     laNodeRack* rr=a->This?a->This->EndInstance:0; if(!rr) return LA_CANCELED;
     if(strSame(strGetArgumentString(a->ExtraInstructionsP,"confirm"),"true")){
-        laBaseNode* n; while(n=lstPopItem(&rr->Nodes)){ n->Type->Destroy(n); memLeave(n); }
-        laRackPage* page=rr->ParentPage;
-        strSafeDestroy(&rr->Name); lstRemoveItem(&rr->ParentPage->Racks, rr); memLeave(rr);
+        laRackPage* page=rr->ParentPage; laDestroyRack(rr);
         laNotifyInstanceUsers(page); laRecordInstanceDifferences(page,"la_rack_page"); laPushDifferences("Delete Rack", 0);
         return LA_FINISHED;
     }
@@ -1189,7 +1209,9 @@ void la_RegisterInputMapperOperators(){
     laCreateOperatorType("LA_insert_rack", "Insert Rack", "Insert a new rack",0,0,0,OPINV_InsertRack,0,0,0);
     at=laCreateOperatorType("LA_delete_rack", "Delete Rack", "Delete a rack",0,0,0,OPINV_DeleteRack,OPMOD_FinishOnData,U'❌',0);
     at->UiDefine=laui_DeleteRack;
-
+    laCreateOperatorType("LA_remove_input_mapping_page", "Remove Page", "Remove a input mapper page",OPCHK_RemoveInputMappingPage,0,0,OPINV_RemoveInputMappingPage,OPMOD_FinishOnData,L'🗴',0)
+        ->UiDefine=laui_RemoveInputMappingPage;
+    
     pc=laAddPropertyContainer("la_node_rack", "Input Rack", "Input rack for putting input mapping nodes",0,0,sizeof(laNodeRack),0,0,1);
     laAddStringProperty(pc,"name","Name","Name of this rack",0,0,0,0,1,offsetof(laNodeRack,Name),0,0,0,0,LA_AS_IDENTIFIER);
     p=laAddSubGroup(pc,"nodes","Nodes","Nodes under this rack","la_base_node",laget_BaseNodeType,0,0,-1,0,0,0,0,0,0,offsetof(laNodeRack,Nodes),0);
@@ -1576,6 +1598,11 @@ void laNodeCategoryAddNodeTypes(laNodeCategory* nc, ...){
     va_end(list);
 }
 
+void laDestroyRack(laNodeRack* rr){
+    laBaseNode* n; while(n=lstPopItem(&rr->Nodes)){ n->Type->Destroy(n); memLeave(n); }
+    laRackPage* page=rr->ParentPage;
+    strSafeDestroy(&rr->Name); lstRemoveItem(&rr->ParentPage->Racks, rr); memLeave(rr);
+}
 laRackPage* laDuplicateRackPage(laRackPage* new_optional, laRackPage* from){
     laRackPage* nr=new_optional?new_optional:memAcquire(sizeof(laRackPage));
     strSafeSet(&nr->Name,from->Name?from->Name->Ptr:0);

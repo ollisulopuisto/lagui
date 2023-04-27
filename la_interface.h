@@ -728,6 +728,7 @@ extern laPropContainer* LA_PC_SOCKET_OUT;
 extern laPropContainer* LA_PC_MAPPER;
 extern laPropContainer* LA_PROP_SOCKET_SOURCE;
 extern laPropContainer* LA_PROP_SOCKET_OUT;
+extern laPropContainer* LA_PC_RACK_PAGE;
 extern laProp* LA_PROP_CONTROLLER;
 
 #define LA_UI_NORMAL  0
@@ -1457,6 +1458,7 @@ extern laNodeCategory* LA_NODE_CATEGORY_COLOR;
 #define LA_PAGE_TRIGGER_ALWAYS 0
 #define LA_PAGE_TRIGGER_NONE   1
 
+NEED_STRUCTURE(tnsObject)
 STRUCTURE(laRackPage){
     laListItem Item;
     laSafeString* Name;
@@ -1464,6 +1466,7 @@ STRUCTURE(laRackPage){
     laListHandle Eval;
     laListHandle AlwaysBranchers;
     laSafeString* Script;
+    tnsObject* ParentObject;
     int RackType;
     int TriggerMode;
     int UseScript;
@@ -2063,6 +2066,7 @@ void laDestroyInSocket(laNodeInSocket* s);
 void laDestroyOutSocket(laNodeOutSocket* s);
 laNodeCategory* laAddNodeCategory(char* Name,laUiDefineFunc* Ui,int ForRackTypes);
 void laNodeCategoryAddNodeTypes(laNodeCategory* nc, ...);
+void laDestroyRack(laNodeRack* rr);
 laRackPage* laDuplicateRackPage(laRackPage* new_optional, laRackPage* from);
 
 
