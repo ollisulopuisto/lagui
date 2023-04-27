@@ -574,7 +574,7 @@ void laDefault3DViewOverlay(laUiItem *ui){
 }
 void la_3DViewEnsureCamera(laCanvasExtra* e){
     if(e->ViewingCamera) return;
-    tnsVector3d pos={-15, -20, 7};
+    tnsVector3d pos={-3, -4, 1.5};
     tnsCamera* c= tnsCreateCamera(0, "VIEWING_CAMERA", rad(50), LA_COLOR3(pos), rad(70), 0, rad(-40), 25);
     memAssignRef(e,&e->ViewingCamera,c);
     tnsVector3d target={0,0,0}; tnsVector3d up={0,0,1};
