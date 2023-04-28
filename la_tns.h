@@ -429,8 +429,24 @@ NEED_STRUCTURE(tnsBatch)
 #define TNS_EVAL_LAYER_OUTLINE (1<<2)
 #define TNS_EVAL_LAYER_SELECTION (1<<3)
 
+#define TNS_EvAL_MODE_INIT   (1<<0)
+#define TNS_EVAL_MODE_ALWAYS (1<<1)
+#define TNS_EvAL_MODE_DEINIT (1<<2)
+
 NEED_STRUCTURE(tnsEvaluatedInstance);
 typedef void (*tnsDrawEvaluatedInstanceF)(tnsEvaluatedInstance* ei, void* CustomData);
+
+STRUCTURE(tnsEvaluatedNode){
+    laListItem Item;
+    tnsMatrix44d Mat;
+    tnsObject* Target;
+    laListHandle Children;
+};
+STRUCTURE(tnsEvaluatedScene){
+    tnsEvaluatedNode* Root;
+    tnsEvaluatedNode* CurrentParent;
+    tnsEvaluatedNode* CurrentChild;
+};
 STRUCTURE(tnsEvaluatedInstance){
     tnsObject *Object;
     tnsMatrix44d Mat;
@@ -441,6 +457,7 @@ STRUCTURE(tnsEvaluatedInstance){
 };
 STRUCTURE(tnsEvaluateData){
     int Done;
+    int EvaluateMode;
     tnsObject *Active;
     int FillOutline;
     int FillSelectionID;
@@ -450,6 +467,7 @@ STRUCTURE(tnsEvaluateData){
     tnsEvaluatedInstance* Overlays; int NextOverlay, MaxOverlay;
     tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
     tnsMatrix44d* MatArr; int NextMat, MaxMat;
+    tnsEvaluatedScene* Scene;
 };
 
 NEED_STRUCTURE(laRackPageCollection);
@@ -1101,6 +1119,14 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED);
 void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
     int IsActive, int MeshSelectionType, int InstanceSelectionID);
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData);
+
+void tnsEvaluateNewNode(tnsEvaluateData* ed, tnsObject* ob);
+int tnsEvaluateTryRelinkExistingNode(tnsEvaluateData* ed, tnsObject* ob);
+void tnsEvaluateFreeNode(tnsEvaluatedNode* en);
+void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob);
+void tnsEnsureEvalueatedScene(tnsEvaluateData* ed, tnsObject* root);
+void tnsPrintEvaluatedNode(tnsEvaluatedNode* en,int level);
+
 void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData);
 void tnsDrawObjectOrigins(tnsObject *from, tnsObject *active, int AllOrigins);
 void tnsDrawCursor(tnsObject* root);
