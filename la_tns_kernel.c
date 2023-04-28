@@ -3464,7 +3464,7 @@ tnsObject *tnsCreateRootObject(char *name){
 void tnsDestroyRootObject(tnsObject *root){
     tnsWorld *w = T->World;
     tnsObject *o, *NextO;
-    w->ActiveRoot = root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0;
+    memAssignRef(w,&w->ActiveRoot,root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0);
 
     tnsFreeEvaluatedArray(&root->Evaluated);
 
@@ -3882,6 +3882,7 @@ void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     }
 }
 void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData){
+    if(!from) return;
     tnsEvaluateData* ed=&from->Evaluated; if(!ed->Done) return;
     if(Layers&TNS_EVAL_LAYER_SOLID){ tnsDrawLayer(ed,TNS_EVAL_LAYER_SOLID,CustomData); }
     if(Layers&TNS_EVAL_LAYER_OUTLINE){ tnsDrawLayer(ed,TNS_EVAL_LAYER_OUTLINE,CustomData);}

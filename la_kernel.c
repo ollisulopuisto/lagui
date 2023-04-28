@@ -3788,11 +3788,12 @@ laUiItem *laShowCanvas(laUiList *uil, laColumn *c, laPropPack *Base, const char 
 laUiItem *laShow3DCanvasCombo(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, int Height, laPropPack* Detached){
     laUiItem* ui=0;
 #define ADD_CANVAS \
-    laUiItem* b3=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"active"));{\
-        laUiItem* b=laBeginRow(uil,cr,0,0);\
+    laUiItem* b=laBeginRow(uil,cr,0,0);\
+    laUiItem* b3=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,"active"));{\
         laShowLabel(uil,cr,"⯈",0,0); laShowItem(uil,cr,&rb->PP,"active.name")->Flags|=LA_UI_FLAGS_NO_DECAL;\
-        laEndRow(uil,b);\
-    }laEndCondition(uil,b3);
+    }laEndCondition(uil,b3);\
+    laEndRow(uil,b);
+    
     if(Detached){
         laColumn* cl,*cll,*clr,*cr;
         laSplitColumn(uil,c,0.35); cl=laLeftColumn(c,7); cr=laRightColumn(c,0);
@@ -4174,7 +4175,7 @@ int la_DoExpression(laUiConditionNode *Expression, int *IResult, real *FResult, 
     void *Ptr1 = 0, *Ptr2 = 0;
     char Str1[128], Str2[128]={0}; char* StrResult=_StrResult;
     int Result1, Result2;
-    laEnumItem *ei;
+    laEnumItem *ei; laSubProp*sp;
 
     if (!Expression) return 0;
 
@@ -4215,8 +4216,11 @@ int la_DoExpression(laUiConditionNode *Expression, int *IResult, real *FResult, 
             break;
         case LA_PROP_SUB:
             if (!Expression->PP.Go) Instance = Expression->PP.EndInstance;
-            else
-                Instance = laGetActiveInstance(Expression->PP.LastPs->p, Expression->PP.LastPs->UseInstance, &pi);
+            else Instance = laGetActiveInstance(Expression->PP.LastPs->p, Expression->PP.LastPs->UseInstance, &pi);
+            if(!Instance){ sp=Expression->PP.LastPs->p; if((!sp->GetActive) && (sp->Base.Offset<=0)){ 
+                    Instance=laGetInstance(sp,Expression->PP.LastPs->UseInstance, &pi);
+                }
+            }
             *PtrResult = Instance;
             if (Instance) return 1;
             break;

@@ -1607,10 +1607,31 @@ void laui_Merge(laUiList *uil, laPropPack *pp, laPropPack *actinst, laColumn *ex
 }
 
 
+int OPINV_NewRootObject(laOperator *a, laEvent *e){
+    tnsCreateRootObject("Root"); laNotifyUsers("tns.world.root_objects"); laNotifyUsers("tns.world.active_root");
+    return LA_FINISHED;
+}
+int OPCHK_RemoveRootObjects(laPropPack *This, laStringSplitor *ss){
+    if(This && This->EndInstance){
+        if(la_EnsureSubTarget(This->LastPs->p,0)!=TNS_PC_OBJECT_GENERIC) return 0;
+        if(((tnsObject*)This->EndInstance)->Type!=TNS_OBJECT_ROOT) return 0;
+    }else{ if(!T->World->ActiveRoot) return 0; }
+    return 1;
+}
+int OPINV_RemoveRootObject(laOperator *a, laEvent *e){
+    if(a->This && a->This->EndInstance){ tnsDestroyRootObject(a->This->EndInstance); }
+    else{ tnsDestroyRootObject(T->World->ActiveRoot); }
+    laNotifyUsers("tns.world.root_objects"); laNotifyUsers("tns.world.active_root");
+    return LA_FINISHED;
+}
+
+
 void la_RegisterModellingOperators(){
     laPropContainer *pc; laProp *p;
-    laOperatorType *at;
-    laEnumProp *ep;
+    laOperatorType *at; laEnumProp *ep;
+
+    laCreateOperatorType("M_new_root", "New Root", "Create a new root object", 0, 0, 0, OPINV_NewRootObject, 0, '+', 0);
+    laCreateOperatorType("M_remove_root", "Remove Root", "Remove root object", OPCHK_RemoveRootObjects, 0, 0, OPINV_RemoveRootObject, 0 ,L'🗴', 0);
 
     laCreateOperatorType("M_set_cursor", "Set Cursor", "Set cursor in the viewport", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_SetCursor, 0, 0, LA_EXTRA_TO_PANEL);
     laCreateOperatorType("M_toggle_edit_mode", "Toggle Edit Mode", "Toggle edit mode of the active object", OPCHK_ThereIsActiveObject, 0, 0, OPINV_ToggleEdit, 0, 0, 0);
