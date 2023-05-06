@@ -1408,6 +1408,10 @@ void latouched_NodeInSocket(void* unused, int hint);
 #define LA_ADD_THIS_NODE(n,vi) \
     {uint64_t br=vi->Branch; if(!n->Base.Branch){ lstAppendPointer(vi->l,n); } n->Base.Branch|=br; n->Base.BranchTemp&=(~br); }
 
+#define LA_GET_SRC_AS_VALUE(var, socket) \
+    {if(socket->Source&&socket->Source->DataType&LA_PROP_FLOAT) var=*((real*)socket->Source->Data);\
+    if(socket->Source&&socket->Source->DataType&(LA_PROP_INT|LA_PROP_ENUM)) var=*((int*)socket->Source->Data);}
+
 #define LA_IDN_OLD_DUPL(socket) \
     old->socket->Duplicated=new->socket;
 #define LA_IDN_NEW_LINK(socket) \
@@ -1487,7 +1491,7 @@ STRUCTURE(laRackPage){
 };
 #define LA_RACK_TYPE_INPUT (1<<0)
 #define LA_RACK_TYPE_DRIVER (1<<1)
-#define LA_RACK_TYPE_ALL (LA_RACK_TYPE_DRIVER|LA_RACK_TYPE_INPUT)
+#define LA_RACK_TYPE_ALL 0xfffffff
 STRUCTURE(laNodeRack){
     laListItem Item;
     laSafeString* Name;
@@ -1747,6 +1751,9 @@ int la_GroupGetHeight(laUiItem *ui);
 laPanel *la_FindFreePanelByTemplate(laWindow *w, const laUiTemplate *uit);
 laUiItem *la_FindUiWithMark(laUiList *uil, char *mark);
 laUiList *la_FindSubListWithInstance(laUiItem *ui, void *Instance);
+
+void* laget_CurrentRackPage(laRackPageCollection* c);
+void laset_CurrentRackPage(laRackPageCollection* c,laRackPage* rp);
 
 #define LA_FILETYPE_UNKNOWN 0
 #define LA_FILETYPE_UDF 1

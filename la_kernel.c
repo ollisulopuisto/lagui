@@ -7182,7 +7182,7 @@ void laMainLoop(){
 
         la_UpdateControllerStatus();
 
-        if(MAIN.GraphNeedsRebuild){ la_RebuildInputMapping(); MAIN.InputNeedsEval = 0; }
+        if(MAIN.GraphNeedsRebuild){ la_RebuildInputMapping(); MAIN.GraphNeedsRebuild = 0; }
         if(MAIN.InputNeedsEval){ la_RunInputMapping(); }
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){

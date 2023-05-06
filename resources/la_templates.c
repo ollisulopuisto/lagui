@@ -1126,7 +1126,8 @@ void laui_NodeRack(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     laShowItem(uil,c,This,"nodes")->Flags|=LA_UI_FLAGS_NO_DECAL;
     laShowLabel(uil,c,"\n",0,0);
     b=laBeginRow(uil,c,0,0);
-    laShowItemFull(uil,c,This,"add_node",0,(context==LA_RACK_TYPE_DRIVER)?"target=DRIVER;":"target=INPUT;",0,0)->Expand=1;
+    char args[64]=""; if(context) sprintf(args,"target=%d;",context);
+    laShowItemFull(uil,c,This,"add_node",0,args,0,0)->Expand=1;
     laShowItem(uil,c,This,"delete")->Flags|=LA_UI_FLAGS_ICON;
     laShowItem(uil,c,This,"insert_rack");
     laEndRow(uil,b);
