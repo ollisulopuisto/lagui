@@ -21,6 +21,8 @@
 
 extern tnsMain *T;
 
+void tnsMMeshClearFirstLastSelection(tnsMeshObject* mo);
+
 void tnsPrintMeshTopology(tnsMeshObject*mo){
     for(tnsMVert* mv=mo->mv.pFirst;mv;mv=mv->Item.pNext){ printf("%d ",mv->i); } printf("\n");
     for(tnsMEdge* me=mo->me.pFirst;me;me=me->Item.pNext){ printf("%d-%d ",me->vl->i,me->vr->i); } printf("\n");

@@ -362,12 +362,6 @@ int la_ActionSaveKeyOriginalAt(laAction* aa){
     }
     return any;
 }
-void la_ActionRestoreKeyOriginalAt(laAction* aa){
-    for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
-        for(laActionKey* ak=ac->Keys.pFirst;ak;ak=ak->Item.pNext){ if(!ak->Selected) continue; ak->At=ak->OriginaAt; }
-    }
-    la_ActionEnsureFrameOrder(aa);
-}
 void la_ActionEnsureFrameOrder(laAction* aa){
     for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
         laListHandle lst={0};
@@ -381,6 +375,12 @@ void la_ActionEnsureFrameOrder(laAction* aa){
         }
         lstCopyHandle(&ac->Keys,&lst);
     }
+}
+void la_ActionRestoreKeyOriginalAt(laAction* aa) {
+    for (laActionChannel* ac = aa->Channels.pFirst; ac; ac = ac->Item.pNext) {
+        for (laActionKey* ak = ac->Keys.pFirst; ak; ak = ak->Item.pNext) { if (!ak->Selected) continue; ak->At = ak->OriginaAt; }
+    }
+    la_ActionEnsureFrameOrder(aa);
 }
 void la_ActionRemoveDuplicatedFrames(laAction* aa){
     for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
