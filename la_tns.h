@@ -48,8 +48,8 @@ extern const char* LA_SELECTION_FRAGMENT_SHADER;
 #endif
 
 #define TNS_PI 3.1415926535897932384626433832795
-#define deg(r) r / TNS_PI * 180.0
-#define rad(d) d *TNS_PI / 180.0
+#define deg(r) ((r) / TNS_PI * 180.0)
+#define rad(d) ((d) *TNS_PI / 180.0)
 
 #define TNS_COLOR_SPACE_SRGB 0
 #define TNS_COLOR_SPACE_CLAY 1
