@@ -14,6 +14,10 @@ find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
 find_package(PNG REQUIRED)
 
+set(CMAKE_THREAD_PREFER_PTHREAD ON)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+
 if (CMAKE_SYSTEM_NAME MATCHES "Linux")
     set(LAGUI_SHARED_LIBS
         ${X11_LIBRARIES}
@@ -24,6 +28,8 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${X11_Xfixes_LIB}
         ${PNG_LIBRARY}
         m X11 Xi Xcursor
+        ${CMAKE_DL_LIBS}
+        Threads::Threads
         lagui
         CACHE INTERNAL "LaGUI shared libs"
     )
@@ -41,6 +47,8 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${OPENGL_LIBRARY}
         ${FREETYPE_LIBRARIES}
         ${PNG_LIBRARY}
+        ${CMAKE_DL_LIBS}
+        Threads::Threads
         lagui shlwapi
         CACHE INTERNAL "LaGUI shared libs"
     )

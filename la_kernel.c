@@ -874,6 +874,7 @@ int laGetReadyWith(laInitArguments* ia){
     //MAIN.Drivers=memAcquire(sizeof(laRackPageCollection));
     
     MAIN.Animation=memAcquire(sizeof(laAnimation));
+    MAIN.Audio=memAcquire(sizeof(laAudio));
 
     //interactions:
     MAIN.TopFramerate = 60;
@@ -914,6 +915,8 @@ int laGetReadyWith(laInitArguments* ia){
     la_RegisterAnimationResources();
     la_RegisterWindowKeys();
 
+    laInitAudio();
+
     laFinalizeUiTemplates();
     laFinalizeOperators();
 
@@ -952,6 +955,8 @@ void laShutoff(int SavePrefereces){
     transDumpMissMatchRecord("TranslationDump.txt");
 
     if(MAIN.Cleanup) MAIN.Cleanup();
+
+    laDeinitMiniAudio();
 
     strSafeDestroy(&MAIN.WorkingDirectory);
     strSafeDestroy(&MAIN.example_string);
@@ -7184,6 +7189,7 @@ void laMainLoop(){
         if(MAIN.PreFrame){ MAIN.PreFrame(); }
 
         la_AnimationPreFrame();
+        la_AudioPreFrame();
 
         if(!la_ProcessSysMessage()){ return; }
 

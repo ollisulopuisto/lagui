@@ -296,6 +296,7 @@ STRUCTURE(laInitArguments){
 };
 
 NEED_STRUCTURE(laAnimation);
+NEED_STRUCTURE(laAudio);
 
 STRUCTURE(LA){
     laListItem Hyper;
@@ -368,6 +369,8 @@ STRUCTURE(LA){
     laPanel *CurrentPanel;
 
     laProgressDisplay Progress;
+
+    laAudio* Audio;
 
     int InitDone;
     int SavePreferenceOnExit;
@@ -1648,6 +1651,65 @@ STRUCTURE(laNodeCategory){
     laUiDefineFunc Ui;
     int For;
 };
+
+#define LA_RACK_TYPE_AUDIO (1<<2)
+
+#define LA_SYNTH_PLEN 512
+
+extern laPropContainer* LA_PC_SYNTH;
+
+STRUCTURE(laSynth){
+    laListItem Item;
+    laSafeString* Name;
+    laRackPage* Page;
+    real Length;
+
+    pthread_spinlock_t Lock;
+    int Playing;
+    real AudioEvalTime;
+    real* AudioSamples;
+};
+
+STRUCTURE(laSynthNodeFM){
+    laBaseNode Base;
+    real Frequency;
+    laNodeInSocket* InFrequency;
+    laNodeOutSocket* Out;
+    //runtime
+    real Phase;
+    real* OutSamples;
+};
+
+STRUCTURE(laSynthNodeOutput){
+    laBaseNode Base;
+    laNodeInSocket* In;
+};
+
+#include "miniaudio.h"
+
+STRUCTURE(laAudio){
+    int AudioAny;
+    
+    laListHandle Synths;
+    laSynth* CurrentSynth;
+
+    pthread_spinlock_t AudioStatusLock;
+    ma_device AudioDevice;
+    laSynth* AudioEvalSynth;
+    real AudioFrameInterval;
+    real AudioEvalTime; uint64_t AudioEvalTotalSamples;
+    real* AudioSamples; int NextAudioSample,AudioSampleRate;
+};
+
+
+void* laget_FirstSynth(void* unused1,void* unused2);
+void laset_CurrentSynth(laAudio* a,laSynth* s);
+
+void la_AudioPreFrame();
+
+void laRebuildSynthGraphs();
+void laInitAudio();
+void laDeinitMiniAudio();
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
