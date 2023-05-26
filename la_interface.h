@@ -368,6 +368,8 @@ STRUCTURE(LA){
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
 
+    laListHandle DeferredRedrawList;
+
     laProgressDisplay Progress;
 
     laAudio* Audio;
@@ -1109,6 +1111,7 @@ extern laWidget *LA_WIDGET_HEIGHT_ADJUSTER;
 extern laWidget *LA_WIDGET_RAW;
 extern laWidget *LA_WIDGET_MAPPER;
 extern laWidget *LA_WIDGET_IMAGE;
+extern laWidget *LA_WIDGET_SCOPE;
 
 #define LA_CONDITION_TRUE 1
 #define LA_CONDITION_FALSE 2
@@ -1386,6 +1389,7 @@ void lapost_Node(laBaseNode *bn);
 laBaseNode* la_CreateDriverNode(laNodeRack* ir, laBaseNodeType* NodeType);
 laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 
+void* laget_InstanceSelf(void* instace);
 laPropContainer* laget_BaseNodeType(laBaseNode* bn);
 void laRegisterNode(laBaseNodeType* type, laPropContainer* pc,
                     laBaseNodeInitF init, laBaseNodeDestroyF destroy, laBaseNodeVisitF visit, laBaseNodeEvalF eval, laBaseNodeCopyF copy,
@@ -1672,12 +1676,36 @@ STRUCTURE(laSynth){
 
 STRUCTURE(laSynthNodeFM){
     laBaseNode Base;
+    int Slow;
     real Frequency;
     laNodeInSocket* InFrequency;
     laNodeOutSocket* Out;
     //runtime
     real Phase;
     real* OutSamples;
+};
+
+STRUCTURE(laSynthNodeVCA){
+    laBaseNode Base;
+    real Amp;
+    laNodeInSocket* In;
+    laNodeInSocket* InAmp;
+    laNodeOutSocket* Out;
+    real* OutSamples;
+};
+
+STRUCTURE(laSynthNodeScope){
+    laBaseNode Base;
+    int Time;
+    int Gain1,Gain2;
+    real Offset1,Offset2;
+    real Brightness1,Brightness2;
+    laNodeInSocket* In1;
+    laNodeInSocket* In2;
+    real *Display1,*Display2; // each PLEN*2, upper/lower bounds.
+    int NextSample;
+    pthread_spinlock_t Lock;
+    laSynth* FromSynth;
 };
 
 STRUCTURE(laSynthNodeOutput){
@@ -1702,6 +1730,7 @@ STRUCTURE(laAudio){
 };
 
 
+int laget_SynthPlaying(laSynth* ss);
 void* laget_FirstSynth(void* unused1,void* unused2);
 void laset_CurrentSynth(laAudio* a,laSynth* s);
 
@@ -1994,6 +2023,7 @@ void la_PropPanelUserRemover(void* This, laItemUserLinker* iul);
 
 void la_EnsurePanelExtras(laPanel *p);
 
+void laDeferredRedraw(laPanel* p);
 void laRedrawAllWindows();
 void laRefreshWindow();
 void laRedrawCurrentWindow();
@@ -2259,6 +2289,7 @@ extern laUiType *_LA_UI_HEIGHT_ADJUSTER;
 extern laUiType *_LA_UI_RAW;
 extern laUiType *_LA_UI_MAPPER;
 extern laUiType *_LA_UI_IMAGE;
+extern laUiType *_LA_UI_SCOPE;
  
 extern laUiDescriptor _LA_UI_DESCRIPTOR_REF_UI;
 extern laUiDescriptor _LA_UI_DESCRIPTOR_REF_UIE;

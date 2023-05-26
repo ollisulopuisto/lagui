@@ -57,6 +57,7 @@ laUiType *_LA_UI_HEIGHT_ADJUSTER;
 laUiType *_LA_UI_RAW;
 laUiType *_LA_UI_MAPPER;
 laUiType *_LA_UI_IMAGE;
+laUiType *_LA_UI_SCOPE;
 
 laUiDefineFunc _LA_SUBPROP_DONT_CARE;
 

@@ -2565,6 +2565,7 @@ laPanel* la_GivePanelNode(){
 }
 void la_ReturnPanelNode(laPanel* p){
     memset(p,0,sizeof(laPanel));
+    lstRemovePointer(&MAIN.DeferredRedrawList,p);
     lstAppendItem(&MAIN.WastedPanels, p);
 }
 laPanel *la_NewPanel(laUiTemplate* uit, int X, int Y, int W, int H, int MaxW, int MaxH, int MinW, int MinH, int SnapL, int SnapR, int SnapT, int SnapB){
@@ -3179,6 +3180,13 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
     laInvokeUi(a, "LA_modal_panel_operator", e, p, 0, 1);
 
     return p;
+}
+
+void laDeferredRedraw(laPanel* p){
+    for(laListItemPointer* lip=MAIN.DeferredRedrawList.pFirst;lip;lip=lip->pNext){
+        if(lip->p==p) return;
+    }
+    lstAppendPointer(&MAIN.DeferredRedrawList, p);
 }
 
 void laRedrawAllWindows(){ if((!MAIN.CurrentWindow) || (!MAIN.CurrentWindow->win)) return;
@@ -7172,6 +7180,17 @@ int laFinalize(){
 
     return 1;
 }
+void la_PreFrame(){
+    if(MAIN.PreFrame){ MAIN.PreFrame(); }
+    la_AnimationPreFrame();
+    la_AudioPreFrame();
+}
+void la_PostFrame(){
+    for(laListItemPointer* lip=MAIN.DeferredRedrawList.pFirst;lip;lip=lip->pNext){
+        laRedrawPanel(lip->p);
+    }
+    if(MAIN.PostFrame){ MAIN.PostFrame(); }
+}
 void laMainLoop(){
     laWindow *w = MAIN.Windows.pFirst, *NextW;
     laTimeRecorder FrameStartTime, FrameEndTime;
@@ -7186,10 +7205,7 @@ void laMainLoop(){
     while (1){
         laRecordTime(&FrameStartTime);
 
-        if(MAIN.PreFrame){ MAIN.PreFrame(); }
-
-        la_AnimationPreFrame();
-        la_AudioPreFrame();
+        la_PreFrame();
 
         if(!la_ProcessSysMessage()){ return; }
 
@@ -7219,7 +7235,7 @@ void laMainLoop(){
 #endif
         }
 
-        if(MAIN.PostFrame){ MAIN.PostFrame(); }
+        la_PostFrame();
 
         //t2 = clock();
         laRecordTime(&FrameEndTime);

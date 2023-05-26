@@ -62,6 +62,7 @@ laWidget _LA_WIDGET_HEIGHT_ADJUSTER={0};
 laWidget _LA_WIDGET_RAW={0};
 laWidget _LA_WIDGET_MAPPER={0};
 laWidget _LA_WIDGET_IMAGE={0};
+laWidget _LA_WIDGET_SCOPE={0};
 
 laWidget *LA_WIDGET_FIXED_GROUP=&_LA_WIDGET_FIXED_GROUP;
 laWidget *LA_WIDGET_TAB=&_LA_WIDGET_TAB;
@@ -104,6 +105,7 @@ laWidget *LA_WIDGET_HEIGHT_ADJUSTER=&_LA_WIDGET_HEIGHT_ADJUSTER;
 laWidget *LA_WIDGET_RAW=&_LA_WIDGET_RAW;
 laWidget *LA_WIDGET_MAPPER=&_LA_WIDGET_MAPPER;
 laWidget *LA_WIDGET_IMAGE=&_LA_WIDGET_IMAGE;
+laWidget *LA_WIDGET_SCOPE=&_LA_WIDGET_SCOPE;
 
 //============================================== [Draw]
 
@@ -1551,6 +1553,57 @@ void la_ValueMeter2DDraw(laUiItem *ui, int h){
     glLineWidth(1);
 }
 
+void la_ScopeDraw(laUiItem *ui, int h){
+    laBoxedTheme *bt = (*ui->Type->Theme); laSynthNodeScope* s=ui->PP.EndInstance;
+    if(!s) return;
+    real* lcolor=laAccentColor(LA_BT_TEXT); int plen=LA_SYNTH_PLEN;
+    int cl=ui->L, cr=ui->R, cu=ui->U, cb=ui->B; real cc=(real)(cu+cb)/2;
+    real yfac1=1<<(s->Gain1-1), yfac2=1<<(s->Gain2-1); yfac1/=10; yfac2/=10;
+    pthread_spin_lock(&s->Lock);
+    real arrx[LA_SYNTH_PLEN];
+    real arru1[LA_SYNTH_PLEN],arrb1[LA_SYNTH_PLEN];
+    real arru2[LA_SYNTH_PLEN],arrb2[LA_SYNTH_PLEN];
+
+    tnsUseNoTexture(); tnsLineWidth(3.0);
+
+    for(int i=0;i<plen;i++){
+        arrx[i]=tnsInterpolate(cl,cr,((real)i)/plen);
+        arru1[i]=tnsInterpolate(cc,cb,yfac1*s->Display1[i]);
+        arrb1[i]=tnsInterpolate(cc,cb,yfac1*s->Display1[i+plen]);
+        tnsVertex2d(arrx[i],arru1[i]); tnsVertex2d(arrx[i],arrb1[i]);
+    }
+    tnsColor4d(LA_COLOR3(lcolor),s->Brightness1*0.5);
+    tnsPackAs(GL_TRIANGLE_STRIP); tnsFlush();
+
+    for(int i=0;i<plen;i++){
+        arru2[i]=tnsInterpolate(cc,cb,yfac2*s->Display2[i]);
+        arrb2[i]=tnsInterpolate(cc,cb,yfac2*s->Display2[i+plen]);
+        tnsVertex2d(arrx[i],arru2[i]); tnsVertex2d(arrx[i],arrb2[i]);
+    }
+    tnsColor4d(LA_COLOR3(lcolor),s->Brightness2*0.5);
+    tnsPackAs(GL_TRIANGLE_STRIP); tnsFlush();
+
+    for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arru1[i]); }
+    tnsColor4d(LA_COLOR3(lcolor),s->Brightness1);
+    tnsPackAs(GL_LINE_STRIP);
+    for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arrb1[i]); }
+    tnsColor4d(LA_COLOR3(lcolor),s->Brightness1);
+    tnsPackAs(GL_LINE_STRIP);
+
+    for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arru2[i]); }
+    tnsColor4d(LA_COLOR3(lcolor),s->Brightness2);
+    tnsPackAs(GL_LINE_STRIP);
+    for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arrb2[i]); }
+    tnsColor4d(LA_COLOR3(lcolor),s->Brightness2);
+    tnsPackAs(GL_LINE_STRIP);
+
+    tnsFlush(); tnsLineWidth(1.0);
+
+    pthread_spin_unlock(&s->Lock);
+
+    if(s->FromSynth && laget_SynthPlaying(s->FromSynth)){ laDeferredRedraw(MAIN.CurrentPanel); }
+}
+
 void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
 void la_GeneralUiInit(laUiItem *ui){
     ui->Extra = memAcquireSimple(sizeof(laGeneralUiExtraData));
@@ -1723,6 +1776,9 @@ void la_RegisterUiTypesBasic(){
     LA_WIDGET_IMAGE->Type=
     _LA_UI_IMAGE = la_RegisterUiType("LA_image_default", 0, 0, &_LA_THEME_COLLECTION_GROUP, la_ImageDraw, la_ImageGetHeight, la_ImageUiInit, la_ImageUiDestroy);
     _LA_UI_IMAGE->GetMinWidth=la_ImageGetMinWidth;
+
+    LA_WIDGET_SCOPE->Type=
+    _LA_UI_SCOPE = la_RegisterUiType("LA_scope_default", 0, "LA_synth_scope", &_LA_THEME_COLLECTION_GROUP, la_ScopeDraw, la_ColorPickerGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
 
     _LA_UI_INVISIBLE.Theme=&_LA_THEME_BUTTON;
     _LA_UI_ROW_BEGIN.Theme=&_LA_THEME_BUTTON;
