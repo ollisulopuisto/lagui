@@ -1558,48 +1558,71 @@ void la_ScopeDraw(laUiItem *ui, int h){
     if(!s) return;
     real* lcolor=laAccentColor(LA_BT_TEXT); int plen=LA_SYNTH_PLEN;
     int cl=ui->L, cr=ui->R, cu=ui->U, cb=ui->B; real cc=(real)(cu+cb)/2;
-    real yfac1=1<<(s->Gain1-1), yfac2=1<<(s->Gain2-1); yfac1/=10; yfac2/=10;
-    pthread_spin_lock(&s->Lock);
+    real yfac1=(real)(1<<(s->Gain1+1))/4.0f, yfac2=(real)(1<<(s->Gain2+1))/4.0f; yfac1/=10; yfac2/=10;
+    real off1=s->Offset1/20*(cb-cu), off2=s->Offset2/20*(cb-cu);
     real arrx[LA_SYNTH_PLEN];
     real arru1[LA_SYNTH_PLEN],arrb1[LA_SYNTH_PLEN];
     real arru2[LA_SYNTH_PLEN],arrb2[LA_SYNTH_PLEN];
 
-    tnsUseNoTexture(); tnsLineWidth(3.0);
+    tnsFlush(); tnsUseNoTexture();
+    
+    tnsColor4d(0,0,0,0.8);
+    tnsVertex2d(ui->L,ui->U); tnsVertex2d(ui->R,ui->U);
+    tnsVertex2d(ui->R,ui->B); tnsVertex2d(ui->L,ui->B);
+    tnsPackAs(GL_TRIANGLE_FAN);
+
+    tnsFlush(); tnsLineWidth(3.0);
+
+    int sx,sy,sw,sh,vl,vr,vu,vb;
+    la_DoUiScissor(ui,&sx,&sy,&sw,&sh,&vl,&vr,&vu,&vb);
+
+    pthread_spin_lock(&s->Lock);
+
+    real b1=s->Brightness1, b2=s->Brightness2; real hcy[3]; tnsRGB2HCY(lcolor,hcy); hcy[2]=0.75;
+    real c1[3]; tnsHCY2RGB(hcy,c1);
 
     for(int i=0;i<plen;i++){
         arrx[i]=tnsInterpolate(cl,cr,((real)i)/plen);
-        arru1[i]=tnsInterpolate(cc,cb,yfac1*s->Display1[i]);
-        arrb1[i]=tnsInterpolate(cc,cb,yfac1*s->Display1[i+plen]);
+        arru1[i]=tnsInterpolate(cc,cb,yfac1*s->Display1[i])-off1;
+        arrb1[i]=tnsInterpolate(cc,cb,yfac1*s->Display1[i+plen])-off1;
         tnsVertex2d(arrx[i],arru1[i]); tnsVertex2d(arrx[i],arrb1[i]);
     }
-    tnsColor4d(LA_COLOR3(lcolor),s->Brightness1*0.5);
+    tnsColor4d(LA_COLOR3(c1),b1*0.4);
     tnsPackAs(GL_TRIANGLE_STRIP); tnsFlush();
 
     for(int i=0;i<plen;i++){
-        arru2[i]=tnsInterpolate(cc,cb,yfac2*s->Display2[i]);
-        arrb2[i]=tnsInterpolate(cc,cb,yfac2*s->Display2[i+plen]);
+        arru2[i]=tnsInterpolate(cc,cb,yfac2*s->Display2[i])-off2;
+        arrb2[i]=tnsInterpolate(cc,cb,yfac2*s->Display2[i+plen])-off2;
         tnsVertex2d(arrx[i],arru2[i]); tnsVertex2d(arrx[i],arrb2[i]);
     }
-    tnsColor4d(LA_COLOR3(lcolor),s->Brightness2*0.5);
+    tnsColor4d(LA_COLOR3(c1),b2*0.6);
     tnsPackAs(GL_TRIANGLE_STRIP); tnsFlush();
 
     for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arru1[i]); }
-    tnsColor4d(LA_COLOR3(lcolor),s->Brightness1);
+    tnsColor4d(LA_COLOR3(c1),b1);
     tnsPackAs(GL_LINE_STRIP);
     for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arrb1[i]); }
-    tnsColor4d(LA_COLOR3(lcolor),s->Brightness1);
+    tnsColor4d(LA_COLOR3(c1),b1);
     tnsPackAs(GL_LINE_STRIP);
 
     for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arru2[i]); }
-    tnsColor4d(LA_COLOR3(lcolor),s->Brightness2);
+    tnsColor4d(LA_COLOR3(c1),b2);
     tnsPackAs(GL_LINE_STRIP);
     for(int i=0;i<plen;i++){ tnsVertex2d(arrx[i],arrb2[i]); }
-    tnsColor4d(LA_COLOR3(lcolor),s->Brightness2);
+    tnsColor4d(LA_COLOR3(c1),b2);
     tnsPackAs(GL_LINE_STRIP);
+
+    pthread_spin_unlock(&s->Lock);
 
     tnsFlush(); tnsLineWidth(1.0);
 
-    pthread_spin_unlock(&s->Lock);
+    tnsViewportWithScissor(sx,sy,sw,sh);
+    tnsOrtho(vl,vr,vb,vu,-100,100);
+
+    tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
+    tnsVertex2d(ui->L,ui->U); tnsVertex2d(ui->R,ui->U);
+    tnsVertex2d(ui->R,ui->B); tnsVertex2d(ui->L,ui->B);
+    tnsPackAs(GL_LINE_LOOP);
 
     if(s->FromSynth && laget_SynthPlaying(s->FromSynth)){ laDeferredRedraw(MAIN.CurrentPanel); }
 }
@@ -1778,7 +1801,7 @@ void la_RegisterUiTypesBasic(){
     _LA_UI_IMAGE->GetMinWidth=la_ImageGetMinWidth;
 
     LA_WIDGET_SCOPE->Type=
-    _LA_UI_SCOPE = la_RegisterUiType("LA_scope_default", 0, "LA_synth_scope", &_LA_THEME_COLLECTION_GROUP, la_ScopeDraw, la_ColorPickerGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
+    _LA_UI_SCOPE = la_RegisterUiType("LA_scope_default", 0, "LA_synth_scope", &_LA_THEME_BUTTON, la_ScopeDraw, la_ColorPickerGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
 
     _LA_UI_INVISIBLE.Theme=&_LA_THEME_BUTTON;
     _LA_UI_ROW_BEGIN.Theme=&_LA_THEME_BUTTON;

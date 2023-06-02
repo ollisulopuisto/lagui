@@ -1685,6 +1685,17 @@ STRUCTURE(laSynthNodeFM){
     real* OutSamples;
 };
 
+STRUCTURE(laSynthNodeNoise){
+    laBaseNode Base;
+    laNodeOutSocket* OutWhite;
+    laNodeOutSocket* OutPink;
+    real* OutWhiteSamples;
+    real* OutPinkSamples;
+    //runtime
+    real PinkStates[3];
+    real PinkA[3],PinkP[3];
+};
+
 STRUCTURE(laSynthNodeVCA){
     laBaseNode Base;
     real Amp;
