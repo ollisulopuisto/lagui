@@ -2899,8 +2899,8 @@ int tnsDrawLCD7_ProgressSystem(real x, real y, real Percent){
     return 1;
     return 0;
 }
-int tnsMakeLCD7(real x, real y, real w, real h, int ch){
-    int uc=ch; real shear=h/12;
+int tnsMakeLCD7(real x, real y, real w, real h, real shear, int ch){
+    int uc=ch;
     if(ch>='0' && ch<='9'){ uc-='0'; } 
     else {return 0;}
     for(int i=0;i<7;i++){
@@ -2913,8 +2913,8 @@ int tnsMakeLCD7(real x, real y, real w, real h, int ch){
     }
     return 1;
 }
-int tnsMakeLCD16(real x, real y, real w, real h, int ch){
-    int uc=ch; real shear=h/12;
+int tnsMakeLCD16(real x, real y, real w, real h, real shear, int ch){
+    int uc=ch;
     if(ch>='0' && ch<='9'){ uc-='0'; }
     elif(ch>='A' && ch<='Z'){ uc-='A'; uc+=10; }
     elif(ch>='a' && ch<='z'){ uc-='a'; uc+=(10+26); }
@@ -2929,12 +2929,14 @@ int tnsMakeLCD16(real x, real y, real w, real h, int ch){
     }
     return 1;
 }
-void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags){
+void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags, real Scale){
+    if(Scale<1e-5) return;
     real MA=FM->UsingFont->MonoAdvance;
     real sx = L; int sy = T; real dx=MA; real hgap=LA_RH/15; real vgap=LA_RH/5;
     int i,advance=1;
     int len = contentU?strlenU(contentU):strlen(content);
-    int RevY=(Flags&LA_TEXT_REVERT_Y);
+    int RevY=(Flags&LA_TEXT_REVERT_Y); int TH=LA_RH-vgap*2; real shear=TH/12;
+    if(RevY){ TH*=-1; vgap*=-1; } TH*=Scale;dx*=Scale;hgap*=Scale;vgap*=Scale;shear*=Scale;
     int OneLine=(Flags&LA_TEXT_ONE_LINE);
     int Use16=(Flags&LA_TEXT_LCD_16);
 
@@ -2952,20 +2954,20 @@ void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, i
         }
         
         if(Use16){
-            if(tnsMakeLCD16(sx+hgap, sy+vgap, dx-hgap*2, LA_RH-vgap*2, UC)) any=1;
+            if(tnsMakeLCD16(sx+hgap, sy+vgap, dx-hgap*2, TH, shear, UC)) any=1;
         }else{
-            if(tnsMakeLCD7(sx+hgap, sy+vgap, dx-hgap*2, LA_RH-vgap*2, UC)) any=1;
+            if(tnsMakeLCD7(sx+hgap, sy+vgap, dx-hgap*2, TH, shear, UC)) any=1;
         }
 
         sx += dx;
         
         if(BreakNow){ break; }
     }
-    if(any){ tnsColor4dv(Color); tnsPackAs(GL_LINES); glLineWidth(dx/10); tnsFlush(); glLineWidth(1); }
+    if(any){ tnsColor4dv(Color); tnsPackAs(GL_LINES); }
 }
 void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags){
     if(Flags&(LA_TEXT_LCD_16|LA_TEXT_LCD_7)){
-        tnsDrawStringLCD(content,contentU,Color,L,R,T,Flags); return;
+        tnsDrawStringLCD(content,contentU,Color,L,R,T,Flags,1.0); return;
     }
     real sx = L; int sy = (LA_RH!=LA_RH0)?(((((real)FM->UsingFont->height/LA_RH0-0.5)/MAIN.UiScale)+0.5)*LA_RH + T):(FM->UsingFont->height+T);
     real MA=FM->UsingFont->MonoAdvance;

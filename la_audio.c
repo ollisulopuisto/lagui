@@ -16,6 +16,7 @@
 * along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
 
 #include "la_5.h"
@@ -366,7 +367,6 @@ void laInitMiniAudio(){
         printf("%d - %s\n", iDevice, pPlaybackInfos[iDevice].name);
     }
 
-
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
     config.playback.pDeviceID= 0;
     config.playback.format   = ma_format_f32;
@@ -384,7 +384,7 @@ void laInitMiniAudio(){
     pthread_spin_init(&MAIN.Audio->AudioStatusLock,0);
 
 }
-void laDeinitMiniAudio(){
+void laDeinitAudio(){
     pthread_spin_destroy(&MAIN.Audio->AudioStatusLock);
     ma_device_stop(&MAIN.Audio->AudioDevice);
     ma_device_uninit(&MAIN.Audio->AudioDevice);
@@ -611,4 +611,8 @@ void laInitAudio(){
 
     laNodeCategoryAddNodeTypes(LA_NODE_CATEGORY_SYNTHESIZER, &LA_IDN_FM,&LA_IDN_VCA,&LA_IDN_NOISE,&LA_IDN_SCOPE,0);
     laNodeCategoryAddNodeTypes(LA_NODE_CATEGORY_SYSTEM_SOUND, &LA_IDN_OUTPUT,0);
+}
+
+void laAudioDummy(){
+    return 0;
 }

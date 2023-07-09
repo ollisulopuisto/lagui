@@ -645,6 +645,7 @@ void laSetDefaultInitArguments(laInitArguments* ia){
     ia->HasTextureInspector=0;
     ia->HasHistories=0;
     ia->HasTerminal=1;
+    ia->HasAudio=0;
 }
 void laSetCompleteInitArguments(laInitArguments* ia){
     ia->GLMajor=3; ia->GLMinor=3; ia->BufferSamples=0;
@@ -654,6 +655,7 @@ void laSetCompleteInitArguments(laInitArguments* ia){
     ia->HasTextureInspector=1;
     ia->HasHistories=1;
     ia->HasTerminal=1;
+    ia->HasAudio=1;
 }
 void laProcessInitArguments(int argc, char* argv[],laInitArguments* ia) {
     MAIN.GLMajor=MAIN.GLMinor=-1;
@@ -915,7 +917,7 @@ int laGetReadyWith(laInitArguments* ia){
     la_RegisterAnimationResources();
     la_RegisterWindowKeys();
 
-    laInitAudio();
+    if(MAIN.InitArgs.HasAudio) laInitAudio();
 
     laFinalizeUiTemplates();
     laFinalizeOperators();
@@ -956,7 +958,7 @@ void laShutoff(int SavePrefereces){
 
     if(MAIN.Cleanup) MAIN.Cleanup();
 
-    laDeinitMiniAudio();
+    if(MAIN.InitArgs.HasAudio) laDeinitAudio();
 
     strSafeDestroy(&MAIN.WorkingDirectory);
     strSafeDestroy(&MAIN.example_string);
@@ -7183,7 +7185,7 @@ int laFinalize(){
 void la_PreFrame(){
     if(MAIN.PreFrame){ MAIN.PreFrame(); }
     la_AnimationPreFrame();
-    la_AudioPreFrame();
+    if(MAIN.InitArgs.HasAudio) la_AudioPreFrame();
 }
 void la_PostFrame(){
     for(laListItemPointer* lip=MAIN.DeferredRedrawList.pFirst;lip;lip=lip->pNext){

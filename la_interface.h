@@ -293,6 +293,7 @@ STRUCTURE(laInitArguments){
     int HasTextureInspector;
     int HasHistories;
     int HasTerminal;
+    int HasAudio;
 };
 
 NEED_STRUCTURE(laAnimation);
@@ -1749,7 +1750,7 @@ void la_AudioPreFrame();
 
 void laRebuildSynthGraphs();
 void laInitAudio();
-void laDeinitMiniAudio();
+void laDeinitAudio();
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
