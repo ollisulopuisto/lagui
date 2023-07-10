@@ -331,14 +331,14 @@ int laEvalSynthGraphs(){
 }
 
 void laaudio_DataCallback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount){
-    float* out=pOutput; int any=0;
+    float* out=pOutput; int any=1;
     for(int i=0;i<frameCount;i++){
         if(MAIN.Audio->NextAudioSample>=LA_SYNTH_PLEN){
             MAIN.Audio->NextAudioSample=0;
-            if(laEvalSynthGraphs()){ any=1;
+            if(laEvalSynthGraphs()){
                 MAIN.Audio->AudioEvalTotalSamples+=LA_SYNTH_PLEN;
                 MAIN.Audio->AudioEvalTime=(real)MAIN.Audio->AudioEvalTotalSamples/MAIN.Audio->AudioSampleRate;
-            }
+            }else{ any=0;}
         }
         out[i]=MAIN.Audio->AudioSamples[MAIN.Audio->NextAudioSample]/10;
         MAIN.Audio->NextAudioSample++;
