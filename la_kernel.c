@@ -7188,9 +7188,7 @@ void la_PreFrame(){
     if(MAIN.InitArgs.HasAudio) la_AudioPreFrame();
 }
 void la_PostFrame(){
-    for(laListItemPointer* lip=MAIN.DeferredRedrawList.pFirst;lip;lip=lip->pNext){
-        laRedrawPanel(lip->p);
-    }
+    laPanel* p; while(p=lstPopPointer(&MAIN.DeferredRedrawList)){ laRedrawPanel(p); }
     if(MAIN.PostFrame){ MAIN.PostFrame(); }
 }
 void laMainLoop(){
