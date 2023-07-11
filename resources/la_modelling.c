@@ -1255,7 +1255,7 @@ int OPINV_Add(laOperator *a, laEvent *e){
         if(ran){ laRecordAndPush(0,"tns.world","Add object",TNS_HINT_GEOMETRY); laNotifyUsers("tns.world"); }
     }else{ ad->Context=LA_ADD_CTX_MESH;
         if(strSame(str,"PLANE")){
-            tnsMMeshDeselectAll(mo); tnsAddMMeshPlane(mo, 10); tnsMMeshEnsureSelection(mo,ex->SelectMode); ran=1;
+            tnsMMeshDeselectAll(mo); tnsAddMMeshPlane(mo, 1); tnsMMeshEnsureSelection(mo,ex->SelectMode); ran=1;
         }else{ laEnableOperatorPanel(a,a->This,e->x,e->y,200,200,0,0,0,0,0,0,0,0,e); return LA_RUNNING; }
         if(ran){
             tnsMMeshRefreshIndex(mo); tnsInvalidateMeshBatch(mo); 

@@ -76,6 +76,7 @@ typedef void *(*laSubTypeDetachedGet)(void *, void *);
 typedef void *(*laSubTypeDetachedGetNext)(void *, void *);
 typedef void *(*laSubGetTypeF)(void *);// inst, returns type ref.
 typedef int (*laSubUIFilterF)(void* parent, void* inst); // 1 show, 0 discard.
+typedef int (*laSubSaveFilterF)(void* parent, void* inst); // 1 save, 0 discard.
 typedef void *(*laSubUIThemeF)(void* parent, void* inst); // return a theme, MAIN.CurrentTheme can always be referenced to produce invert.
 typedef int (*laSubUIGapF)(void* parent, void* inst);
 typedef void (*laSubUICategoryF)(void* parent, void* inst, char *copy_result, char** direct_result);
@@ -382,6 +383,7 @@ STRUCTURE(laSubProp){
     laSubSetStateF SetState;
     laSubGetAmountF GetAmount;
     laSubUIFilterF UiFilter;
+    laSubSaveFilterF SaveFilter;
     laSubUIThemeF GetTheme;
     laSubUIGapF GetGap;
     laSubUICategoryF GetCategory;
@@ -901,7 +903,7 @@ laProp *laAddSubGroup(laPropContainer *Container, const char *Identifier, const 
                       const char *TargetId, laGetNodeTypeFunc GetType, laWidget* DefaultWidget, laUiDefineFunc DefaultUiDef,
                       int OffsetSize, laSubGetInstanceF Get, laSubGetInstanceF GetActive, laSubGetNextF GetNext, laSubSetInstanceF Set,
                       laSubGetStateF GetState, laSubSetStateF SetState, int ListHandleOffset, u64bit Tag);
-void laSubGroupExtraFunctions(laProp* p, laSubUIFilterF* UiFilter, laSubUIThemeF* GetTheme, laSubUIGapF GetGap, laSubUICategoryF GetCategory);
+void laSubGroupExtraFunctions(laProp* p, laSubUIFilterF* UiFilter, laSubSaveFilterF* SaveFilter, laSubUIThemeF* GetTheme, laSubUIGapF GetGap, laSubUICategoryF GetCategory);
 void laSubGroupDetachable(laProp *SubProp, laSubTypeDetachedGet DetachedGet, laSubTypeDetachedGetNext DetachedGetNext);
 
 laProp *laAddOperatorProperty(laPropContainer *Container, const char *Identifier, const char *Name, const char *Description,
