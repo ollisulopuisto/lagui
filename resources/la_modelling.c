@@ -118,8 +118,8 @@ void la_PopulateSelectDataObjects(MSelectData* sd, tnsObject* root, tnsCamera* c
     tnsApplyCameraView(w,h,camera);
     glClearColor(0,0,0,0); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
-    tnsInvalidateEvaluation(root); tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1); tnsEvaluateObjectTree(root,0);
-    tnsDrawObjectTree(root,TNS_EVAL_LAYER_SELECTION,0);
+    tnsInvalidateEvaluation(root); tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1); tnsEvaluateObjectTree(root,0,0);
+    tnsDrawObjectTree(root,TNS_EVAL_LAYER_SELECTION,0,0);
     glDisable(GL_DEPTH_TEST);
     tnsEnableShaderv(T->immShader);
 }

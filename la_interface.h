@@ -912,17 +912,14 @@ STRUCTURE(laCanvasExtra){
 
     laUiItem *ParentUi;
 
-    real ZoomX;
-    real ZoomY;
+    real ZoomX,ZoomY;
 
-    real PanX;
-    real PanY;
+    real PanX,PanY;
 
     int DrawCursor;
     real OnX, TargetX;
     real OnY, TargetY;
-    real ClickedX;
-    real ClickedY;
+    real ClickedX,ClickedY;
 
     int LW,ShowLegend,UiMode;
 
@@ -948,18 +945,16 @@ STRUCTURE(laCanvasExtra){
 
     //3d==========
 
-
     tnsOffscreen *OffScrShadow;
 
     tnsCamera *ViewingCamera; //Always create this one;
     tnsCamera *UsingCamera;
     int Layers[20];
-    int DisplayMode;
+
+    int AsPlayer;
 
     int ShowFloorGrid;
     int ShowAxis[3];
-
-    int LineDrawingMode;
 };
 
 NEED_STRUCTURE(laUiConditionNode);

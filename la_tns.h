@@ -420,7 +420,8 @@ typedef struct _tnsObject tnsObject;
 #define TNS_OBJECT_LIGHT  (1<<2)
 #define TNS_OBJECT_MESH   (1<<3)
 
-#define TNS_OBJECT_FLAGS_SELECTED 1
+#define TNS_OBJECT_FLAGS_SELECTED (1<<0)
+#define TNS_OBJECT_FLAGS_PLAY_DUPLICATE (1<<1)
 
 NEED_STRUCTURE(tnsBatch)
 
@@ -429,7 +430,7 @@ NEED_STRUCTURE(tnsBatch)
 #define TNS_EVAL_LAYER_OUTLINE (1<<2)
 #define TNS_EVAL_LAYER_SELECTION (1<<3)
 
-#define TNS_EvAL_MODE_INIT   (1<<0)
+#define TNS_EVAL_MODE_INIT   (1<<0)
 #define TNS_EVAL_MODE_ALWAYS (1<<1)
 #define TNS_EvAL_MODE_DEINIT (1<<2)
 
@@ -457,7 +458,7 @@ STRUCTURE(tnsEvaluatedInstance){
 };
 STRUCTURE(tnsEvaluateData){
     int Done;
-    int EvaluateMode;
+    int SceneEvaluateMode;
     tnsObject *Active;
     int FillOutline;
     int FillSelectionID;
@@ -505,8 +506,6 @@ STRUCTURE(tnsObject){
     tnsMatrix44d GlobalTransform;
     tnsMatrix44d SelfTransform;
     tnsMatrix44d DeltaTransform;
-    tnsMatrix44d InstanceTransform;
-    //tnsMatrix44d CameraTransform;
 
     tnsObject *Active;  // may be used to store last select info in child objects.
     tnsObject *InRoot;
@@ -518,6 +517,8 @@ STRUCTURE(tnsObject){
     laListHandle Actions;
 
     tnsEvaluateData Evaluated; // runtime
+    tnsEvaluateData EvaluatedPlay;
+    tnsObject* PlayDuplicate;
 };
 
 NEED_STRUCTURE(laNodeInSocket);
@@ -573,8 +574,7 @@ struct _tnsMaterial
 STRUCTURE(tnsInstancer){
     tnsObject Base;
     
-    tnsObject* DefaultInstance;
-    tnsObject* RuntimeInstance;
+    tnsObject* Instance;
 };
 
 STRUCTURE(tnsCamera){
@@ -979,7 +979,7 @@ void tnsSelfTransformValueChanged(tnsObject* o);
 void tnsDeltaTransformValueChanged(tnsObject* o);
 void tnsGlobalTransformValueChanged(tnsObject* o);
 
-void tnsExtractDeltaTransformValue(tnsObject *o);
+void tnsExtrtnsEnsurePlayDuplicateactDeltaTransformValue(tnsObject *o);
 void tnsExtractSelfTransformValue(tnsObject *o);
 void tnsExtractGlobalTransformValue(tnsObject *o);
 
@@ -1111,11 +1111,14 @@ void tnsApplyModelMatrix(tnsMatrix44d m);
 
 void tnsLookAt(tnsObject *o, tnsVector3d Target, tnsVector3d Up);
 
+tnsObject* tnsEnsurePlayDuplicate(tnsObject* o);
+void tnsFreePlayDuplicate(tnsObject* o);
+
 void tnsInvalidateEvaluation(tnsObject* o);
 void tnsFreeEvaluatedArray(tnsEvaluateData* ed);
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed);
 void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID);
-void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED);
+void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int EvaluatePlay);
 void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
     int IsActive, int MeshSelectionType, int InstanceSelectionID);
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData);
@@ -1127,7 +1130,7 @@ void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob);
 void tnsEnsureEvalueatedScene(tnsEvaluateData* ed, tnsObject* root);
 void tnsPrintEvaluatedNode(tnsEvaluatedNode* en,int level);
 
-void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData);
+void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData, int DrawRuntime);
 void tnsDrawObjectOrigins(tnsObject *from, tnsObject *active, int AllOrigins);
 void tnsDrawCursor(tnsObject* root);
 void tnsDrawScene(int W, int H, tnsObject *root);
