@@ -41,7 +41,7 @@
 #define SYSTEMDC DC
 #define SYSTEMRC RC
 #define SYSTEMDISPLAY Display
-#define SYSLOCK SYSLOCK
+#define SYSLOCK pthread_spinlock_t
 #endif
 #ifdef _WIN32
 #include <Windows.h>
@@ -54,6 +54,7 @@
 #define PATH_MAX 4096
 #define SYSLOCK CRITICAL_SECTION
 #endif
+
 
 
 #define NEED_STRUCTURE(a) \
