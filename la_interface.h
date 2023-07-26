@@ -1722,6 +1722,12 @@ STRUCTURE(laSynthNodeOutput){
 
 #include "miniaudio.h"
 
+STRUCTURE(laAudioDevice){
+    laListItem Item;
+    int MiniAudioID;
+    laSafeString Name;
+};
+
 STRUCTURE(laAudio){
     int AudioAny;
     
@@ -1729,7 +1735,10 @@ STRUCTURE(laAudio){
     laSynth* CurrentSynth;
 
     SYSLOCK AudioStatusLock;
+    ma_context MiniAudioContext;
     ma_device AudioDevice;
+    laAudioDevice* UsingDevice;
+    laListHandle AudioDevices;
     laSynth* AudioEvalSynth;
     real AudioFrameInterval;
     real AudioEvalTime; uint64_t AudioEvalTotalSamples;
@@ -1738,8 +1747,10 @@ STRUCTURE(laAudio){
 
 
 int laget_SynthPlaying(laSynth* ss);
+void* laget_FirstAudioDevice(void* unused1,void* unused2);
 void* laget_FirstSynth(void* unused1,void* unused2);
 void laset_CurrentSynth(laAudio* a,laSynth* s);
+void laset_CurrentAudioDevice(laAudio* a,laAudioDevice* ad);
 
 void la_AudioPreFrame();
 
