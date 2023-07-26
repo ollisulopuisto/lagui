@@ -489,7 +489,7 @@ STRUCTURE(LA){
 
     laSafeString *WorkingDirectory;
 
-    //pthread_spinlock_t csNotifier;
+    //SYSLOCK csNotifier;
     laListHandle ThreadNotifiers;
 
     //preference:
@@ -550,7 +550,7 @@ STRUCTURE(LA){
     //LLVMContextRef llvmContext;
     //LLVMModuleRef llvmModule;
 
-    //pthread_spinlock_t csMediaPlay;
+    //SYSLOCK csMediaPlay;
 
     int DetachedViewSwitch;
     int example_int;
@@ -1664,7 +1664,7 @@ STRUCTURE(laSynth){
     laRackPage* Page;
     real Length;
 
-    pthread_spinlock_t Lock;
+    SYSLOCK Lock;
     int Playing;
     real AudioEvalTime;
     real* AudioSamples;
@@ -1711,7 +1711,7 @@ STRUCTURE(laSynthNodeScope){
     laNodeInSocket* In2;
     real *Display1,*Display2; // each PLEN*2, upper/lower bounds.
     int NextSample;
-    pthread_spinlock_t Lock;
+    SYSLOCK Lock;
     laSynth* FromSynth;
 };
 
@@ -1728,7 +1728,7 @@ STRUCTURE(laAudio){
     laListHandle Synths;
     laSynth* CurrentSynth;
 
-    pthread_spinlock_t AudioStatusLock;
+    SYSLOCK AudioStatusLock;
     ma_device AudioDevice;
     laSynth* AudioEvalSynth;
     real AudioFrameInterval;

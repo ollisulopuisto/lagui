@@ -835,7 +835,7 @@ int laGetReadyWith(laInitArguments* ia){
 
     logPrint("Trying to load WinTab for stylus input...\n"); int WtAvailable=1;
     if (!LoadWintab()){ logPrint("WinTab not available.\n"); WtAvailable=0; }
-	if (!gpWTInfoA(0, 0, NULL)){ logPrint("WinTab service is not available. (gpWTInfoA() returns 0).\n"); WtAvailable=0; }
+	elif (!gpWTInfoA(0, 0, NULL)){ logPrint("WinTab service is not available. (gpWTInfoA() returns 0).\n"); WtAvailable=0; }
     if (WtAvailable){ MAIN.WinTabAvailable=1; logPrint("WinTab service is available.\n"); }
 
 #endif
@@ -6972,15 +6972,15 @@ int la_HandleEvents(laWindow *w){
 
     MAIN.CurrentWindow=w;
 
-    //pthread_spin_lock(&MAIN.csNotifier);
+    //laSpinLock(&MAIN.csNotifier);
     while (tn = lstPopItem(&MAIN.ThreadNotifiers)){
-        //pthread_spin_unlock(&MAIN.csNotifier);
+        //laSpinUnlock(&MAIN.csNotifier);
         laNotifyUsers(tn->Path);
         FreeMem(tn);
         //if (MAIN.ThreadNotifiers.pFirst)
-            //pthread_spin_lock(&MAIN.csNotifier);
+            //laSpinLock(&MAIN.csNotifier);
     }
-    //pthread_spin_unlock(&MAIN.csNotifier);
+    //laSpinUnlock(&MAIN.csNotifier);
 
     while (1){
         if (MAIN.ReTriggerOperators) laSendOperatorTriggerEvent();

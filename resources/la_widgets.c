@@ -1573,7 +1573,7 @@ void la_ScopeDraw(laUiItem *ui, int h){
 
     tnsFlush(); tnsLineWidth(3.0);
 
-    pthread_spin_lock(&s->Lock);
+    laSpinLock(&s->Lock);
 
     real b1=s->Brightness1, b2=s->Brightness2; real hcy[3]; tnsRGB2HCY(lcolor,hcy); hcy[2]=0.75;
     real c1[3]; tnsHCY2RGB(hcy,c1);
@@ -1611,7 +1611,7 @@ void la_ScopeDraw(laUiItem *ui, int h){
     tnsColor4d(LA_COLOR3(c1),b2);
     tnsPackAs(GL_LINE_STRIP);
 
-    pthread_spin_unlock(&s->Lock);
+    laSpinUnlock(&s->Lock);
 
     tnsFlush(); tnsLineWidth(1.0);
 

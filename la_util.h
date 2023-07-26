@@ -41,6 +41,7 @@
 #define SYSTEMDC DC
 #define SYSTEMRC RC
 #define SYSTEMDISPLAY Display
+#define SYSLOCK SYSLOCK
 #endif
 #ifdef _WIN32
 #include <Windows.h>
@@ -51,6 +52,7 @@
 #define SYSTEMRC HRC
 #define SYSTEMDISPLAY int
 #define PATH_MAX 4096
+#define SYSLOCK CRITICAL_SECTION
 #endif
 
 
@@ -343,7 +345,7 @@ STRUCTURE(laStaticMemoryPoolNode) {
 STRUCTURE(laStaticMemoryPool) {
 	int         EachSize;
 	laListHandle Pools;
-	//pthread_spinlock_t csMem;
+	//SYSLOCK csMem;
 };
 
 
@@ -711,3 +713,9 @@ void laOpenInternetLink(char* url);
 #ifdef _WIN32
 void usleep(unsigned int usec);
 #endif
+
+
+void laSpinInit(SYSLOCK* lock);
+void laSpinDestroy(SYSLOCK * lock);
+void laSpinLock(SYSLOCK* lock);
+void laSpinUnlock(SYSLOCK* lock);

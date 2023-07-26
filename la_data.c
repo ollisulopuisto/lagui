@@ -479,10 +479,10 @@ void laNotifyUsersPP(laPropPack *pp){
         if (iul->Remove == la_PropPanelUserRemover){
             laPanel *p = iul->Pointer.p;
             if (iul->Which == pp->LastPs->p && iul->FrameDistinguish == p->FrameDistinguish){
-                //pthread_spin_lock(&MAIN.csNotifier);
+                //laSpinLock(&MAIN.csNotifier);
                 if ((iul->Which->PropertyType & LA_PROP_SUB) || iul->ForceRecalc) laRecalcPanel(p);
                 else laRedrawPanel(p);
-                //pthread_spin_unlock(&MAIN.csNotifier);
+                //laSpinUnlock(&MAIN.csNotifier);
             }
         }
     }
@@ -505,9 +505,9 @@ void laNotifySubPropUsers(laProp *prop, void *Instance){
         if (iul->Remove == la_PropPanelUserRemover){
             laPanel *p = iul->Pointer.p;
             if (iul->Which == prop && iul->FrameDistinguish == p->FrameDistinguish){
-                //pthread_spin_lock(&MAIN.csNotifier);
+                //laSpinLock(&MAIN.csNotifier);
                 laRecalcPanel(p);
-                //pthread_spin_unlock(&MAIN.csNotifier);
+                //laSpinUnlock(&MAIN.csNotifier);
             }
         }
     }
@@ -538,9 +538,9 @@ void laThreadNotifyUsers(char *Path){
     laThreadNotifier *tn = CreateNew(laThreadNotifier);
     strCopyFull(tn->Path, Path);
 
-    //pthread_spin_lock(&MAIN.csNotifier);
+    //laSpinLock(&MAIN.csNotifier);
     lstAppendItem(&MAIN.ThreadNotifiers, tn);
-    //pthread_spin_unlock(&MAIN.csNotifier);
+    //laSpinUnlock(&MAIN.csNotifier);
 }
 
 void la_SetPropMathcerContext(laPanel *p){

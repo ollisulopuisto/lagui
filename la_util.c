@@ -1184,7 +1184,7 @@ void *memStaticAcquireThread(laStaticMemoryPool *smp, int size){
     laStaticMemoryPoolNode *smpn = smp->Pools.pFirst;
     void *ret;
 
-    //pthread_spin_lock(&smp->csMem);
+    //laSpinLock(&smp->csMem);
 
     if (!smpn || (smpn->UsedByte + size) > LA_MEMORY_POOL_128MB) smpn = memNewStaticPool(smp);
 
@@ -1192,7 +1192,7 @@ void *memStaticAcquireThread(laStaticMemoryPool *smp, int size){
 
     smpn->UsedByte += size;
 
-    //pthread_spin_unlock(&smp->csMem);
+    //laSpinUnlock(&smp->csMem);
 
     return ret;
 }
@@ -2196,5 +2196,32 @@ void usleep(unsigned int usec){
     SetWaitableTimer(timer, &ft, 0, NULL, NULL, 0);
     WaitForSingleObject(timer, INFINITE);
     CloseHandle(timer);
+}
+
+void laSpinInit(SYSLOCK* lock) {
+    InitializeCriticalSection(lock);
+}
+void laSpinDestroy(SYSLOCK* lock) {
+    DeleteCriticalSection(lock);
+}
+void laSpinLock(SYSLOCK* lock) {
+    EnterCriticalSection(lock);
+}
+void laSpinUnlock(SYSLOCK* lock) {
+    LeaveCriticalSection(lock);
+}
+#endif
+#ifdef __linux__
+void laSpinInit(SYSLOCK* lock) {
+    laSpinInit(lock);
+}
+void laSpinDestroy(SYSLOCK* lock) {
+    laSpinDestroy(lock);
+}
+void laSpinLock(SYSLOCK* lock) {
+    pthread_spin_lock(lock);
+}
+void laSpinUnlock(SYSLOCK* lock) {
+    pthread_spin_unlock(lock);
 }
 #endif
