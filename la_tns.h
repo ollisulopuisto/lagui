@@ -519,6 +519,7 @@ STRUCTURE(tnsObject){
     tnsEvaluateData Evaluated; // runtime
     tnsEvaluateData EvaluatedPlay;
     tnsObject* PlayDuplicate;
+    tnsObject* EditDuplicateTemp;
 };
 
 NEED_STRUCTURE(laNodeInSocket);
@@ -1036,7 +1037,7 @@ tnsMeshObject *tnsCreateMeshEmpty(tnsObject *under, char *Name, real AtX, real A
 tnsMeshObject *tnsCreateMeshPlane(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size);
 
 int tnsMergeMeshObjects(tnsMeshObject* into, tnsMeshObject* mo);
-tnsMeshObject* tnsDuplicateMeshObjects(tnsMeshObject* from);
+tnsMeshObject* tnsDuplicateMeshObject(tnsMeshObject* from);
 
 void tnsInitMeshPlane(tnsMeshObject* mo, real size);
 void tnsAddMMeshPlane(tnsMeshObject* mo, real size);

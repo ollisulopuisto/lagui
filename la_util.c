@@ -1445,6 +1445,10 @@ void strToLower(char *Str){
         p++;
     }
 }
+int tolowerGuarded(int a) {
+    if (a >= 'A' && a <= 'Z') a -= 'A' - 'a';
+    return a;
+}
 
 laStringSplitor *strSplitPath(char *path,char terminator){
     laStringPart *sp;

@@ -114,7 +114,7 @@ int tnsMergeMeshObjects(tnsMeshObject* into, tnsMeshObject* mo){
     }
     tnsDestroyObject(mo); return 1;
 }
-tnsMeshObject* tnsDuplicateMeshObjects(tnsMeshObject* from){
+tnsMeshObject* tnsDuplicateMeshObject(tnsMeshObject* from){
     if(from->Base.Type!=TNS_OBJECT_MESH) return 0;
     tnsMeshObject* to = memAcquireHyper(sizeof(tnsMeshObject));
     tnsInitObjectBase(to, from->Base.ParentObject?from->Base.ParentObject:from->Base.InRoot, from->Base.Name->Ptr, TNS_OBJECT_MESH,0,0,0,0,0,0,0,0,1);

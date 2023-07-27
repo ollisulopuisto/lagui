@@ -31,6 +31,7 @@
 #include "la_icon.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <ctype.h>
 #ifdef __linux__
 #include <fcntl.h>
 #include <unistd.h>
@@ -639,6 +640,7 @@ void strMakeDifferentName(char * Target);
 void strReplaceCharacter(char * Str, char Find, char Replace);
 void strToUpper(char * Str);
 void strToLower(char * Str);
+int tolowerGuarded(int a);
 
 laStringSplitor *strSplitPath(char *path,char terminator);
 int strMakeInstructions(laStringSplitor** result,char * content);

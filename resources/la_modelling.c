@@ -1346,11 +1346,18 @@ int OPINV_Duplicate(laOperator *a, laEvent *e){
     if(!mo || mo->Base.Type!=TNS_OBJECT_MESH || mo->Mode==TNS_MESH_EDIT_MODE){ return LA_CANCELED; }
 
     laListHandle pending={0}; la_PopulateSelectedMeshObjects(root,&pending);
-    tnsMeshObject* o; tnsMeshObject* no;while(o=lstPopPointer(&pending)){ if(o->Mode==TNS_MESH_EDIT_MODE) continue;
-        if(no=tnsDuplicateMeshObjects(o)){ no->Base.Flags|=TNS_OBJECT_FLAGS_SELECTED; o->Base.Flags&=(~TNS_OBJECT_FLAGS_SELECTED); 
-            if(mo==o){ memAssignRef(root,&root->Active,no); } ran++; 
+    tnsMeshObject* o; tnsMeshObject* no; laListItemPointer* lip;
+    for(lip=pending.pFirst;lip;lip=lip->pNext){ o=lip->p; o->Base.EditDuplicateTemp=0; if (o->Mode == TNS_MESH_EDIT_MODE) continue;
+        if (no = tnsDuplicateMeshObject(o)){ o->Base.EditDuplicateTemp=no;
+            no->Base.Flags |= TNS_OBJECT_FLAGS_SELECTED; o->Base.Flags &= (~TNS_OBJECT_FLAGS_SELECTED);
+            if (mo == o) { memAssignRef(root, &root->Active, no); } ran++;
         }
     }
+    for (lip = pending.pFirst;lip;lip=lip->pNext){ o=lip->p; no = o->Base.EditDuplicateTemp;
+        tnsObject* NewParent=o->Base.ParentObject?o->Base.ParentObject->EditDuplicateTemp:0;
+        if(NewParent){ tnsUnparentObject(no,1); tnsParentObject(no,NewParent,1); }
+    }
+    while(o=lstPopPointer(&pending)){ o->Base.EditDuplicateTemp=0; }
     
     if(ran){
         laRecordAndPush(0,"tns.world","Merge mesh objects",TNS_HINT_GEOMETRY); laNotifyUsers("tns.world");

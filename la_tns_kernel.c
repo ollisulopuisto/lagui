@@ -3249,8 +3249,9 @@ void tnsInitObjectBase(tnsObject *o, tnsObject *under, char *Name, int Type,
     tnsLoadIdentity44d(o->DeltaTransform);
     tnsSelfTransformValueChanged(o);
     lstAppendItem(&T->World->AllObjects, o);
-    if (under){ lstAppendPointer(&under->ChildObjects, o);
-        tnsObject* root=under->Type==TNS_OBJECT_ROOT?under:under->InRoot; memAssignRef(o, &o->InRoot, root); 
+    if (under){ lstAppendPointer(&under->ChildObjects, o); int isroot=(under->Type==TNS_OBJECT_ROOT);
+        tnsObject* root=isroot?under:under->InRoot; memAssignRef(o, &o->InRoot, root);
+        if(!isroot){ o->ParentObject=under; }
     }
 }
 int tnsCheckParentable(tnsObject* child, tnsObject* parent){
