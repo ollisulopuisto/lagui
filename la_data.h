@@ -845,6 +845,7 @@ void la_GetPropPackPath(laPropPack *pp, char *result);
 laItemUserLinker *laUseDataBlock(void* HyperUserMem, laProp *Which, unsigned int FrameDistinguish, void *User, laUserRemoveFunc Remover, int ForceRecalc);
 void laStopUsingDataBlock(void* HyperUserMem, laProp *prop, laPanel *p);
 void laDataBlockNoLongerExists(void *HyperUserMem, laListHandle* UserList);
+void la_PrintUserList(void* HyperUserMem);
 
 void laThrowToTrashBin(void* Data, char *ContainerString);
 

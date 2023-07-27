@@ -137,6 +137,15 @@ void laDataBlockNoLongerExists(void *HyperUserMem, laListHandle* UserList){
         memFree(iul);
     }
 }
+void la_PrintUserList(void* HyperUserMem){
+    laItemUserLinker* iul, * next_iul; laItemUserLinkerLocal* iull; int local;
+    if (!HyperUserMem) return;
+    laListHandle* users = laGetUserList(HyperUserMem, 0, &local); if (!users) return;
+    for (iul = users->pFirst; iul; iul = next_iul) {
+        next_iul = iul->Pointer.pNext;
+        printf("p %x  which %s add %x\n", iul->Pointer.p, iul->Which ? iul->Which->Identifier : "-", iul->Additional);
+    }
+}
 
 //laProp* la_GetGeneralPropFromPath(laProp* General, const char * Path) {
 //	laProp* p;

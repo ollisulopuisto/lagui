@@ -1176,7 +1176,9 @@ int OPINV_NewWindow(laOperator* a, laEvent* e){
 
     if (l && !strSame(strGetArgumentString(a->ExtraInstructionsP, "clean"), "true")){
         laLayout* nextl=l->Item.pPrev?l->Item.pPrev:l->Item.pNext;
-        w->CurrentLayout=nextl; lstRemoveItem(&w->Layouts, l); lstAppendItem(&nw->Layouts, l); nw->CurrentLayout=l;
+        memAssignRef(w, &w->CurrentLayout, nextl);
+        lstRemoveItem(&w->Layouts, l); lstAppendItem(&nw->Layouts, l);
+        memAssignRef(nw, &nw->CurrentLayout, l);
         laRenameWindow(nw, l->ID->Ptr);
         laRenameWindow(w, w->CurrentLayout->ID->Ptr);
     }else{
@@ -1435,8 +1437,10 @@ int OPINV_SwitchLayout(laOperator *a, laEvent *e){
         return LA_RUNNING;
     }
 
-    if (strSame(strGetArgumentString(a->ExtraInstructionsP, "reverse"), "true")) w->CurrentLayout = w->CurrentLayout->Item.pPrev ? w->CurrentLayout->Item.pPrev : w->Layouts.pLast;
-    else w->CurrentLayout = w->CurrentLayout->Item.pNext ? w->CurrentLayout->Item.pNext : w->Layouts.pFirst;
+    laLayout* newlayout;
+    if (strSame(strGetArgumentString(a->ExtraInstructionsP, "reverse"), "true")) newlayout = w->CurrentLayout->Item.pPrev ? w->CurrentLayout->Item.pPrev : w->Layouts.pLast;
+    else newlayout = w->CurrentLayout->Item.pNext ? w->CurrentLayout->Item.pNext : w->Layouts.pFirst;
+    memAssignRef(w, &w->CurrentLayout, newlayout);
 
     laRenameWindow(w, w->CurrentLayout->ID->Ptr);
 
