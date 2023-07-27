@@ -184,7 +184,7 @@ STRUCTURE(laPropPack){
     laPropStep *LastPs;
     laPropPack *RawThis;
     char LastIndex;
-    void *CopyRef;       //Also template creation
+    //char ReusedPs;
 };
 
 STRUCTURE(laProp){

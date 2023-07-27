@@ -278,7 +278,9 @@ int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, voi
 
         if (!Path || !Path[0] || !ss){
             if (Base){
-                la_NewPropStep(Self, Base->LastPs->p,Base->LastPs->UseInstance,Base->LastPs->Type);
+                Self->LastPs = Base->LastPs;
+                //Self->ReusedPs = 1;
+                //la_NewPropStep(Self, Base->LastPs->p,Base->LastPs->UseInstance,Base->LastPs->Type);
             }
         }
     }
