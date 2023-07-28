@@ -402,7 +402,7 @@ void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id,
     strsource = "";
     switch (type) {
     case GL_DEBUG_TYPE_ERROR:               strsource = "Type: Error"; break;
-    case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: strsource = "Type: Deprecated Behaviour"; break;
+    case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: return; strsource = "Type: Deprecated Behaviour"; break;
     case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:  strsource = "Type: Undefined Behaviour"; break;
     case GL_DEBUG_TYPE_PORTABILITY:         strsource = "Type: Portability"; break;
     case GL_DEBUG_TYPE_PERFORMANCE:         strsource = "Type: Performance"; break;
@@ -438,7 +438,7 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     glEnable(GL_DEBUG_OUTPUT);
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
     glDebugMessageCallback(glDebugOutput, 0);
-    glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, 0, GL_TRUE);
+    glDebugMessageControl(GL_DONT_CARE, GL_DEBUG_TYPE_ERROR, GL_DONT_CARE, 0, 0, GL_TRUE);
 
     RECT rc; GetClientRect(window->win, &rc);
     window->CW = rc.right - rc.left;
@@ -1864,7 +1864,7 @@ void la_PanelDrawDescendBorder(laPanel *Panel, laBoxedTheme *bt, int Width, real
     tnsVertex2d(Panel->X-1, Panel->Y + Panel->H+1);
     tnsVertex2d(Panel->X+1 + Panel->W, Panel->Y + Panel->H+1);
     tnsVertex2d(Panel->X+1 + Panel->W, Panel->Y-1);
-    tnsPackAs(GL_LINE_LOOP);
+    tnsLineWidth(2.0); tnsPackAs(GL_LINE_LOOP); tnsLineWidth(1.0);
 }
 
 int la_AnimateUiListRecursive(laUiList *uil);
@@ -1960,7 +1960,7 @@ void la_PanelDefDraw(laWindow *w, laPanel *p, laBoxedTheme *bt){
             if (!p->IsMenuPanel){
                 la_PanelDrawDescendBorder(p, bt, MAIN.SolidShadowLength, MAIN.FloatingAlpha);
             }
-            glLineWidth(2.0); tnsFlush(); glLineWidth(1.0);
+            tnsFlush();
         }
 
         la_PanelDrawToWindow(p, w);

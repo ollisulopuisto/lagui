@@ -130,6 +130,7 @@ void tnsSwitchToCurrentWindowContext(void *wnd){
 #endif
 #ifdef _WIN32
     wglMakeCurrent(win->hdc, win->glc);
+    tnsUnbindTexture(); tnsUseNoTexture(); // reset states needed for fonts to work correctly??
 #endif
 };
 void tnsViewportWithScissor(int x, int y, int w, int h){
@@ -2809,6 +2810,7 @@ tnsFontSingleCharacter *tfntFetchCharTextureIDW(uint32_t ch, int UseMono){
         }
     }
 
+    if(ch<128) printf("%c\n", ch);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexSubImage2D(GL_TEXTURE_2D, 0, fsc->bufferx, fsc->buffery, w, h, GL_RED, GL_UNSIGNED_BYTE, buf);
 
