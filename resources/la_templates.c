@@ -1269,7 +1269,8 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
 
             laShowLabel(muil, mc, "Wacom Devices:", 0, 0);
 #ifdef _WIN32
-            b=laBeginRow(muil,mcl,0,0); laShowLabel(muil, mcl, "Driver:", 0, 0)->Flags|=LA_TEXT_ALIGN_RIGHT;
+            b=laBeginRow(muil,mcl,0,0); laShowSeparator(muil,mcl)->Expand=1;
+            laShowLabel(muil, mcl, "Driver:", 0, 0)->Flags|=LA_TEXT_ALIGN_RIGHT;
             laShowItem(muil, mcl, 0, "LA_refresh_controllers")->Flags|=LA_UI_FLAGS_ICON;
             laEndRow(muil, b);
             laShowItem(muil, mcr, 0, "la.user_preferences.wacom_driver");
