@@ -420,24 +420,23 @@ void la_DestroyWindow(laWindow *wnd){
     if (!wnd) return;
     
     la_StopAllOperators();
-
     strSafeDestroy(&wnd->Title);
 
-    la_PrintUserList(wnd);
-    printf("----\n");
+    //la_PrintUserList(wnd);
+    //printf("----\n");
 
     while (p = lstPopItem(&wnd->Panels)){ laDestroySinglePanel(p,1); }
     while (l = lstPopItem(&wnd->Layouts)){
         laDestroyBlocksRecursive(l->FirstBlock);
-        la_PrintUserList(l);
-        printf("%x %s\n", l, l->ID->Ptr);
+        //la_PrintUserList(l);
+        //printf("%x %s\n", l, l->ID->Ptr);
         strSafeDestroy(&l->ID);
         memFree(l);
-        la_PrintUserList(wnd);
-        printf("----\n");
+        //la_PrintUserList(wnd);
+        //printf("----\n");
     }
-    printf("----\n%x\n",wnd);
-    la_PrintUserList(wnd);
+    //printf("----\n%x\n",wnd);
+    //la_PrintUserList(wnd);
     la_DestroySystemWindow(wnd);
     lstRemoveItem(&MAIN.Windows, wnd);
 

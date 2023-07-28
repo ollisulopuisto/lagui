@@ -103,12 +103,12 @@ void la_UpdateControllerStatus(){
             if(event.type&LA_JS_EVENT_BUTTON){
                 if(event.number>=c->NumButtons) continue;
                 c->ButtonValues[event.number]=event.value; HasEvent=1;
-                printf("b %d %d\n", event.number, event.value);
+                //printf("b %d %d\n", event.number, event.value);
             }
             if(event.type&LA_JS_EVENT_AXIS){
                 if(event.number>=c->NumAxes) continue;
-                c->AxisValues[event.number]=event.value;
-                printf("a %d %d\n", event.number, event.value); HasEvent=1;
+                c->AxisValues[event.number]=event.value; HasEvent=1;
+                //printf("a %d %d\n", event.number, event.value);
             }
         }
         if(bytes<=0){ struct stat buffer; if(stat(c->Path->Ptr,&buffer)<0){ c->Error=1; HasEvent=1; } }

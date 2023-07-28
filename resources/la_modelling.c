@@ -224,7 +224,7 @@ int la_SelectGetClosest(MSelectData* sd, int uix, int uiy, int radius, int *Elem
         }
         //printf("\n");
     }
-    printf("%d %d\n",MinID, MinIDe);
+    //printf("%d %d\n",MinID, MinIDe);
     free(buf);
     if(MinID && MinIDe){ if(MinD<MinDe*5){ *ElemType=0; return MinID; } }
     if(MinIDe){ *ElemType=TNS_MMESH_EDGE_BIT; return MinIDe; }
