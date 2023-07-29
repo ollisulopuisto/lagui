@@ -127,6 +127,8 @@ void tnsSwitchToCurrentWindowContext(void *wnd){
 #ifdef __linux__
     glXMakeCurrent(MAIN.dpy,win->win, MAIN.glc);//on intel it should not be win->glc?
     //glXMakeContextCurrent(MAIN.dpy, win->win, win->win, win->glc);
+    //tnsUnbindTexture(); tnsUseNoTexture(); // reset states needed for fonts to work correctly??
+    //tnsDrawToScreen();
 #endif
 #ifdef _WIN32
     wglMakeCurrent(win->hdc, win->glc);
