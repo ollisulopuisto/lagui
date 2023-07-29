@@ -1702,9 +1702,11 @@ void laEnsurePanelInBound(laPanel *p, laUiList *uil){
     }else{
         if (p->X+p->W < LA_RH*5) p->X = LA_RH*5-+p->W;
         if (p->Y < 0) p->Y = 0;
-        if (p->X > cw-LA_RH*2) p->X = cw-LA_RH*2;
-        if (p->Y > ch-LA_RH*2) p->Y = ch-LA_RH;
-        if (p->W > cw){ p->W = cw; } if (p->H > ch){ p->H = ch; }
+        if ((!p->Block)&&(!p->IsMenuPanel)){
+            int cw2=cw-LA_RH*2,ch2=ch-LA_RH*2;
+            if (p->X > cw2){ p->X = cw2; } if (p->Y > ch2){ p->Y = ch2; }
+            if (p->W > cw2){ p->W = cw2; } if (p->H > ch2){ p->H = ch2; }
+        }
     }
 
     if((!p->IsMenuPanel) && (p->Mode!=LA_PANEL_FLOATING_PASSIVE)){
@@ -1722,6 +1724,15 @@ void laEnsurePanelInBound(laPanel *p, laUiList *uil){
     p->TW = p->W; p->TH = p->H;
 
     if (p->OffScr){ tnsEnsureOffscreenStatus(p->OffScr, p->W,p->H); }
+}
+void laPlacePanelForCreation(laPanel *p){
+    int cw = MAIN.CurrentWindow->CW; int ch = MAIN.CurrentWindow->CH; int PH = p->TH;
+    if ((!p->Block)&&(!p->IsMenuPanel)&&(!p->Parent)){
+        if (p->X+p->W > cw-LA_RH){ p->X = cw-LA_RH-p->W; }
+        if (p->Y+p->H > ch-LA_RH){ p->Y = ch-LA_RH-p->H; }
+        if (p->X < LA_RH){ p->X = LA_RH; } if (p->Y < LA_RH){ p->Y = LA_RH; }
+        p->TX=p->X; p->TY=p->Y;
+    }
 }
 void la_SetPanelMatrix(laPanel *p, laBoxedTheme *bt){
     tnsDrawToOffscreen(p->OffScr, 1, 0);
@@ -2668,15 +2679,11 @@ laPanel *la_NewPanel(laUiTemplate* uit, int X, int Y, int W, int H, int MaxW, in
     p->W = p->TW = (W < 0 ? CW + W - p->X : W);
     p->H = p->TH = (H < 0 ? CH + H - p->Y : H);
 
-    p->MaxW = MaxW;
-    p->MaxH = MaxH;
-    p->MinW = MinW;
-    p->MinH = MinH;
+    p->MaxW = MaxW; p->MaxH = MaxH;
+    p->MinW = MinW; p->MinH = MinH;
 
-    p->SL = SnapL;
-    p->ST = SnapT;
-    p->SR = SnapR;
-    p->SB = SnapB;
+    p->SL = SnapL; p->ST = SnapT;
+    p->SR = SnapR; p->SB = SnapB;
 
     if (p->SR) p->X = CW - p->W - p->SR;
     if (p->SB) p->Y = CH - p->H - p->SB;
@@ -2722,12 +2729,8 @@ laPanel *laCreatePanelT(laBlock *b, laUiTemplate* uit){
 
     p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
 
-    while (b->B1){
-        b = b->B1;
-    }
-    lstPushItem(&b->Panels, p);
-    p->Block = b;
-    b->CurrentPanel = p;
+    while (b->B1){ b = b->B1; } lstPushItem(&b->Panels, p);
+    p->Block = b; b->CurrentPanel = p;
 
     if(uit->PropFunc){ uit->PropFunc(p); }
     uit->Define(&p->UI, &p->PP, &p->PropLinkPP, 0, 0);
@@ -2746,6 +2749,8 @@ laPanel *laCreateTopPanel(laWindow *w, char *template_id, int X, int Y, int W, i
     laPanel *p = la_NewPanel(uit, X, Y, W, H, MaxW, MaxH, MinW, MinH, SnapL, SnapR, SnapT, SnapB);
     p->Mode = LA_PANEL_FLOATING_TOP;
 
+    laPlacePanelForCreation(p);
+
     if(uit){
         laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, p->PanelTemplate->Header);
     }
@@ -2755,8 +2760,7 @@ laPanel *laCreateTopPanel(laWindow *w, char *template_id, int X, int Y, int W, i
     return p;
 }
 void laShowPanel(laPanel *p){
-    p->Show = 1;
-    laNotifyUsers("la.windows.panels_hidden");
+    p->Show = 1; laNotifyUsers("la.windows.panels_hidden");
 }
 void laShowPanelWithDropDownEffect(laPanel *p){
     laShowPanel(p);

@@ -1280,12 +1280,14 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowItemFull(muil, mcr, 0, "LA_refresh_controllers",0,"text=Refresh",0,0);
 #endif
         }
-        muil = laAddTabPage(bracket, "Audio");{
-            mc = laFirstColumn(muil); laSplitColumn(muil, mc, 0.5);
-            mcl = laLeftColumn(mc, 0); mcr = laRightColumn(mc, 0);
-            laShowLabel(muil,mc,"Audio Device:",0,0);
-            laShowItemFull(muil,mcl,0,"la.audio.current_audio_device",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
-            laShowItem(muil,mcr,0,"LA_refresh_audio_devices");
+        if(MAIN.InitArgs.HasAudio){
+            muil = laAddTabPage(bracket, "Audio");{
+                mc = laFirstColumn(muil); laSplitColumn(muil, mc, 0.5);
+                mcl = laLeftColumn(mc, 0); mcr = laRightColumn(mc, 0);
+                laShowLabel(muil,mc,"Audio Device:",0,0);
+                laShowItemFull(muil,mcl,0,"la.audio.current_audio_device",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+                laShowItem(muil,mcr,0,"LA_refresh_audio_devices");
+            }
         }
 
         muil = laAddTabPage(bracket, "Resource");{
