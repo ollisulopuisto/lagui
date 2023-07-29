@@ -115,26 +115,42 @@ extern LA MAIN;
 void InitGLRenderEnviornment(){
     glEnable(GL_SCISSOR_TEST);
 };
-void tnsSwitchToCurrentWindowContext(void *wnd){
-    //HGLRC current = wglGetCurrentContext(), hglrc = wnd->SystemGLRC;
-    //HDC hdc = wnd->SystemDC;
-//
-    ////if (hglrc != current)
-    //int a = GetLastError();
-//
-    //int s = wglMakeCurrent(hdc, hglrc);
-    laWindow* win = wnd;
 #ifdef __linux__
-    glXMakeCurrent(MAIN.dpy,win->win, MAIN.glc);//on intel it should not be win->glc?
-    //glXMakeContextCurrent(MAIN.dpy, win->win, win->win, win->glc);
-    //tnsUnbindTexture(); tnsUseNoTexture(); // reset states needed for fonts to work correctly??
-    //tnsDrawToScreen();
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win){
+    glXMakeContextCurrent(MAIN.dpy, win, win, context); T->CurrentContext=context; T->CurrentWindow=win;
+    tnsUnbindTexture(); tnsUseNoTexture();
+};
 #endif
 #ifdef _WIN32
-    wglMakeCurrent(win->hdc, win->glc);
-    tnsUnbindTexture(); tnsUseNoTexture(); // reset states needed for fonts to work correctly??
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSTEMDC hdc){
+    wglMakeCurrent(hdc, context); T->CurrentContext=context; T->CurrentDC=hdc;
+    tnsUnbindTexture(); tnsUseNoTexture();
+};
+#endif
+void tnsSwitchToCurrentWindowContext(laWindow* w){
+#ifdef __linux__
+    tnsContextMakeCurrent(w->glc,w->win);
+#endif
+#ifdef _WIN32
+    tnsContextMakeCurrent(w->glc,w->hdc);
 #endif
 };
+
+void tnsDeleteContext(SYSGLCONTEXT glc){
+#ifdef __linux__
+    glXDestroyContext(MAIN.dpy,glc);
+#endif
+#ifdef _WIN32
+    wglDeleteContext(glc);
+#endif
+    for(tnsOffscreen* o=T->Offscreens.pFirst;o;o=o->Item.pNext){
+        if(o->FboContext==glc){ o->FboContext=0; }
+    }
+}
+void tnsBindVertexArray(GLuint vao){
+    T->CurrentVAO=vao; glBindVertexArray(vao);
+}
+
 void tnsViewportWithScissor(int x, int y, int w, int h){
     tnsShader *current_shader = 0;
     glEnable(GL_SCISSOR_TEST);
@@ -1247,10 +1263,12 @@ void tnsSetRayShaderUniformTextures(tnsOffscreen* doff){
     glUniform1i(T->RayShader->iTexColor, 0); glUniform1i(T->RayShader->iTexNormal, 1); glUniform1i(T->RayShader->iTexGPos, 2);
 }
 
+void tnsInit(){
+    T = memAcquire(sizeof(tnsMain));
+    T->World=memAcquire(sizeof(tnsWorld));
+}
 void tnsInitRenderKernel(int matrixStackLevel){
     tnsCommand *c;
-    T = memAcquireHyper(sizeof(tnsMain));
-    T->World=memAcquire(sizeof(tnsWorld));
     GLuint m_nQuadVAO;
 
     T->GLVersionStr = glGetString(GL_VERSION);
@@ -1265,10 +1283,6 @@ void tnsInitRenderKernel(int matrixStackLevel){
     tnsInitFirstLevel(&T->stack);
 
     T->StateLineWidth=T->SetLineWidth=1; T->StatePointSize=T->SetPointSize=1;
-
-    /* Needed for gl3.3+ */
-    glGenVertexArrays(1,&T->GlobalVAO);
-    glBindVertexArray(T->GlobalVAO);
 
     arrEnsureLength(&T->Vert, T->NextVert, &T->MaxVert, sizeof(GLfloat));
     glGenBuffers(1, &T->VertBufObject);
@@ -1372,16 +1386,13 @@ void tnsQuit(){
     glDeleteBuffers(1, &T->TexCoordBufObject);
     glDeleteBuffers(1, &T->IndexBufObject);
 
-    glBindVertexArray(0);
-    glDeleteVertexArrays(1,&T->GlobalVAO);
-
     FreeMem(T->stack.level);
     memFree(T->World);
     memFree(T);
 }
 
 void tnsRestoreFromNanoVG(){
-    glBindVertexArray(T->GlobalVAO);
+    glBindVertexArray(T->CurrentVAO);
     tnsUseImmShader(); tnsEnableShaderv(T->immShader);
 	glActiveTexture(GL_TEXTURE0);
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
@@ -2331,7 +2342,14 @@ const GLuint TNS_ATTACHMENT_ARRAY_0_1_2[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTA
 const GLenum TNS_WINDOW_DRAWBUFFER_ARRAY[] = {GL_BACK};
 
 tnsOffscreen *tnsCreateOffscreenHandle(){
-    tnsOffscreen *toff = CreateNew(tnsOffscreen);
+    if(!T->CurrentContext){ printf("tnsCreateOffscreenHandle() called without GL Context. Exiting"); exit(0); }
+    tnsOffscreen *toff = CreateNew(tnsOffscreen); toff->FboContext=T->CurrentContext;
+#ifdef _WIN32
+    toff->FboDC=T->CurrentDC;
+#endif
+#ifdef __linux__
+    toff->FboWindow=T->CurrentWindow;
+#endif
     glGenFramebuffers(1, &toff->FboHandle);
     lstAppendItem(&T->Offscreens, toff);
     return toff;
@@ -2363,12 +2381,8 @@ void tnsAttach2DOffscreenBuffer(tnsOffscreen *target, GLuint attatchment, tnsTex
         //glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
     GLenum result = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-    //if (result == GL_FRAMEBUFFER_COMPLETE) {
-    //	printf("Framebuffer complete!\n");
-    //}
-    //else {
-    //	printf("Framebuffer incomplete!\n");
-    //}
+    //if (result == GL_FRAMEBUFFER_COMPLETE) { printf("Framebuffer complete!\n"); }
+    //else { printf("Framebuffer incomplete!\n"); }
 }
 void tnsDetach2DOffscreenBuffer(tnsOffscreen *target, GLuint which_attach_point){
     if (which_attach_point >= GL_COLOR_ATTACHMENT0 && which_attach_point <= GL_COLOR_ATTACHMENT15){
@@ -2425,19 +2439,50 @@ tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h, int Multisample){
     return toff;
 }
 
-void tnsConfigureOffscreen(tnsOffscreen *off, int w, int h){
-    tnsTexture* t=off->pColor[0];
-    t->Width = w; t->Height = h; tnsConfigure2DTexture(t);
-    t=off->pDepth;
-    if(t){
-        t->Width = w; t->Height = h; tnsConfigure2DTexture(t);
+void tnsRecreateFBO(tnsOffscreen *off){
+    if(off->FboContext){
+#ifdef __linux__
+        SYSWINDOW sw=T->CurrentWindow; SYSGLCONTEXT sc=T->CurrentContext;
+        tnsContextMakeCurrent(off->FboContext,off->FboWindow);
+        glDeleteFramebuffers(1, &off->FboHandle);
+        tnsContextMakeCurrent(sc,sw);
+        off->FboContext=sc; off->FboWindow=sw;
+#endif
+#ifdef _WIN32
+        SYSTEMDC sd=T->CurrentDC; SYSGLCONTEXT sc=T->CurrentContext;
+        tnsContextMakeCurrent(off->FboContext,off->FboDC);
+        glDeleteFramebuffers(1, &off->FboHandle);
+        tnsContextMakeCurrent(sc,sd);
+        off->FboContext=sc; off->FboDC=sd;
+#endif
     }
+    glGenFramebuffers(1, &off->FboHandle);
+    if(off->pColor[0]) tnsAttach2DOffscreenBuffer(off, GL_COLOR_ATTACHMENT0, off->pColor[0]);
+    if(off->pColor[1]) tnsAttach2DOffscreenBuffer(off, GL_COLOR_ATTACHMENT1, off->pColor[1]);
+    if(off->pColor[2]) tnsAttach2DOffscreenBuffer(off, GL_COLOR_ATTACHMENT2, off->pColor[2]);
+    if(off->pColor[3]) tnsAttach2DOffscreenBuffer(off, GL_COLOR_ATTACHMENT3, off->pColor[3]);
+    if(off->pDepth){ tnsAttach2DOffscreenBuffer(off, GL_DEPTH_ATTACHMENT, off->pDepth);
+        if(off->pDepth->GLTexBitsType==GL_DEPTH_STENCIL) tnsAttach2DOffscreenBuffer(off, GL_STENCIL_ATTACHMENT, off->pDepth);
+    }
+}
+void tnsEnsureOffscreenContext(tnsOffscreen *off){
+    if(off->FboContext!=T->CurrentContext){ tnsRecreateFBO(off); }
+}
+void tnsEnsureOffscreenStatus(tnsOffscreen *off, int w, int h){
+    tnsTexture* t=off->pColor[0];
+    tnsEnsureOffscreenContext(off);
+    if(t->Width==w && t->Height==h) return;
+    t->Width = w; t->Height = h; tnsConfigure2DTexture(t);
+    if((t=off->pColor[1])){ t->Width = w; t->Height = h; tnsConfigure2DTexture(t); }
+    if((t=off->pColor[2])){ t->Width = w; t->Height = h; tnsConfigure2DTexture(t); }
+    if((t=off->pColor[3])){ t->Width = w; t->Height = h; tnsConfigure2DTexture(t); }
+    if((t=off->pDepth)){ t->Width = w; t->Height = h; tnsConfigure2DTexture(t); }
 }
 
 void tnsDelete2DOffscreen(tnsOffscreen *o){
     if (!o) return;
-
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    tnsEnsureOffscreenContext(o);
 
     for(int i=0;i<16;i++){
         if(o->pColor[i]){
@@ -2452,7 +2497,6 @@ void tnsDelete2DOffscreen(tnsOffscreen *o){
     }
 
     glDeleteFramebuffers(1, &o->FboHandle);
-    //tnsDeleteTexture(o->pStencil);
 
     lstRemoveItem(&T->Offscreens, o);
     FreeMem(o);

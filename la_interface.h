@@ -342,6 +342,7 @@ STRUCTURE(LA){
     laSafeString* CopyPending;
 
     int GLMajor,GLMinor,BufferSamples;
+    GLuint TempVAO;
     SYSTEMDISPLAY* dpy;
     SYSGLCONTEXT glc;
 #ifdef _WIN32
@@ -586,6 +587,7 @@ STRUCTURE(laWindow){
 
     SYSWINDOW* win;
     SYSGLCONTEXT glc;
+    GLuint vao;
 #ifdef _WIN32
     HDC hdc;
 #endif

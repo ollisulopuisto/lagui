@@ -187,6 +187,15 @@ struct _tnsMain {
     tnsShader *CurrentShader;
     tnsShader *BindedShader;
 
+    GLuint CurrentVAO;
+    SYSGLCONTEXT CurrentContext;
+#ifdef _WIN32
+    SYSTEMDC CurrentDC;
+#endif
+#ifdef __linux__
+    SYSWINDOW CurrentWindow;
+#endif
+
     //int            MatrixMode;
     int IsOffscreen;
     laListHandle Offscreens;
@@ -202,8 +211,6 @@ struct _tnsMain {
     tnsShader* SceneShader;
     tnsShader* SelectionShader;
     tnsShader* FloorShader;
-
-    int GlobalVAO;
 
     tnsShader *uiShader;
     tnsShader *stringShader;
@@ -307,6 +314,13 @@ struct _tnsOffscreen
     tnsTexture *pDepth;
 
     GLuint FboHandle;
+    SYSGLCONTEXT FboContext;
+#ifdef _WIN32
+    SYSTEMDC FboDC;
+#endif
+#ifdef __linux__
+    SYSWINDOW FboWindow;
+#endif
 
     int UseSecondary;
 };
@@ -809,6 +823,7 @@ void tnsUseTransparentGridShader();
 
 void tnsUseImagePeelShader();
 
+void tnsInit();
 void tnsInitRenderKernel(int matrixStackLevel);
 void tnsInitBuiltinShaders();
 void tnsInitWindowDefaultRenderConfig();
@@ -1144,7 +1159,16 @@ tnsMaterial *tnsFindMaterial(char *name);
 void tnsClearAll();
 void tnsClearColorv(real *rgba);
 void tnsClearColor(real r, real g, real b, real a);
-void tnsSwitchToCurrentWindowContext(void *wnd);
+#ifdef __linux__
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win);
+#endif
+#ifdef _WIN32
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSTEMDC hdc);
+#endif
+NEED_STRUCTURE(laWindow)
+void tnsSwitchToCurrentWindowContext(laWindow* w);
+void tnsDeleteContext(SYSGLCONTEXT glc);
+void tnsBindVertexArray(GLuint vao);
 
 void tnsRecalculateVertNormal(tnsVert *v);
 void tnsRecalculateFaceAverageNormal(tnsFace *f);
@@ -1200,7 +1224,7 @@ int tnsTextureMemorySize(tnsTexture *t, int mem);
 
 void tnsDelete2DOffscreen(tnsOffscreen *o);
 tnsOffscreen *tnsCreateOffscreenHandle();
-void tnsConfigureOffscreen(tnsOffscreen *off, int w, int h);
+void tnsEnsureOffscreenStatus(tnsOffscreen *off, int w, int h);
 void tnsAttach2DOffscreenBuffer(tnsOffscreen *target, GLuint attatchment, tnsTexture *use);
 void tnsDetach2DOffscreenBuffer(tnsOffscreen *target, GLuint which_attach_point);
 
