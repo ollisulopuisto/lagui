@@ -1324,6 +1324,21 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowItemFull(muil, mc, 0, "la.themes", LA_WIDGET_COLLECTION_SELECTOR, 0,laui_ThemeListItem,0);
             laShowItemFull(muil, mc, 0, "la.themes", LA_WIDGET_COLLECTION_SINGLE, 0 ,0,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
         }
+
+        muil = laAddTabPage(bracket, "System");{
+            mc = laFirstColumn(muil); laSplitColumn(muil, mc, 0.5);
+            mcl = laLeftColumn(mc, 0); mcr = laRightColumn(mc, 0);
+            laShowLabel(muil,mcl,"OpenGL Debugging:",0,0);
+            if(MAIN.InitArgs.GLDebug){
+                laShowLabel(muil,mc,"OpenGL debugging is force enabled with `--gl-debug`",0,0)->Flags|=LA_UI_FLAGS_DISABLED;
+            }else{
+                laShowItem(muil,mcr,0,"la.user_preferences.enable_gl_debug");
+                laUiItem* b=laOnConditionThat(muil,mc,laPropExpression(0,"la.user_preferences.enable_gl_debug"));{
+                    laShowItem(muil,mcl,0,"la.user_preferences.gl_debug_sync");
+                    laShowItem(muil,mcr,0,"la.user_preferences.gl_debug_level")->Flags|=LA_UI_FLAGS_EXPAND;
+                }laEndCondition(muil,b);
+            }
+        }
     }
 }
 void laui_About(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){

@@ -294,6 +294,7 @@ STRUCTURE(laInitArguments){
     int HasHistories;
     int HasTerminal;
     int HasAudio;
+    int GLDebug;
 };
 
 NEED_STRUCTURE(laAnimation);
@@ -351,6 +352,7 @@ STRUCTURE(LA){
     int WinTabAvailable, WinTabOpened, WinTabMaxPenPressure, WinTabMaxEraserPressure;
 #endif
 #ifdef __linux__
+    Window* win;
     XVisualInfo* xvi;
     GLXFBConfig BestFBC;
     Colormap cmap;
@@ -366,6 +368,11 @@ STRUCTURE(LA){
     int evLastX,evLastY;
 
     int EnableColorManagement;
+
+    int EnableGLDebug;
+    int GLDebugSync;
+    int GLDebugLevel;
+    int GLDebugNeedsUpdate;
 
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
@@ -587,6 +594,7 @@ STRUCTURE(laWindow){
 
     SYSWINDOW* win;
     SYSGLCONTEXT glc;
+    int GLDebugNeedsUpdate;
     GLuint vao;
 #ifdef _WIN32
     HDC hdc;
@@ -1955,6 +1963,8 @@ laCanvasTemplate *la_GetCanvasTemplate(char *TargetContainerID, char* TemplateID
 laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int Hyper);
 laPropContainer* laCanvasHasExtraProps(laCanvasTemplate *ct, int size, int Hyper);
 laUiType *la_RegisterUiType(const char *Identifer, int ForType, const char *UseOperator, laBoxedTheme **bt, laUiDrawFunc *Draw, laUiGetHeightFunc GetHeight, laUiInitFunc Init, laUiDestroyFunc Destroy);
+
+void la_NotifyGLDebugChanges();
 
 void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
