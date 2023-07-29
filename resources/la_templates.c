@@ -375,7 +375,9 @@ void laui_DefaultPanelTitleBar(laUiList *uil, laPropPack *Base, laPropPack *Extr
                 header(uil, Base, Extra, cr, 0);
             }else{
                 for(laProp* p = Extra->LastPs->p->SubProp->Props.pFirst;p;p=p->Item.pNext){
-                    laShowItem(uil, cr, Extra, p->Identifier);
+                    if(p->PropertyType&LA_PROP_SUB){
+                        laShowItemFull(uil, cr, Extra, p->Identifier, LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+                    }else{ laShowItem(uil, cr, Extra, p->Identifier); }
                 }
             }
         }

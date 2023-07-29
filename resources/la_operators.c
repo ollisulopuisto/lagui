@@ -1171,7 +1171,7 @@ int OPINV_DockPanel(laOperator* a, laEvent* e){
 int OPINV_NewWindow(laOperator* a, laEvent* e){
     laWindow* w = a->This?a->This->EndInstance:MAIN.CurrentWindow;
     
-    laWindow* nw =laDesignWindow(w->X,w->Y,w->CW,w->CH);
+    laWindow* nw =laDesignWindow(w->X,w->Y,w->W,w->H);
     laLayout* l=(w->Layouts.pFirst!=w->Layouts.pLast)?w->CurrentLayout:0;
 
     if (l && !strSame(strGetArgumentString(a->ExtraInstructionsP, "clean"), "true")){
@@ -1261,7 +1261,15 @@ int laui_BlockMenu(laOperator *WindowAct, laWindow* w, laLayout *l, laBlock *b, 
         laShowLabel(uil, c, "Panel properties:", 0, 0);
         forp->PanelTemplate->Header(uil, &forp->PP, &forp->PropLinkPP, c, 0);
     }else{
-        laShowLabel(uil, c, "Panel doesn't have configurable property.", 0, 0);
+        if(forp->PropLinkPP.LastPs->p->SubProp->Props.pFirst){
+            for(laProp* p = forp->PropLinkPP.LastPs->p->SubProp->Props.pFirst;p;p=p->Item.pNext){
+                if(p->PropertyType&LA_PROP_SUB){
+                    laShowItemFull(uil, c, &forp->PropLinkPP, p->Identifier, LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);
+                }else{ laShowItem(uil, c, &forp->PropLinkPP, p->Identifier); }
+            }
+        }else{
+            laShowLabel(uil, c, "Panel doesn't have configurable property.", 0, 0);
+        }
     }
 
     //laShowItem(uil, c, 0, "LA_new_panel");
@@ -1283,18 +1291,14 @@ int la_ProcessBlockEvent(laOperator *a, laBlock *b, laEvent *e){
 
         if (b->CurrentPanel){
             if (e->Type == LA_MOUSE_WHEEL_DOWN && b->CurrentPanel->Item.pNext){
-                b->CurrentPanel = b->CurrentPanel->Item.pNext;
-                Executed = 1;
+                b->CurrentPanel = b->CurrentPanel->Item.pNext; Executed = 1;
             }elif (e->Type == LA_MOUSE_WHEEL_UP && b->CurrentPanel->Item.pPrev){
-                b->CurrentPanel = b->CurrentPanel->Item.pPrev;
-                Executed = 1;
+                b->CurrentPanel = b->CurrentPanel->Item.pPrev; Executed = 1;
             }
         }
 
         if(!b->Folded){
-            for (p = b->Panels.pFirst; p; p = p->Item.pNext){
-                tw += (p->TitleWidth + LA_SEAM_W*2);
-            }
+            for (p = b->Panels.pFirst; p; p = p->Item.pNext){ tw += (p->TitleWidth + LA_SEAM_W*2); }
             if (tw > b->W - LA_SEAM_W*2 - LA_RH) ratio = (real)(b->W - LA_SEAM_W*2 - LA_RH) / tw;
 
             if ((e->Type == LA_L_MOUSE_DOWN)){
@@ -1304,14 +1308,12 @@ int la_ProcessBlockEvent(laOperator *a, laBlock *b, laEvent *e){
                 for (p = b->Panels.pFirst; p; p = p->Item.pNext){
                     RT = LT + p->TitleWidth+LA_SEAM_W*2;
                     if (e->x >= b->X + L+LT * ratio && e->x < b->X + L+RT * ratio){
-                        MAIN.CurrentWindow->CurrentLayout->ClickedPanel = p;
-                        b->CurrentPanel = p;
-                        Executed = 1;
+                        MAIN.CurrentWindow->CurrentLayout->ClickedPanel = p; b->CurrentPanel = p; Executed = 1;
                     }
                     LT = RT;
                 }
             }elif (e->Type == LA_MOUSEMOVE){
-                if (abs(e->x - uid->LastX) > LA_RH || abs(e->y - uid->LastY) > LA_RH){
+                if (abs(e->x - uid->LastX) > LA_RH*3 || abs(e->y - uid->LastY) > LA_RH*3){
                     if (MAIN.CurrentWindow->CurrentLayout->ClickedPanel){
                         l = MAIN.CurrentWindow->CurrentLayout;
                         l->DropToBlock = b;

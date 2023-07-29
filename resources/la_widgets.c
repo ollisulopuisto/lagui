@@ -1085,8 +1085,7 @@ void la_UiSeperatorDraw(laUiItem *ui, int h){
     }else{
         tnsUseNoTexture();
         tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
+        real u=(ui->U+ui->B)/2; tnsVertex2d(ui->L, u); tnsVertex2d(ui->R, (ui->U+ui->B)/2);
         tnsPackAs(GL_LINES);
     }
 }
@@ -2720,7 +2719,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
   }
 
   laLocalToPanel(a, &lx, &ly);
-  if (a->ToPanel && ly < a->ToPanel->TitleBar.B) {
+  if (a->ToPanel && ui->U>=a->ToPanel->TitleBar.B && ly < a->ToPanel->TitleBar.B) {
     return LA_FINISHED_PASS;
   }
   uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);

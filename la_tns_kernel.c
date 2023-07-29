@@ -3030,6 +3030,8 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
     int UseMono=(Flags&LA_TEXT_MONO);
     int OneLine=(Flags&LA_TEXT_ONE_LINE);
 
+    if(Color) tnsColor4dv(Color);
+
     int any=0, UC=1; int BreakNow=0;
     for (i = 0; i < len && UC; i+=advance){
         UC = contentU?contentU[i]:laToUnicode(&content[i], &advance);
@@ -3070,7 +3072,6 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
                           cx + fsc->width, +cy);
 
         tnsUseMaskTexture(&f->TexBuffer);
-        tnsColor4dv(Color);
         tnsVertexArray2d(VertArr, 6);
         tnsTexCoordArray2d(TexCoord, 6);
         any=1;
