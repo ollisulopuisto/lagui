@@ -1985,6 +1985,7 @@ void laProcessInitArguments(int argc, char* argv[],laInitArguments* ia);
 int laGetReady();
 int laGetReadyWith(laInitArguments* ia);
 void laShutoff(int SavePreferences);
+int laRestoreFactorySettings();
 void laSaveUserPreferences();
 void laEnsureUserPreferences();
 void laAddExtraExtension(int FileType, ...);

@@ -1174,10 +1174,13 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
     //p->Show = 0;
     //p->FastUpdate = 1;
 
-    b=laBeginRow(uil,cl,0,0); laUiItem* ui=laShowLabel(uil,cl,"Save on exit:",0,0); ui->Expand=1; ui->Flags|=LA_TEXT_ALIGN_RIGHT;
+    b=laBeginRow(uil,cl,0,0); 
+    muil = laMakeMenuPage(uil, cr, "☰"); mc = laFirstColumn(muil);
+    laShowItem(muil, mc, 0, "LA_restore_factory");
+    laUiItem* ui=laShowLabel(uil,cl,"Save on exit:",0,0); ui->Expand=1; ui->Flags|=LA_TEXT_ALIGN_RIGHT;
     laShowItemFull(uil,cl,0,"la.user_preferences.save_preferences_on_exit",LA_WIDGET_ENUM_HIGHLIGHT,"text=🞆",0,0);
     laEndRow(uil,b);
-    laShowItem(uil,cr,0,"LA_save_user_preferences");
+    laShowItem(uil, cr, 0, "LA_save_user_preferences")->Expand = 1;
 
     bracket = laMakeTab(uil, c, 0);{
 

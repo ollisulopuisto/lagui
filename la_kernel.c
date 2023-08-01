@@ -1104,6 +1104,11 @@ void laShutoff(int SavePrefereces){
     memNoLonger();
 }
 
+int laRestoreFactorySettings(){
+    char path[1024]; sprintf(path, "%s%s", MAIN.WorkingDirectory->Ptr, "preferences.udf");
+    if(remove(path)){ return 0; }
+    return 1;
+}
 void laSaveUserPreferences(){
     char path[1024]; sprintf(path,"%s%s",MAIN.WorkingDirectory->Ptr,"preferences.udf");
     laUDF* udf=laPrepareUDF(path);
@@ -1723,10 +1728,10 @@ void laEnsurePanelInBound(laPanel *p, laUiList *uil){
         if ((p->X + p->W) > cw){ p->W -= (p->X + p->W - cw); }
         if ((p->Y + p->H) > ch){ p->H -= (p->Y + p->H - ch); }
     }else{
-        if (p->X+p->W < LA_RH*5) p->X = LA_RH*5-+p->W;
         if (p->Y < 0) p->Y = 0;
         if ((!p->Block)&&(!p->IsMenuPanel)){
             int cw2=cw-LA_RH*2,ch2=ch-LA_RH*2;
+            if (p->X + p->W < LA_RH * 5) p->X = LA_RH * 5 - +p->W;
             if (p->X > cw2){ p->X = cw2; } if (p->Y > ch2){ p->Y = ch2; }
             if (p->W > cw2){ p->W = cw2; } if (p->H > ch2){ p->H = ch2; }
         }
@@ -4534,13 +4539,13 @@ laUiItem *laEndCondition(laUiList *uil, laUiItem *Beginner){
 
     return ui;
 }
-laUiList *laMakeMenuPage(laUiList *uil, laColumn *c, const char *Title){
-    laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
-    laUiList *muil = memAcquireSimple(sizeof(laUiList));
+laUiList* laMakeMenuPage(laUiList* uil, laColumn* c, const char* Title) {
+    laUiItem* ui = memAcquireSimple(sizeof(laUiItem));
+    laUiList* muil = memAcquireSimple(sizeof(laUiList));
 
     ui->Type = _LA_UI_MENU_ROOT;
     strSafeSet(&ui->Display, Title);
-    ui->State = LA_UI_NORMAL;
+    ui->State = LA_UI_NORMAL; ui->Flags|=LA_TEXT_ALIGN_CENTER;
     ui->C = c;
     lstAppendItem(&uil->UiItems, ui);
 
