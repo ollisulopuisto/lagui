@@ -54,14 +54,13 @@
 #define LA_NODE_MAIN_MODULE_NAME "LA_NODE_MAIN_MODULE"
 
 #define LA_GUI_WNDCLASS_NAME "LA_WINDOW_CLASS"
-#define LA_ARROW 1
-#define LA_CROSS 2
-#define LA_CROSS 2
-#define LA_LEFT_AND_RIGHT 3
-#define LA_UP_AND_DOWN 4
-#define LA_HAND 5
-#define LA_MOVE 6
-#define LA_CORNER 7
+#define LA_ARROW 0
+#define LA_CROSS 1
+#define LA_LEFT_AND_RIGHT 2
+#define LA_UP_AND_DOWN 3
+#define LA_HAND 4
+#define LA_MOVE 5
+#define LA_CORNER 6
 
 #define EVT_WND_MOVE -1
 #define EVT_WND_SIZE_BEGIN -2
@@ -375,6 +374,7 @@ STRUCTURE(LA){
     int GLDebugLevel;
     int GLDebugNeedsUpdate;
 
+    int CurrentCursor;
     laWindow *CurrentWindow;
     laPanel *CurrentPanel;
 
