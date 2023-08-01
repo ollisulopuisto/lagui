@@ -232,12 +232,6 @@ struct _laHash256 {
 typedef struct _laHash65536 laHash65536;
 struct _laHash65536 {
 	laListHandle Entries[65536];
-	//laHash256 HashHandles[256];
-};
-
-typedef struct _laHash16M laHash16M;
-struct _laHash16M {
-	laListHandle Entries[16777216];
 };
 
 typedef struct _laSafeString laSafeString;
@@ -588,8 +582,6 @@ void hsh65536Init(laHash65536** h);
 void hshFree(laHash65536** h);
 laListHandle* hsh65536DoHashLongPtr(laHash65536* hash, unsigned long long buckle);
 laListHandle* hsh65536DoHashNUID(laHash65536* hash, char * NUID);
-laListHandle* hsh16MDoHashLongPtr(laHash16M* hash, long long buckle);
-laListHandle* hsh16MDoHashNUID(laHash16M* hash, char * NUID);
 
 laListItem* hsh256FindItemSTR(laHash256* hash, laCompareFunc func, char * buckle);
 unsigned char hsh256DoHashSTR(char * buckle);

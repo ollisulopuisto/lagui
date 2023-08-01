@@ -943,6 +943,12 @@ void lstDestroyElementList(laListHandle *hlst){
     }
 }
 
+uint16_t BKDRHash16bit(char* str){
+    unsigned int seed = 131, hash = 0;
+    while (*str) { hash = hash * seed + (*str++); }
+    return (hash & 0xFFFF);
+}
+
 void hsh65536Init(laHash65536** h){
     if(!h) return; *h=calloc(1,sizeof(laHash65536));
 }
@@ -951,20 +957,11 @@ void hshFree(laHash65536** h){
 }
 
 laListHandle* hsh65536DoHashLongPtr(laHash65536* hash, unsigned long long buckle) {
-	return &hash->Entries[(unsigned short)((buckle >> 10))];
+	return &hash->Entries[(unsigned short)(buckle*13)];
 }
 laListHandle* hsh65536DoHashNUID(laHash65536* hash, char * NUID) {
 	u64bit Hash;
-	sscanf(NUID, "%ld", &Hash);
-	return hsh65536DoHashLongPtr(hash, (long)Hash);
-}
-laListHandle* hsh16MDoHashLongPtr(laHash16M* hash, long long buckle) {
-	return &hash->Entries[(buckle>>6)&0x00FFFFFF];
-}
-laListHandle* hsh16MDoHashNUID(laHash16M* hash, char * NUID) {
-	u64bit Hash=0;
-    for(char* c=NUID;*c;c++){ Hash=Hash*3+(*c); }
-	return hsh65536DoHashLongPtr(hash, (long)Hash);
+    return &hash->Entries[BKDRHash16bit(NUID)];
 }
 
 unsigned char hsh256DoHashSTR(char *buckle){
@@ -1100,7 +1097,7 @@ void *memAcquireHyper(int Size){
     laMemNodeHyper *mpn = memAcquire_(Size, 2);
     void* mem = ((char*)mpn)+sizeof(laMemNodeHyper);
     memMakeHyperData(mpn);
-    laListHandle* l=hsh16MDoHashNUID(&MAIN.DBInst2,mpn->NUID.String);
+    laListHandle* l=hsh65536DoHashNUID(&MAIN.DBInst2,mpn->NUID.String);
     lstAppendItem(l,mpn);
     return mem;
 }
@@ -1109,7 +1106,7 @@ void memFree(void *Data){
     int level; void* head = memGetHead(Data, &level);
     laMemoryPoolPart *mp;
     if(level==2) { mp = ((laMemNodeHyper*)head)->InPool; laDataBlockNoLongerExists(Data,&((laMemNodeHyper*)head)->Users);
-        laListHandle* l=hsh16MDoHashNUID(&MAIN.DBInst2,((laMemNodeHyper*)head)->NUID.String); lstRemoveItem(l,head);}
+        laListHandle* l=hsh65536DoHashNUID(&MAIN.DBInst2,((laMemNodeHyper*)head)->NUID.String); lstRemoveItem(l,head);}
     if(level==1) { mp = ((laMemNode*)head)->InPool; laDataBlockNoLongerExists(Data,&((laMemNode*)head)->Users); }
     if(level==0) { mp = ((laMemNode0*)head)->InPool; }
     laMemoryPool *mph = mp->PoolRoot;

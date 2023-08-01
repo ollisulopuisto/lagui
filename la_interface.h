@@ -446,9 +446,9 @@ STRUCTURE(LA){
     int TotalByteCount;
 
     laHash65536* DBInstMemLeft;// list item pointers
-    laHash16M DBInst2;
-    laHash16M DBInst1;
-    laHash16M PtrSync;
+    laHash65536 DBInst2;
+    laHash65536 DBInst1;
+    laHash65536 PtrSync;
     laListHandle PtrSyncAddressCommands;
     laListHandle PtrSyncHyper2Commands;
     laListHandle PostReadNodes;
