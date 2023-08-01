@@ -126,10 +126,13 @@ void* laget_DetachedControllerFirst(void* unused,void* unused2){
     return MAIN.Controllers.pFirst;
 }
 
+extern tnsFontManager* FM;
+
 void laset_UiRowHeight(void* unused, int val){
     MAIN.UiRowHeight = val;
     MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
     la_RefreshThemeColor(MAIN.CurrentTheme);
+    tfntResizeFontTexture(FM->UsingFont, TNS_FONT_BUFFER_W_DEFAULT);
     tnsInvalidateFontCache();
     laRedrawAllWindows();
 }
@@ -137,6 +140,7 @@ void laset_FontSize(void* unused, real val){
     MAIN.FontSize = val;
     MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
     tnsInvalidateFontCache();
+    tfntResizeFontTexture(FM->UsingFont, TNS_FONT_BUFFER_W_DEFAULT);
     laRedrawAllWindows();
 }
 void laset_MarginSize(void* unused, real val){

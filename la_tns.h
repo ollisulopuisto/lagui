@@ -403,6 +403,8 @@ struct _tnsFontManager
 
     tnsFont *VectorsGrapghs;
 
+    int BufferWidth;
+
     unsigned LastDlst;
 };
 
@@ -412,8 +414,7 @@ struct _tnsFontBoundBox
     int x, y, w, h; /* Upper Left and width,height */
 };
 
-#define TNS_FONT_BUFFER_W 512
-#define TNS_FONT_BUFFER_H 512
+#define TNS_FONT_BUFFER_W_DEFAULT 512
 
 //=====================================================[3d comp]
 
@@ -1244,7 +1245,7 @@ void tnsDrawToScreen();
 int tnsUseFont(char *name);
 int laStopFontService();
 
-tnsFontSingleCharacter *tfntFetchVectorGraphTextureIDW(uint32_t ID);
+void tfntResizeFontTexture(tnsFont* f, int size);
 
 int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono);
 int tnsStringGetWidth(char *content, int Count, int UseMono);
