@@ -56,6 +56,7 @@
 #define LA_GUI_WNDCLASS_NAME "LA_WINDOW_CLASS"
 #define LA_ARROW 1
 #define LA_CROSS 2
+#define LA_CROSS 2
 #define LA_LEFT_AND_RIGHT 3
 #define LA_UP_AND_DOWN 4
 #define LA_HAND 5
@@ -384,6 +385,7 @@ STRUCTURE(LA){
     laAudio* Audio;
 
     int InitDone;
+    int IsReadingUDF;
     int SavePreferenceOnExit;
 
     laKeyMapper KeyMap;

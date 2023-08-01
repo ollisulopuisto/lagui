@@ -3467,6 +3467,8 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
     int IsPart;
     laUDFContentNode *ucni = Parent;
 
+    MAIN.IsReadingUDF = 1;
+
     la_ReadBuffer(udf, sizeof(LA_UDF_IDENTIFIER) - 1, Identifier);
 
     // file size verification and extension switches.
@@ -3523,6 +3525,8 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
     la_RematchPointers(Mode);
 
     laHideProgress();
+
+    MAIN.IsReadingUDF = 0;
 
     return EStatus;
 }

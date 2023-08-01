@@ -523,7 +523,7 @@ void la_DestroyWindow(laWindow *wnd){
 }
 
 void laRenameWindow(laWindow* wnd, char* name){
-    if(!wnd) return;
+    if((!wnd)||MAIN.IsReadingUDF) return;
     strSafeSet(&wnd->Title, name);
     if(!wnd->win) return;
 #ifdef __linux__
