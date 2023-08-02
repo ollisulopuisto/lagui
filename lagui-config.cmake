@@ -26,6 +26,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${OPENGL_LIBRARY}
         ${FREETYPE_LIBRARIES}
         ${X11_Xfixes_LIB}
+        ${X11_Xrandr_LIB}
         ${PNG_LIBRARY}
         m X11 Xi Xcursor
         ${CMAKE_DL_LIBS}
