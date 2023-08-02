@@ -3250,10 +3250,7 @@ laPanel *laEnableOperatorPanel(laOperator *For, laPropPack *This, int X, int Y, 
     return p;
 }
 laPanel *laEnableYesNoPanel(laOperator *a, laPanel *Attachment, char *Title, char *Message, int X, int Y, int W, laEvent *e){
-    laPanel *p;
-    int b;
-    laUiList *uil;
-    laColumn *col, *cor, *corl, *corr;
+    laPanel *p; int b; laUiList *uil; laColumn* col;
 
     p = la_NewPanel(0, X, Y, W, 0, 1000, 500, 50, 0, 0, 0, 0, 0);
     strSafeSet(&p->Title, Title);
@@ -3264,16 +3261,15 @@ laPanel *laEnableYesNoPanel(laOperator *a, laPanel *Attachment, char *Title, cha
 
     laui_DefaultOperatorPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0);
 
-    uil = laPrepareUi(p);
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.5);
-    cor = laRightColumn(col, 600);
+    uil = laPrepareUi(p); col = laFirstColumn(uil);
 
-    laShowLabel(uil, col, Message, 0, 0);
-    laShowItem(uil, cor, 0, "LA_confirm")->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_TEXT_ALIGN_CENTER;
+    laShowLabel(uil, col, Message, 0, 0)->Flags|=LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP;
+    laUiItem* r=laBeginRow(uil,col,0,0);
+    laShowSeparator(uil,col)->Expand=1;
+    laShowItem(uil,col,0,"LA_confirm")->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_TEXT_ALIGN_CENTER;
+    laEndRow(uil,r);
 
-    laEnclosePanelContent(p,uil);
-    laShowPanelWithExpandEffect(p);
+    laEnclosePanelContent(p,uil); laShowPanelWithExpandEffect(p);
 
     lstPushItem(&MAIN.CurrentWindow->Panels, p);
     laSetOperatorLocalizer(p);
@@ -3282,10 +3278,7 @@ laPanel *laEnableYesNoPanel(laOperator *a, laPanel *Attachment, char *Title, cha
     return p;
 }
 laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, char *Message, int X, int Y, int W, laEvent *e){
-    laPanel *p;
-    int b;
-    laUiList *uil;
-    laColumn *col, *cor, *corl, *corr;
+    laPanel *p; int b; laUiList *uil; laColumn* col;
 
     p = la_NewPanel(0, X, Y, W, 0, 1000, 0, 100, 0, 0, 0, 0, 0);
     strSafeSet(&p->Title, Title);
@@ -3296,14 +3289,14 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
 
     laui_DefaultOperatorPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0);
 
-    uil = laPrepareUi(p);
-    col = laFirstColumn(uil);
-    laSplitColumn(uil, col, 0.35);
-    cor = laRightColumn(col, 200);
+    uil = laPrepareUi(p); col = laFirstColumn(uil);
 
     laShowLabel(uil, col, Message, 0, 0)->Flags|=LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP;
+    laUiItem* r = laBeginRow(uil,col,0,0);
+    laShowSeparator(uil,col)->Expand=1;
+    laShowItemFull(uil,col,0,"LA_confirm",0,"text=Okay;",0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT;
+    laEndRow(uil, r);
 
-    laShowItemFull(uil, cor, 0, "LA_confirm",0,"text=Okay;",0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT;
 
     laEnclosePanelContent(p,uil);
     laShowPanelWithExpandEffect(p);

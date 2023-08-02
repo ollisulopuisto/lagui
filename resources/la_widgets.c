@@ -177,7 +177,7 @@ int la_MultiStringHeight(laUiItem *ui){
     return e->HeightCoeff;
 }
 int la_LabelHeight(laUiItem *ui){
-    int Wrap=ui->Flags&LA_TEXT_LINE_WRAP;
+    int Wrap=ui->Flags&(LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP);
     if(!Wrap) return 1;
     int rows;
     tnsStringGetDimension(transLate(ui->Display->Ptr), 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO);
