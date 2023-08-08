@@ -19,6 +19,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Enable Log StdOut","调试信息至标准输出",
+"Logs:","信息："
 "Merge","合并",
 "Separate","分离",
 "Subdiv","细分",

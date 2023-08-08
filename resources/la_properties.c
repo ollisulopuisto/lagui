@@ -1392,6 +1392,10 @@ void la_RegisterInternalProps(){
             laAddEnumItemAs(ep, "LOW", "Low", "Show low severity messages", 2, 0);
             laAddEnumItemAs(ep, "MEDIUM", "Medium", "Show low severity messages", 3, 0);
             laAddEnumItemAs(ep, "HIGH", "High", "Show high severity messages", 4, 0);
+
+            ep=laAddEnumProperty(p, "enable_log_stdout", "Enable Log StdOut", "Enable log printing to stdout", LA_WIDGET_ENUM_HIGHLIGHT,0,0,0,0,offsetof(LA, EnableLogStdOut),0,0,0,0,0,0,0,0,0,0);
+            laAddEnumItemAs(ep, "DISABLED", "Disabled", "StdOut log only outputs necessary stuff", 0, 0);
+            laAddEnumItemAs(ep, "ENABLED", "Enabled", "Will print all logs to stdout", 1, 0);
             
             ep=laAddEnumProperty(p, "enable_color_management", "Enable Color Management", "Whether to enable color management or not", LA_WIDGET_ENUM_HIGHLIGHT,0,0,0,0,offsetof(LA, EnableColorManagement),0,0,0,0,0,0,0,0,0,0);
             laAddEnumItemAs(ep, "NONE", "None", "Do not do color management on the window", 0, 0);

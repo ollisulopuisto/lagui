@@ -1353,6 +1353,9 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
                     laShowItem(muil,mcr,0,"la.user_preferences.gl_debug_level")->Flags|=LA_UI_FLAGS_EXPAND;
                 }laEndCondition(muil,b);
             }
+            laShowSeparator(muil,mc);
+            laShowLabel(muil,mcl,"Logs:",0,0);
+            laShowItem(muil,mcr,0,"la.user_preferences.enable_log_stdout");
         }
     }
 }

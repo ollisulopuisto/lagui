@@ -295,6 +295,7 @@ STRUCTURE(laInitArguments){
     int HasTerminal;
     int HasAudio;
     int GLDebug;
+    int EnableLogStdOut;
 };
 
 NEED_STRUCTURE(laAnimation);
@@ -368,6 +369,8 @@ STRUCTURE(LA){
     int evLastX,evLastY;
 
     int EnableColorManagement;
+
+    int EnableLogStdOut;
 
     int EnableGLDebug;
     int GLDebugSync;
