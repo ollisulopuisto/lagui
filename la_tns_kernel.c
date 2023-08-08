@@ -263,6 +263,9 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iOutputColorSpace=glGetUniformLocation(program, "OutputColorSpace");
     tns->iInputColorSpace=glGetUniformLocation(program, "InputColorSpace");
     tns->iShowStripes=glGetUniformLocation(program, "ShowStripes");
+    tns->iComposing=glGetUniformLocation(program, "Composing");
+    tns->iComposingGamma=glGetUniformLocation(program, "ComposingGamma");
+    tns->iComposingBlackpoint=glGetUniformLocation(program, "ComposingBlackpoint");
     if(tns->iTexColor>=0){glUniform1i(tns->iTexColor, 0);}
     if(tns->iTexColorMS>=0){glUniform1i(tns->iTexColorMS, 1);}
     tns->iDoOffset = glGetUniformLocation(program, "DoOffset");
@@ -1816,6 +1819,10 @@ void tnsUniformOutputColorSpace(tnsShader* s, int ColorSpace){
 }
 void tnsUniformShowColorOverflowStripes(tnsShader* s, int Show){
     glUniform1i(s->iShowStripes,Show);
+}
+void tnsUniformColorComposing(tnsShader* s, int Composing, real gamma, real blackpoint){
+    glUniform1i(s->iComposing,Composing); glUniform1f(s->iComposingGamma,gamma);
+    glUniform1f(s->iComposingBlackpoint,blackpoint);
 }
 
 void tnsDraw2DTextureDirectly(tnsTexture *t, real x, real y, real w, real h){

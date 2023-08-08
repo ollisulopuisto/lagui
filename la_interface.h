@@ -609,6 +609,7 @@ STRUCTURE(laWindow){
     int IsDocking;
     int OutputColorSpace;
     int OutputShowStripes;
+    int UseComposing; real ComposingGamma,ComposingBlackpoint;
     int IsFullScreen;
     int Redraw;
     int RedrawTouched;

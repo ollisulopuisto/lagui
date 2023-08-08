@@ -557,6 +557,18 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
             laShowSeparator(uil,c);
             laShowItem(uil,c,0,"la.windows.output_color_space");
             laShowItemFull(uil,c,0,"la.windows.output_show_overflow",0,"text=🟩;",0,0);
+            laShowItemFull(uil,c,0,"la.windows.use_composing",0,"text=☀",0,0);
+            laUiItem* cmp=laOnConditionThat(uil,c,laPropExpression(0,"la.windows.use_composing"));{
+                muil = laMakeMenuPage(uil, c, "⯆");{ mc = laFirstColumn(muil);
+                    laUiItem*b,*ui;
+                    b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"γ",0,0);
+                    ui=laShowItem(muil, mc, 0, "la.windows.composing_gamma"); ui->Expand=1;
+                    laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
+                    b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"◩",0,0);
+                    ui=laShowItem(muil, mc, 0, "la.windows.composing_blackpoint"); ui->Expand=1;
+                    laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
+                }
+            }laEndCondition(uil, cmp);
         }laEndCondition(uil, uc);
 
         if(MAIN.MenuExtras){ laShowSeparator(uil,c); MAIN.MenuExtras(uil,0,0,0,0); }

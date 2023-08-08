@@ -624,6 +624,9 @@ uniform int SampleAmount;
 uniform int UseNormal;
 uniform int InputColorSpace;
 uniform int OutputColorSpace;
+uniform int Composing;
+uniform float ComposingGamma;
+uniform float ComposingBlackpoint;
 uniform int ShowStripes;
 uniform float HCYGamma;
 uniform vec3 uViewPos;
@@ -683,7 +686,21 @@ void main(){
         outNormal = oNormal;
     }
     color=vec4(ConvertColorSpace(color.rgb),color.a); color.a=clamp(color.a,0,1);
-    outColor = color; 
+	if(Composing!=0){
+		if(color.rgb!=vec3(0,0,0)){
+			//vec3 cl=srgb_to_okhsl(color.rgb);
+			//cl.z=cl.z/1.0f*(1.0f-ComposingBlackpoint)+ComposingBlackpoint;
+			//cl.z=pow(cl.z,ComposingGamma);
+			//color.rgb=okhsl_to_srgb(cl);
+			color.rgb=pow(color.rgb,vec3(ComposingGamma,ComposingGamma,ComposingGamma));
+			color.r=color.r/1.0f*(1.0f-ComposingBlackpoint)+ComposingBlackpoint;
+			color.g=color.g/1.0f*(1.0f-ComposingBlackpoint)+ComposingBlackpoint;
+			color.b=color.b/1.0f*(1.0f-ComposingBlackpoint)+ComposingBlackpoint;
+		}else{
+			color.rgb=vec3(ComposingBlackpoint,ComposingBlackpoint,ComposingBlackpoint);
+		}
+	}
+    outColor = color;
     outGPos = fGPos;
 })";
 
