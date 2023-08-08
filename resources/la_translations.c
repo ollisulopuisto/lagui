@@ -20,7 +20,7 @@
 
 static const char *entries[]={
 "Enable Log StdOut","调试信息至标准输出",
-"Logs:","信息："
+"Logs:","信息：",
 "Merge","合并",
 "Separate","分离",
 "Subdiv","细分",
@@ -93,7 +93,6 @@ static const char *entries[]={
 "Actions","动作",
 "Modified","已修改",
 "Name:","名字：",
-
 "Enable Color Management","启用色彩管理",
 "Remove Page","删除页",
 "Move Left","向左移动",
