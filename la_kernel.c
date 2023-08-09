@@ -6016,7 +6016,7 @@ laUiItem *la_DetectSocketRecursive(laUiList* uil, int x, int y, int LimB, laProp
     laListHandle Locals={0};
     laUiItem* ui=la_DetectUiItemRecursive(uil, x,y,LimB,&Locals, 1);
     while(lstPopPointer(&Locals));
-    printf("%s\n", ui?ui->Type->Identifier:"?");
+    //printf("%s\n", ui?ui->Type->Identifier:"?");
     if(ui && ui->Type==_LA_UI_NODE_SOCKET){
         laProp* p=ui->PP.LastPs->p; laPropContainer* pc=la_EnsureSubTarget(p,0);
         if(pc==PCInOrOut) return ui;
