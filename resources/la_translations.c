@@ -19,6 +19,13 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Restore Factory Settings","恢复出厂设置",
+"Restart the program for changes to take effect.","重新启动程序生效。",
+"Success","成功",
+"Problem","问题",
+"Unable to remove preference file.","不能删除用户设置文件",
+"Confirm?","确认？",
+"This will remove the preference file.\nChanges take effect on restating the program.","这会删除用户设置文件，\n重新启动程序后生效。",
 "Enable Log StdOut","调试信息至标准输出",
 "Logs:","信息：",
 "Merge","合并",
