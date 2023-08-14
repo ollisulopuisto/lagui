@@ -508,8 +508,10 @@ void laui_DefaultMenuButtons(laUiList *uil, laPropPack *pp, laPropPack *actinst,
     muil = laMakeMenuPage(uil, c, "File");{
         mc = laFirstColumn(muil); laui_DefaultMenuButtonsFileEntries(muil,pp,actinst,extracol,0);
     }
-    muil = laMakeMenuPage(uil, c, "Edit");{
-        mc = laFirstColumn(muil); laui_DefaultMenuButtonsEditEntries(muil,pp,actinst,extracol,0);
+    if(MAIN.InitArgs.HasHistories){
+        muil = laMakeMenuPage(uil, c, "Edit");{
+            mc = laFirstColumn(muil); laui_DefaultMenuButtonsEditEntries(muil,pp,actinst,extracol,0);
+        }
     }
     muil = laMakeMenuPage(uil, c, "Options"); {
         mc = laFirstColumn(muil); laui_DefaultMenuButtonsOptionEntries(muil,pp,actinst,extracol,0);
