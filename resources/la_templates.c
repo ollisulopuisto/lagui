@@ -1454,9 +1454,10 @@ void laui_UndoHistories(laUiList *uil, laPropPack *Base, laPropPack *OperatorIns
 void laui_Terminal(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){
     laColumn* c=laFirstColumn(uil);
     laUiItem* g=laMakeGroup(uil,c,"123",0);{ g->State=LA_UI_ACTIVE; g->Flags|=LA_UI_FLAGS_PREFER_BOTTOM;
-        laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->HeightCoeff=-1;
+        laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->HeightCoeff=-3;
         laShowItem(gu,gc,0,"la.logs")->Flags|=LA_UI_FLAGS_NO_DECAL;
     }
+    laShowItem(uil,c,0,"la.terminal_input");
 }
 void laui_IdleDataManager(laUiList *uil, laPropPack *Base, laPropPack *Extra, laColumn *ExtraColumns, int context){
     laColumn *c=laFirstColumn(uil);
@@ -1540,6 +1541,14 @@ void lauidetached_Drivers(laPanel* p){
     la_MakeDetachedProp(p, "la.detached_view_switch", "detached");
     la_MakeDetachedProp(p, "tns.world.root_objects", "root_object");
 }
+void laui_DriverListItem(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil),*cl, *cr,*cll,*clr;
+    laUiItem* b=laBeginRow(uil,c,0,0);
+    laShowItem(uil,c,This,"use_script")->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_CYCLE;
+    laShowItem(uil,c,This,"identifier")->Flags|=LA_UI_FLAGS_PLAIN;
+    laShowItem(uil,c,This,"trigger")->Flags|=LA_UI_FLAGS_PLAIN;
+    laEndRow(uil,b);
+}
 void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil),*cl, *cr,*cll,*clr;
     laSplitColumn(uil,c,0.35); cl=laLeftColumn(c,7); cr=laRightColumn(c,0);
@@ -1551,17 +1560,17 @@ void laui_Drivers(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
     laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,""));{\
         laUiItem* b=laBeginRow(uil,cr,0,0);\
         laUiItem* b3=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,"drivers.current_page"));{\
-            laUiItem* cp=laShowItemFull(uil,cr,&rb->PP,"drivers.current_page",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0);\
+            laUiItem* cp=laShowItemFull(uil,cr,&rb->PP,"drivers.current_page",LA_WIDGET_COLLECTION_SELECTOR,0,laui_DriverListItem,0);\
                 cp->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;\
             laShowItem(uil,cr,&cp->PP,"name");\
-            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON;\
+            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_EXIT_WHEN_TRIGGERED;\
             laShowItem(uil,cr,&cp->PP,"remove_driver_page")->Flags|=LA_UI_FLAGS_ICON;\
             laShowSeparator(uil,cr);\
             laShowItem(uil,cr,&cp->PP,"trigger");\
             laShowItemFull(uil,cr,&cp->PP,"use_script",0,"icon=📃",0,0)\
                 ->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_ICON;\
         }laElse(uil,b3);{\
-            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON;\
+            laShowItem(uil,cr,&rb->PP,"add_driver_page")->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_EXIT_WHEN_TRIGGERED;\
         }laEndCondition(uil,b3);\
         laEndRow(uil,b);\
     }laEndCondition(uil,b2);\

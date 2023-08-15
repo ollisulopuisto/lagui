@@ -1028,6 +1028,12 @@ int laGetReadyWith(laInitArguments* ia){
     MAIN.Animation=memAcquire(sizeof(laAnimation));
     MAIN.Audio=memAcquire(sizeof(laAudio));
 
+    // starting lua
+    logPrint("Starting luajit...\n");
+    MAIN.L = lua_open();
+    la_LuaJITLoadLibs();
+    
+    la_PrintLuaJITStatus();
     
     //interactions:
     MAIN.TopFramerate = 60;
@@ -1158,6 +1164,10 @@ void laShutoff(int SavePrefereces){
 
     hshFree(&MAIN.DBInstMemLeft);
     memNoLonger();
+
+    lua_close(MAIN.L);
+
+    printf("LaGUI has cleaned up.\n");
 }
 
 int laRestoreFactorySettings(){
@@ -2706,8 +2716,8 @@ laPanel* laTearOffPanel(laBlock* b, laPanel* p_if_set){
 
     p->Mode = LA_PANEL_FLOATING_TOP;
     p->TY-=LA_RH; p->TH+=LA_RH;
-    p->W=p->TW=p->PanelTemplate->DefaultW_RH*LA_RH;
-    p->W=p->TH=p->PanelTemplate->DefaultH_RH*LA_RH;
+    p->W=p->TW=(p->PanelTemplate?p->PanelTemplate->DefaultW_RH:20)*LA_RH;
+    p->W=p->TH=(p->PanelTemplate?p->PanelTemplate->DefaultH_RH:20)*LA_RH;
     p->Block = 0;
 
     laEnsurePanelInBound(p,&p->UI); laPlacePanelForCreation(p);
@@ -5312,7 +5322,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
             if (ui->Type != _LA_UI_COLLECTION && (ui->Subs.pFirst || ui->Page) && ui->Type != _LA_UI_MENU_ROOT){
                 if (ui->Type != _LA_UI_CANVAS){
                     int scrollw=ui->Page->ScrollerShownV?bt->RP*2+LA_SCROLL_W:0;
-                    la_CalcUiTopInfluence(&uil->Columns, ui);
+                    la_CalcUiTopInfluence(&uil->Columns, ui); int first_in=(ui->Page->B==0);
                     SubB = la_UpdateUiListRecursive(ui->Page,
                         ui->TB + (ui->State == LA_UI_ACTIVE ? 0 : LA_RH)+(NoDecal?0:bt->TM), ui->TL+(NoDecal?0:bt->LM), ui->TR-(NoDecal?0:bt->RM)-scrollw, B, Fast, ParentPanel);
                     ui->TB = (ui->Page->HeightCoeff > 0 ? ui->TU + ui->Page->HeightCoeff * LA_RH :
@@ -5324,8 +5334,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     }
                     if(ui->Page->AllowScale){ui->Page->ScrollerShownH=1;}
                     if(ui->Page->ScrollerShownH){subh-=LA_SCROLL_W-bt->BM;}
-                    if(GB && ui->TB >= GB){
-                        ui->Page->PanY=(SubB-ui->TB-bt->BM); if(ui->Page->PanY<0)ui->Page->PanY=0; }
+                    if((GB && ui->TB >= GB)||first_in){ ui->Page->PanY=(SubB-ui->TB-bt->BM); if(ui->Page->PanY<0)ui->Page->PanY=0; }
                     if(ui->Page->HeightCoeff){
                         if((subh<ui->Page->TB-ui->Page->TU && (!ui->Page->ScrollerShownV)) ||
                             (subh>=ui->Page->TB-ui->Page->TU && ui->Page->ScrollerShownV)){

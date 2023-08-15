@@ -3728,6 +3728,29 @@ void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
     }
 }
 
+void tnsClearPlayDuplicate(tnsObject* o){
+    if(!o->PlayDuplicate) return;
+    while(lstPopPointer(&o->PlayDuplicate->ChildObjects));
+    for(laListItemPointer* lip=o->ChildObjects.pFirst;lip;lip=lip->pNext){
+        tnsObject*co=lip->p; tnsClearPlayDuplicate(co);
+    }
+    memFree(o->PlayDuplicate); o->PlayDuplicate=0;
+}
+void tnsFreeEvaluatedNode(tnsEvaluatedNode* n){
+    tnsEvaluatedNode* en;
+    while(en=lstPopItem(&n->Children)){ tnsFreeEvaluatedNode(en); }
+    memFree(n);
+}
+void tnsFreeEvaluatedScene(tnsEvaluateData* ed){
+    if(!ed->Scene) ed->Scene=memAcquire(sizeof(tnsEvaluatedScene));
+    if(ed->Scene->Root) tnsFreeEvaluatedNode(ed->Scene->Root);
+    memFree(ed->Scene); ed->Scene=0;
+}
+void tnsClearPlayState(tnsObject* o){
+    tnsClearPlayDuplicate(o);
+    if(o->EvaluatedPlay.Commands) tnsFreeEvaluatedArray(&o->EvaluatedPlay);
+    tnsFreeEvaluatedScene(&o->EvaluatedPlay);
+}
 tnsObject* tnsEnsurePlayDuplicate(tnsObject* o){
     if(o->Flags&TNS_OBJECT_FLAGS_PLAY_DUPLICATE) return o;
     if(o->PlayDuplicate) return o->PlayDuplicate;
@@ -3744,9 +3767,7 @@ tnsObject* tnsEnsurePlayDuplicate(tnsObject* o){
     return o->PlayDuplicate;
 }
 void tnsFreePlayDuplicate(tnsObject* o){
-    for(laListItemPointer* lip=o->ChildObjects.pFirst;lip;lip=lip->pNext){
-        tnsFreePlayDuplicate(lip);
-    }
+    for(laListItemPointer* lip=o->ChildObjects.pFirst;lip;lip=lip->pNext){ tnsFreePlayDuplicate(lip); }
     memFree(o->PlayDuplicate);
     o->PlayDuplicate=0;
 }
@@ -3789,9 +3810,16 @@ void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int Fill
     SETARG(Active); SETARG(FillOutline); SETARG(FillSelectionID);
     if(set) ed->Done=0;
 }
+tnsEvaluatedNode* tnsAcquireEvaluateNode(tnsEvaluateData* ed){
+    if(!ed->Scene->WastedEvaluateNodes.pFirst){ 
+        tnsEvaluatedNode* en=memAcquire(sizeof(tnsEvaluatedNode));
+        en->LuaID=ed->Scene->NextLuaID; ed->Scene->NextLuaID++;
+        return en;
+    }else{ return lstPopItem(&ed->Scene->WastedEvaluateNodes); }
+}
 void tnsEvaluateNewNode(tnsEvaluateData* ed, tnsObject* ob){
     tnsEvaluatedScene* s=ed->Scene;
-    tnsEvaluatedNode* en=memAcquire(sizeof(tnsEvaluatedNode)); en->Target=ob;
+    tnsEvaluatedNode* en=tnsAcquireEvaluateNode(ed); en->Target=ob;
     tnsMultiply44d(en->Mat,ed->MatArr[ed->NextMat-1],ob->GlobalTransform);
     if(s->CurrentChild) lstInsertItemBefore(&s->CurrentParent->Children,en,s->CurrentChild);
     else lstAppendItem(&s->CurrentParent->Children,en);
@@ -3806,10 +3834,12 @@ int tnsEvaluateTryRelinkExistingNode(tnsEvaluateData* ed, tnsObject* ob){
     }
     return done;
 }
-void tnsEvaluateFreeNode(tnsEvaluatedNode* en){
+void tnsEvaluateEndNode(tnsEvaluateData* ed, tnsEvaluatedNode* en){
     tnsEvaluatedNode* sen;
-    while(sen=lstPopItem(&en->Children)){ tnsEvaluateFreeNode(sen); }
-    memFree(sen);
+    while(sen=lstPopItem(&en->Children)){ tnsEvaluateEndNode(ed,sen); }
+    int luaid=en->LuaID; memset(en,0,sizeof(tnsEvaluatedNode)); //memFree(sen);
+    en->LuaID=luaid;
+    lstAppendItem(&ed->Scene->WastedEvaluateNodes,en);
 }
 void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob){
     tnsEvaluatedScene* s=ed->Scene;
@@ -3818,13 +3848,13 @@ void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob){
     }
     if((!ob) && s->CurrentChild){ tnsEvaluatedNode* en=s->CurrentChild->Item.pPrev;
         if(en) while(en->Item.pNext){ tnsEvaluatedNode* den=en->Item.pNext;
-            lstRemoveItem(&s->CurrentParent->Children,den); tnsEvaluateFreeNode(den); }
+            lstRemoveItem(&s->CurrentParent->Children,den); tnsEvaluateEndNode(ed,den); }
         s->CurrentChild=0;
     }
 }
-void tnsEnsureEvalueatedScene(tnsEvaluateData* ed, tnsObject* root){
+void tnsEnsureEvaluatedScene(tnsEvaluateData* ed, tnsObject* root){
     if(!ed->Scene) ed->Scene=memAcquire(sizeof(tnsEvaluatedScene));
-    if(!ed->Scene->Root) ed->Scene->Root=memAcquire(sizeof(tnsEvaluatedNode));
+    if(!ed->Scene->Root) ed->Scene->Root=tnsAcquireEvaluateNode(ed);
     ed->Scene->CurrentChild=ed->Scene->Root;
     ed->Scene->CurrentChild->Target=root; tnsLoadIdentity44d(ed->Scene->CurrentChild->Mat);
 }
@@ -3853,7 +3883,7 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int Evaluate
     tnsEvaluatedNode* CP,*CC;
     if(ed->SceneEvaluateMode){
         from=tnsEnsurePlayDuplicate(from);
-        if(!UseED){ tnsEnsureEvalueatedScene(ed,from); }
+        if(!UseED){ tnsEnsureEvaluatedScene(ed,from); }
         CP=ed->Scene->CurrentParent; CC=ed->Scene->CurrentChild;
     }
 

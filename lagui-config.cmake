@@ -8,11 +8,14 @@ if (POLICY CMP0072)
   set(OpenGL_GL_PREFERENCE GLVND)
 endif()
 
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_LIST_DIR})
+
 find_package(OpenGL REQUIRED)
 find_package(X11 REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
 find_package(PNG REQUIRED)
+find_package(LuaJIT REQUIRED)
 
 set(CMAKE_THREAD_PREFER_PTHREAD ON)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
@@ -31,6 +34,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         m X11 Xi Xcursor
         ${CMAKE_DL_LIBS}
         Threads::Threads
+        ${LUA_LIBRARY}
         lagui
         CACHE INTERNAL "LaGUI shared libs"
     )
@@ -40,6 +44,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${GLEW_INCLUDE_PATH}
         ${FREETYPE_INCLUDE_DIRS}
         ${LAGUI_INCLUDE_DIRS}
+        ${LUA_INCLUDE_DIR}
         CACHE INTERNAL "Include dirs of LaGUI and dependencies"
     )
 elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
@@ -49,6 +54,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${FREETYPE_LIBRARIES}
         ${PNG_LIBRARY}
         ${CMAKE_DL_LIBS}
+        ${LUA_LIBRARY}
         Threads::Threads
         lagui shlwapi
         CACHE INTERNAL "LaGUI shared libs"
@@ -58,6 +64,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${GLEW_INCLUDE_PATH}
         ${FREETYPE_INCLUDE_DIRS}
         ${LAGUI_INCLUDE_DIRS}
+        ${LUA_INCLUDE_DIR}
         CACHE INTERNAL "Include dirs of LaGUI and dependencies"
     )
 endif()

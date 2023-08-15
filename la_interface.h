@@ -45,6 +45,12 @@
 //#include "llvm-c/Target.h"
 //#include <Windows.h>
 
+#define luajit_c
+#include "lua.h"
+#include "lauxlib.h"
+#include "lualib.h"
+#include "luajit.h"
+
 #define LA_VERSION_MAIN 5
 #define LA_VERSION_SUB 2
 
@@ -305,6 +311,12 @@ STRUCTURE(LA){
     laListItem Hyper;
 
     laListHandle Logs;
+    char* TerminalInput[512];
+    laListHandle TerminalHistories;
+    int TerminalIncomplete;
+
+    lua_State *L;
+
     laListHandle Controllers; int NextControllerID;
 
     laListHandle Windows;

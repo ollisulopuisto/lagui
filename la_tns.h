@@ -458,8 +458,11 @@ STRUCTURE(tnsEvaluatedNode){
     tnsMatrix44d Mat;
     tnsObject* Target;
     laListHandle Children;
+    int LuaID;
 };
 STRUCTURE(tnsEvaluatedScene){
+    int NextLuaID;
+    laListHandle WastedEvaluateNodes;
     tnsEvaluatedNode* Root;
     tnsEvaluatedNode* CurrentParent;
     tnsEvaluatedNode* CurrentChild;
@@ -997,7 +1000,11 @@ void tnsSelfTransformValueChanged(tnsObject* o);
 void tnsDeltaTransformValueChanged(tnsObject* o);
 void tnsGlobalTransformValueChanged(tnsObject* o);
 
-void tnsExtrtnsEnsurePlayDuplicateactDeltaTransformValue(tnsObject *o);
+void tnsClearPlayDuplicate(tnsObject* o);
+void tnsFreeEvaluatedNode(tnsEvaluatedNode* n);
+void tnsFreeEvaluatedScene(tnsEvaluateData* ed);
+void tnsClearPlayState(tnsObject* o);
+void tnsExtrtnsEnsurePlayDuplicate(tnsObject *o);
 void tnsExtractSelfTransformValue(tnsObject *o);
 void tnsExtractGlobalTransformValue(tnsObject *o);
 
@@ -1039,6 +1046,8 @@ void tnsTranslateViewingCamera(tnsCamera *c, int ViewportW, int ViewportH, real 
 void tnsGetCameraMovingDeltas(tnsCamera *c, int ViewportW, int ViewportH, real x, real y, tnsVector4d p);
 
 laPropContainer* tnsget_ObjectType(tnsObject* o);
+
+void *tnsget_detached_FirstRootObject(void *UNUSED1, void *UNUSED2);
 
 void tnsDestroyRootObject(tnsObject *root);
 void tnsDestroyObject(tnsObject *o);
@@ -1145,7 +1154,7 @@ void tnsEvaluateNewNode(tnsEvaluateData* ed, tnsObject* ob);
 int tnsEvaluateTryRelinkExistingNode(tnsEvaluateData* ed, tnsObject* ob);
 void tnsEvaluateFreeNode(tnsEvaluatedNode* en);
 void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob);
-void tnsEnsureEvalueatedScene(tnsEvaluateData* ed, tnsObject* root);
+void tnsEnsureEvaluatedScene(tnsEvaluateData* ed, tnsObject* root);
 void tnsPrintEvaluatedNode(tnsEvaluatedNode* en,int level);
 
 void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData, int DrawRuntime);

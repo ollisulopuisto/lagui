@@ -709,8 +709,12 @@ void laOpenInternetLink(char* url);
 void usleep(unsigned int usec);
 #endif
 
-
 void laSpinInit(SYSLOCK* lock);
 void laSpinDestroy(SYSLOCK * lock);
 void laSpinLock(SYSLOCK* lock);
 void laSpinUnlock(SYSLOCK* lock);
+
+void la_PrintLuaJITStatus();
+void la_LuaJITLoadLibs();
+
+int terLoadLine(char* buf, int firstline);
