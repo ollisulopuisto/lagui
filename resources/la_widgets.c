@@ -2510,19 +2510,23 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
     char _buf[LA_RAW_CSTR_MAX_LEN] = {0}; char* buf=_buf;
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
+    int IsTerminal=ui->Flags&LA_UI_FLAGS_TERMINAL_INPUT;
 
     if (!laIsInUiItem(ui, e->x, e->y)){
         if (ui->State != LA_UI_EDITING){
             ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();
             return LA_FINISHED_PASS;
-        }else if ((e->Type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
-            buf=strEndEdit(&uit->Edit, 0);
-            laSetString(&ui->PP, buf); free(buf);
-            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-            ui->State = LA_UI_NORMAL;
-            laRedrawCurrentPanel();
-            return LA_FINISHED_PASS;
+        }else{
+            if(IsTerminal && (e->Type&LA_KEY_MOUSE_SCROLL)){ return LA_RUNNING_PASS; }
+            if ((e->Type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
+                buf=strEndEdit(&uit->Edit, 0);
+                laSetString(&ui->PP, buf); free(buf);
+                laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
+                ui->State = LA_UI_NORMAL;
+                laRedrawCurrentPanel();
+                return LA_FINISHED_PASS;
+            }
         }
     }
 
@@ -2536,12 +2540,20 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
 
     if(e->Type ==LA_KEY_DOWN){
         if (e->key == LA_KEY_ENTER){
-            buf=strEndEdit(&uit->Edit, 0);
+            buf=IsTerminal?strGetEditString(uit->Edit,0):strEndEdit(&uit->Edit, 0);
+            if(IsTerminal){ MAIN.IsTerminalEnter=1; }
             laSetString(&ui->PP, buf); free(buf);
-            laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-            ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();
-            return LA_FINISHED_PASS;
+            if(!IsTerminal){
+                laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
+                ui->State = LA_UI_NORMAL;
+                return LA_FINISHED_PASS;
+            }else{
+                laGetString(&ui->PP, _buf, &buf);
+                strBeginEdit(&uit->Edit,buf);
+                MAIN.IsTerminalEnter=0;
+                return LA_RUNNING;
+            }
         }else if (e->key == LA_KEY_ESCAPE && ui->State != LA_UI_NORMAL){
             ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();

@@ -1716,8 +1716,10 @@ void strBeginEdit(laStringEdit **se, char *FullStr){
     }
     if (!nse->Lines.pFirst){
         laStringLine *sl = memAcquireSimple(sizeof(laStringLine));
-        lstAppendItem(&nse->Lines, sl); nse->TotalLines++;
+        lstAppendItem(&nse->Lines, sl); nse->TotalLines=1;
     }
+    laStringLine *sl = strGetCursorLine(nse, 0); int len=strlen(sl->Buf);
+    if(len<nse->CursorBefore){ nse->CursorBefore=len; }
     *se=nse;
 }
 char* strGetEditString(laStringEdit *se, int SelectionOnly){
@@ -2326,26 +2328,6 @@ static int loadline(lua_State *L){
   lua_remove(L, 1);  /* remove line */
   return status;
 }
-void dotty(lua_State *L){
-  int status;
-  const char *oldprogname = progname;
-  progname = NULL;
-  while ((status = loadline(L)) != -1) {
-    if (status == LUA_OK) status = docall(L, 0, 0);
-    report(L, status);
-    if (status == LUA_OK && lua_gettop(L) > 0) {  /* any result to print? */
-      lua_getglobal(L, "print");
-      lua_insert(L, 1);
-      if (lua_pcall(L, lua_gettop(L)-1, 0, 0) != 0)
-	l_message(lua_pushfstring(L, "error calling " LUA_QL("print") " (%s)",
-				  lua_tostring(L, -1)));
-    }
-  }
-  lua_settop(L, 0);  /* clear stack */
-  fputs("\n", stdout);
-  fflush(stdout);
-  progname = oldprogname;
-}
 
 static int lalua_Log(lua_State *L) {
   int n = lua_gettop(L); int i;
@@ -2370,6 +2352,7 @@ void la_LuaJITLoadLibs(){
     
     luaL_openlibs(MAIN.L);
     lua_register(L,"log",lalua_Log);
+    if(luaL_loadstring(L, LA_LUA_LIB_COMMON) || lua_pcall(L, 0, 0, 0)){ logPrint("    Error loading lagui lua libs"); };
 
     lua_gc(MAIN.L, LUA_GCRESTART, -1);
 }

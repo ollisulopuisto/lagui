@@ -718,3 +718,13 @@ void la_PrintLuaJITStatus();
 void la_LuaJITLoadLibs();
 
 int terLoadLine(char* buf, int firstline);
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+
+extern const char* LA_LUA_LIB_COMMON;
+
+#ifdef __cplusplus
+}
+#endif

@@ -610,6 +610,7 @@ void logPrintNew(char* format, ...){
 void logClear(){
     laLogEntry*l;
     while(l=lstPopItem(&MAIN.Logs)){ strSafeDestroy(&l->Content); memFree(l); }
+    laNotifyUsers("la.logs");
 }
 
 #ifdef __linux__
