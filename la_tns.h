@@ -458,7 +458,7 @@ STRUCTURE(tnsEvaluatedNode){
     tnsMatrix44d Mat;
     tnsObject* Target;
     laListHandle Children;
-    int LuaID;
+    int LuaID, LuaLoaded;
 };
 STRUCTURE(tnsEvaluatedScene){
     int NextLuaID;
@@ -488,6 +488,7 @@ STRUCTURE(tnsEvaluateData){
     tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
     tnsMatrix44d* MatArr; int NextMat, MaxMat;
     tnsEvaluatedScene* Scene;
+    lua_State* L;
 };
 
 NEED_STRUCTURE(laRackPageCollection);
@@ -1142,6 +1143,7 @@ tnsObject* tnsEnsurePlayDuplicate(tnsObject* o);
 void tnsFreePlayDuplicate(tnsObject* o);
 
 void tnsInvalidateEvaluation(tnsObject* o);
+void tnsInvalidatePlayEvaluation(tnsObject* o);
 void tnsFreeEvaluatedArray(tnsEvaluateData* ed);
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed);
 void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID);

@@ -56,7 +56,14 @@
 #define SYSLOCK CRITICAL_SECTION
 #endif
 
+#define luajit_c
+#include "lua.h"
+#include "lauxlib.h"
+#include "lualib.h"
+#include "luajit.h"
 
+
+void tnsLuaInit(lua_State* L);
 
 #define NEED_STRUCTURE(a) \
 typedef struct _##a a;
@@ -714,8 +721,9 @@ void laSpinDestroy(SYSLOCK * lock);
 void laSpinLock(SYSLOCK* lock);
 void laSpinUnlock(SYSLOCK* lock);
 
-void la_PrintLuaJITStatus();
-void la_LuaJITLoadLibs();
+void la_luaPrintStatus(lua_State *L);
+void la_luaLoadLibs(lua_State *L);
+void la_luaDumpStack(lua_State *L);
 
 int terLoadLine(char* buf, int firstline);
 

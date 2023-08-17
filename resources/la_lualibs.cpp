@@ -23,9 +23,9 @@ function ddump(tbl, ...)
     if(type(tbl)~='table') then log("Not a table."); return end
     local levels=100
     local dtableonly=0
-    local arg={...}
-    if(select(1,...)) then levels=select(1,...) end
-    if(select(2,...)) then dtableonly=select(2,...) end
+    local l,d=...
+    if(l) then levels=l end
+    if(d) then dtableonly=d end
     local checklist = {}
     local function print_kv(indent,k,v,t)
         log(indent..t.." "..k,v,""..(t==' ' and type(v) or ""))

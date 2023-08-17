@@ -151,8 +151,10 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     laListHandle xrays={0};
 
     if(root){
-        tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1);
-        tnsEvaluateObjectTree(root,0, e->AsPlayer?TNS_EVAL_MODE_ALWAYS:0);
+        if(!e->AsPlayer){
+            tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1);
+            tnsEvaluateObjectTree(root,0,0);
+        }
 
         glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
 
@@ -182,7 +184,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     if(e->SelectThrough){ glClear(GL_DEPTH_BUFFER_BIT); }
     tnsDrawObjectTree(root,TNS_EVAL_LAYER_OVERLAY,&de,e->AsPlayer);
 
-    if(root){
+    if(root && (!e->AsPlayer)){
         glDisable(GL_DEPTH_TEST);
         tnsDrawCursor(root);
         glPointSize(8);

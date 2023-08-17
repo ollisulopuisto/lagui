@@ -1032,9 +1032,9 @@ int laGetReadyWith(laInitArguments* ia){
     // starting lua
     logPrint("Starting luajit...\n");
     MAIN.L = lua_open();
-    la_LuaJITLoadLibs();
-    
-    la_PrintLuaJITStatus();
+    la_luaLoadLibs(MAIN.L);
+    la_luaPrintStatus(MAIN.L);
+    tnsLuaInit(MAIN.L);
     
     //interactions:
     MAIN.TopFramerate = 60;

@@ -3441,6 +3441,9 @@ void tnsDestroyRootObject(tnsObject *root){
     memAssignRef(w,&w->ActiveRoot,root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0);
 
     tnsFreeEvaluatedArray(&root->Evaluated);
+    tnsClearPlayDuplicate(o);
+    if(o->EvaluatedPlay.Commands) tnsFreeEvaluatedArray(&o->EvaluatedPlay);
+    tnsFreeEvaluatedScene(&o->EvaluatedPlay);
 
     //XXX: destroy rack page; and then release memory;
     root->Drivers=0; memLeave(root->Drivers); 
@@ -3454,6 +3457,9 @@ void tnsDestroyObject(tnsObject *o){
     if(o->Type==TNS_OBJECT_ROOT){ tnsDestroyRootObject(o); return; }
 
     tnsFreeEvaluatedArray(&o->Evaluated);
+    tnsClearPlayDuplicate(o);
+    if(o->EvaluatedPlay.Commands) tnsFreeEvaluatedArray(&o->EvaluatedPlay);
+    tnsFreeEvaluatedScene(&o->EvaluatedPlay);
 
     tnsUnparentObject(o,1);
     while(o->ChildObjects.pFirst){ tnsUnparentObject(((laListItemPointer*)o->ChildObjects.pFirst)->p, 1); }
@@ -3717,8 +3723,15 @@ void tnsEvaluateInstancerObject(tnsInstancer* o, tnsEvaluateData* ed){
     }
     ed->OverrideID=origid; ed->FillOutline=origoutline;
 }
+
+void tnsLuaRunNode(lua_State* L, tnsEvaluatedNode* en, char* func, tnsObject* root);
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
-    if(ed->SceneEvaluateMode){ tnsEvaluateSyncNode(ed,o); }
+    if(ed->SceneEvaluateMode){ tnsEvaluateSyncNode(ed,o);
+        if(o->Type==TNS_OBJECT_ROOT){ tnsEvaluatedNode* en=ed->Scene->CurrentChild;
+            tnsLuaEnsureNode(ed->L,en->LuaID);
+            tnsLuaRunNode(ed->L,en,"run",o);
+        }
+    }
     if (!o->Show) return;
     switch (o->Type){
     case TNS_OBJECT_MESH: tnsEvaluateMeshObject(o, ed); break;
@@ -3742,8 +3755,10 @@ void tnsFreeEvaluatedNode(tnsEvaluatedNode* n){
     memFree(n);
 }
 void tnsFreeEvaluatedScene(tnsEvaluateData* ed){
-    if(!ed->Scene) ed->Scene=memAcquire(sizeof(tnsEvaluatedScene));
+    if(!ed->Scene) return;
     if(ed->Scene->Root) tnsFreeEvaluatedNode(ed->Scene->Root);
+    logPrintNew("Shutting down Lua for the evaluated scene.\n");
+    lua_close(ed->L);
     memFree(ed->Scene); ed->Scene=0;
 }
 void tnsClearPlayState(tnsObject* o){
@@ -3772,6 +3787,47 @@ void tnsFreePlayDuplicate(tnsObject* o){
     o->PlayDuplicate=0;
 }
 
+void tnsLuaInit(lua_State* L){ lua_settop(L,0);
+    lua_newtable(L); lua_setglobal(L,"scene");
+    lua_getglobal(L,"scene"); lua_pushstring(L,"nodes"); lua_newtable(L); lua_settable(L,1);
+    lua_pushnil(L); lua_setfield(L,1,"node"); lua_pop(L,1);
+}
+void tnsLuaEnsureNode(lua_State* L,int index){ lua_settop(L,0);
+    lua_getglobal(L,"scene"); lua_getfield(L,1,"nodes");
+    lua_pushinteger(L,index); lua_gettable(L,2); if(lua_isnil(L,3) || (!lua_istable(L,3))){
+        lua_pushinteger(L,index); lua_newtable(L); lua_settable(L,2); lua_pop(L,2);
+    }
+}
+void tnsLuaRemoveNode(lua_State* L,int index){ lua_settop(L,0);
+    lua_getglobal(L,"scene"); lua_pushstring(L,"nodes"); lua_gettable(L,1);
+    lua_pushinteger(L,index); lua_pushnil(L); lua_settable(L,2); lua_pop(L,2);
+}
+void tnsLuaRunNode(lua_State* L, tnsEvaluatedNode* en, char* func, tnsObject* root){ lua_settop(L,0); int index=en->LuaID;
+    lua_getglobal(L,"scene"); lua_getfield(L,1,"nodes");
+    lua_pushinteger(L,index); lua_gettable(L,2); lua_setfield(L,1,"node"); lua_pop(L,1);
+    lua_getfield(L,1,"node"); lua_getfield(L,2,"scripts");
+    if(lua_isnil(L,3) || (!lua_istable(L,3))){
+        lua_pop(L,1); lua_newtable(L); lua_setfield(L,2,"scripts"); lua_getfield(L,2,"scripts");
+    }
+    if(!en->LuaLoaded){
+        if(root->Drivers) for(laRackPage*rp=root->Drivers->Pages.pFirst;rp;rp=rp->Item.pNext){
+            if(!(rp->UseScript&&rp->Script&&rp->Script->Ptr)){ continue; }
+            char* debug_name=rp->Name&&rp->Name->Ptr?rp->Name->Ptr:"unamed_driver_page";
+            lua_pushinteger(L,lua_objlen(L,3)+1);
+            if(!luaL_loadbuffer(L,rp->Script->Ptr,strlen(rp->Script->Ptr),debug_name)){ lua_call(L,0,1); lua_settable(L,3); }
+            else{ lua_pop(L,2); /* pop error and index */ }
+        }
+        en->LuaLoaded=1;
+    }
+
+    lua_pushnil(L); while(lua_next(L,3)){
+        lua_getfield(L,-1,func); if((!lua_isnil(L,-1))&&lua_isfunction(L,-1)){
+            lua_pushvalue(L,-2); lua_call(L,1,0);
+        }
+        lua_pop(L,1);
+    }
+    lua_pop(L,3);
+}
 void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
     int IsActive, int MeshSelectionType, int InstanceSelectionID){
     tnsEvaluatedInstance* ei;
@@ -3803,6 +3859,9 @@ void tnsFreeEvaluatedArray(tnsEvaluateData* ed){
 void tnsInvalidateEvaluation(tnsObject* o){
     if(o->InRoot) o->InRoot->Evaluated.Done=0; else o->Evaluated.Done=0;
 }
+void tnsInvalidatePlayEvaluation(tnsObject* o){
+    if(o->InRoot) o->InRoot->EvaluatedPlay.Done=0; else o->EvaluatedPlay.Done=0;
+}
 void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID){
     tnsEvaluateData* ed=&from->Evaluated; int set=0;
 #define SETARG(a)\
@@ -3811,11 +3870,8 @@ void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int Fill
     if(set) ed->Done=0;
 }
 tnsEvaluatedNode* tnsAcquireEvaluateNode(tnsEvaluateData* ed){
-    if(!ed->Scene->WastedEvaluateNodes.pFirst){ 
-        tnsEvaluatedNode* en=memAcquire(sizeof(tnsEvaluatedNode));
-        en->LuaID=ed->Scene->NextLuaID; ed->Scene->NextLuaID++;
-        return en;
-    }else{ return lstPopItem(&ed->Scene->WastedEvaluateNodes); }
+    if(!ed->Scene->WastedEvaluateNodes.pFirst){ return memAcquire(sizeof(tnsEvaluatedNode)); }
+    else{ return lstPopItem(&ed->Scene->WastedEvaluateNodes); }
 }
 void tnsEvaluateNewNode(tnsEvaluateData* ed, tnsObject* ob){
     tnsEvaluatedScene* s=ed->Scene;
@@ -3838,7 +3894,7 @@ void tnsEvaluateEndNode(tnsEvaluateData* ed, tnsEvaluatedNode* en){
     tnsEvaluatedNode* sen;
     while(sen=lstPopItem(&en->Children)){ tnsEvaluateEndNode(ed,sen); }
     int luaid=en->LuaID; memset(en,0,sizeof(tnsEvaluatedNode)); //memFree(sen);
-    en->LuaID=luaid;
+    en->LuaID=luaid; if(en->LuaID!=0) tnsLuaRemoveNode(ed->L,en->LuaID);
     lstAppendItem(&ed->Scene->WastedEvaluateNodes,en);
 }
 void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob){
@@ -3853,8 +3909,16 @@ void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob){
     }
 }
 void tnsEnsureEvaluatedScene(tnsEvaluateData* ed, tnsObject* root){
-    if(!ed->Scene) ed->Scene=memAcquire(sizeof(tnsEvaluatedScene));
-    if(!ed->Scene->Root) ed->Scene->Root=tnsAcquireEvaluateNode(ed);
+    if(!ed->Scene){
+        ed->Scene=memAcquire(sizeof(tnsEvaluatedScene));
+        logPrintNew("Starting Lua for evaluated scene.\n");
+        ed->L = lua_open(); la_luaLoadLibs(ed->L);
+        la_luaPrintStatus(ed->L); tnsLuaInit(ed->L);
+    } 
+    if(!ed->Scene->Root){ 
+        ed->Scene->Root=tnsAcquireEvaluateNode(ed);
+        ed->Scene->NextLuaID++; ed->Scene->Root->LuaID=ed->Scene->NextLuaID;
+    }
     ed->Scene->CurrentChild=ed->Scene->Root;
     ed->Scene->CurrentChild->Target=root; tnsLoadIdentity44d(ed->Scene->CurrentChild->Mat);
 }

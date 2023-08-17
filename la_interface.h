@@ -45,12 +45,6 @@
 //#include "llvm-c/Target.h"
 //#include <Windows.h>
 
-#define luajit_c
-#include "lua.h"
-#include "lauxlib.h"
-#include "lualib.h"
-#include "luajit.h"
-
 #define LA_VERSION_MAIN 5
 #define LA_VERSION_SUB 2
 
