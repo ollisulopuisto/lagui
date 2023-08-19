@@ -2825,7 +2825,8 @@ int la_WriteProp(laUDF *udf, laPropPack *pp, int FromThis, int UseInstanceList){
                 if (((laSubProp*)p)->GetType){ pc=((laSubProp*)p)->GetType(inst); need_type=1; }
 
                 if (pc->Hyper == 2){
-                    if((!p->UDFIsSingle) && UseInstanceList&&inst!=udf->CurrentH2Instance->Instance){
+                    void* compare=udf->CurrentH2Instance?udf->CurrentH2Instance->Instance:0;
+                    if((!p->UDFIsSingle) && UseInstanceList && inst!=compare){
                         inst = laGetNextInstance(p, inst, &pi); pp->EndInstance = inst; continue;}
                     if(need_type){  la_WriteString(udf, pc->Identifier); }
                     hi = inst;

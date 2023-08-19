@@ -20,6 +20,7 @@
 
 extern "C" const char* LA_LUA_LIB_COMMON=R"(
 function ddump(tbl, ...)
+    log("[dump]")
     if(type(tbl)~='table') then log("Not a table."); return end
     local levels=100
     local dtableonly=0

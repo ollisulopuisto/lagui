@@ -1321,3 +1321,13 @@ void tnsHCY2RGBLinear(real *hcy, real *rgb);
 void tnsRGB2HCYLinear(real *rgb, real *hcy);
 void tnsHCY2RGB(real *hcy, real *rgb);
 void tnsRGB2HCY(real *rgb, real *hcy);
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+
+extern const char* LA_TNS_LIB_COMMON;
+
+#ifdef __cplusplus
+}
+#endif
