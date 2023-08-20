@@ -537,7 +537,7 @@ STRUCTURE(tnsObject){
     laListHandle Actions;
 
     tnsEvaluateData Evaluated; // runtime
-    tnsEvaluateData EvaluatedPlay;
+    tnsEvaluateData EvaluatedPlay; int LuaCacheID;
     tnsObject* PlayDuplicate;
     tnsObject* EditDuplicateTemp;
 };
@@ -1031,6 +1031,8 @@ void tnsRotateObjectLocalValues(tnsObject *o, real x, real y, real z);
 void tnsRotateObjectGlobalForDelta(tnsObject *o, real x, real y, real z, real angle, real cx,real cy,real cz);
 void tnsTranslateObjectGlobal(tnsObject *o, real x, real y, real z);
 void tnsTranslateObjectLocal(tnsObject *o, real x, real y, real z);
+void tnsSetObjectPositionLocal(tnsObject*o, real x, real y, real z);
+void tnsResetObjectTransformations(tnsObject* o, int reset_loc,int reset_rot,int reset_sca);
 void tnsMoveObjectLocal(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectDelta(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectGlobal(tnsObject *o, real x, real y, real z);

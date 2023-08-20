@@ -22,7 +22,11 @@ extern "C" const char* LA_TNS_LIB_COMMON=R"(
 ffi.cdef[[
 typedef struct tnsObject tnsObject;
 int tnsSizeOfObject(tnsObject* o);
+
+void tnsSetObjectPositionLocal(tnsObject*o, double x, double y, double z);
+void tnsResetObjectTransformations(tnsObject* o, int reset_loc,int reset_rot,int reset_sca);
 void tnsMoveObjectLocal(tnsObject *o, double x, double y, double z);
+
 tnsObject *tnsFindObject(const char *Name, tnsObject *FromObj);
 ]]
 )";
