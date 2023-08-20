@@ -1632,6 +1632,7 @@ int OPINV_RemoveRootObject(laOperator *a, laEvent *e){
     if(a->This && a->This->EndInstance){ tnsDestroyRootObject(a->This->EndInstance); }
     else{ tnsDestroyRootObject(T->World->ActiveRoot); }
     laNotifyUsers("tns.world.root_objects"); laNotifyUsers("tns.world.active_root");
+    laRecordDifferences(0,"tns.world"); laPushDifferences("Removed root object",0);
     return LA_FINISHED;
 }
 

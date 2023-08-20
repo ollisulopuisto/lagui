@@ -554,6 +554,8 @@ int OPMOD_UDFRead(laOperator *a, laEvent *e){
             laManagedUDF* m;
             upe->UDF = laOpenUDF(a->ConfirmData->StrData, 1, 0, &m);
             if (upe->UDF){
+                laFreeNewerDifferences();
+                laFreeOlderDifferences(1);
                 laExtractUDF(upe->UDF, m, upe->Append?LA_UDF_MODE_APPEND:LA_UDF_MODE_OVERWRITE, 0);
                 laCloseUDF(upe->UDF);
                 laRecordEverythingAndPush();
@@ -1275,7 +1277,7 @@ int laui_BlockMenu(laOperator *WindowAct, laWindow* w, laLayout *l, laBlock *b, 
 
     laShowSeparator(uil,c);
 
-    if(forp->PanelTemplate->Header){
+    if(forp->PanelTemplate && forp->PanelTemplate->Header){
         laShowLabel(uil, c, "Panel properties:", 0, 0);
         forp->PanelTemplate->Header(uil, &forp->PP, &forp->PropLinkPP, c, 0);
     }else{

@@ -2741,6 +2741,8 @@ void *la_FindSharedResouce(char *id){
 }
 
 void la_AppendHyperRecord(laUDF *udf, void *HyperUserMem, laPropContainer* pc, u64bit Seek){
+    // this happens when theres a type{base{} ... } like tnsobject, should not be problematic...?
+    if(lstHasPointer(&udf->HyperRecords, HyperUserMem)) return;
     laUDFHyperRecordItem *hri = lstAppendPointerSized(&udf->HyperRecords, HyperUserMem, sizeof(laUDFHyperRecordItem));
     hri->Seek = Seek;
     hri->pc = pc;
@@ -4135,7 +4137,7 @@ int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, 
     laPropIterator pi={0};
     void* inst; int any=0;
     laListHandle New={0}, NewAdded={0}, NewDeleted={0}, NewMoved={0};
-    
+
     inst = laGetInstance(p, pp->LastPs->UseInstance, &pi);
     pp->EndInstance = inst;
     while (inst){
