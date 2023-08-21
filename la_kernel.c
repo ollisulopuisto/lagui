@@ -4444,6 +4444,7 @@ int la_DoExpression(laUiConditionNode *Expression, int *IResult, real *FResult, 
         default:
             return 0;
         }
+        break;
     case LA_CONDITION_INT:
         *IResult = Expression->IntValue;
         if (*IResult) return 1;
@@ -6623,7 +6624,7 @@ int laInvokePCreateThis(laOperator *From, laOperatorType *at, laEvent *e, laProp
     created->LastPs = memAcquireSimple(sizeof(laPropStep));
     created->Go = created->LastPs;
     created->LastPs->p = OrigionalThis->LastPs->p;
-    created->LastPs->UseInstance = FromInstance;
+    created->LastPs->UseInstance = OrigionalThis->LastPs->UseInstance;
     created->EndInstance = FromInstance;
     created->LastIndex = OrigionalThis->LastIndex;
 

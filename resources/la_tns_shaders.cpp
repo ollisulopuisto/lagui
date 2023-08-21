@@ -662,6 +662,20 @@ vec3 ConvertColorSpace(vec3 color){
     }
     return color;
 }
+vec4 rgb2cmyk(vec3 rgb);
+float HalftoneSingle(float a,float theta){
+	float psize=5; vec2 ctr=vec2(psize/2,psize/2); vec2 pt=vec2(psize,psize);
+    vec2 xy=gl_FragCoord.xy; xy=vec2(sin(theta)*xy.x-cos(theta)*xy.y,cos(theta)*xy.x+sin(theta)*xy.y);
+	ivec2 xyi=ivec2(int(xy.x/psize),int(xy.y/psize));
+	vec2 xyf=mod(xy,pt);
+	float px1=0.000001; //2.0f/psize;
+	float cmp=(pow(a,1.5)*psize/2*(1.414+px1)); float fac=distance(xyf,ctr)/cmp;
+	return smoothstep(1+px1,1-px1,fac);
+}
+vec4 halftone(vec4 color){
+	color.a=HalftoneSingle(color.a,15.0/180.0*3.14);
+	return color;
+}
 void main(){
     vec4 color=vec4(1,0,1,1);
     if(TextureMode==0){ color = fColor;}
@@ -677,6 +691,7 @@ void main(){
         if(MultiplyColor!=0){color*=fColor;}
     }
     if(UseNormal!=0){
+		color=halftone(color); if(color.a==0) discard;
         float light_factor=dot(fNormal,vec3(0,0,1));
         float view=dot(fNormal,fGPos-uViewPos);
         float factor=abs(light_factor);

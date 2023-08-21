@@ -493,6 +493,7 @@ STRUCTURE(tnsEvaluateData){
 
 NEED_STRUCTURE(laRackPageCollection);
 
+NEED_STRUCTURE(tnsMaterial);
 STRUCTURE(tnsObject){
     laListItem Item;
 
@@ -566,26 +567,11 @@ STRUCTURE(tnsMakeTransformNode){
 #define TNS_MATERIAL_DRAW_MODE_SOLID 0
 #define TNS_MATERIAL_DRAW_MODE_WIRE 1
 
-typedef struct _tnsMaterial tnsMaterial;
-struct _tnsMaterial
-{
+STRUCTURE(tnsMaterial){
     laListItem Item;
-
     laSafeString *Name;
-
-    int ID;
-
-    int DrawMode;
-
     real Color[4];
-    real LinearColor[4];
-    real SpectacularColor[4];
-    real ReflexThreshold;
-    real ReflexStrengh;
-    real ReflexSharpeness;
-
-    real LowBrightnessColor[4]; //Windows are lighten up in the evenings
-    u8bit HaloMode;
+    int Colorful;
 };
 
 #define TNS_CAMERA_PERSPECTIVE 0
@@ -668,6 +654,7 @@ STRUCTURE(tnsFace){
     int flags;
     tnsVector3f n;
     short looplen;
+    short mat;
 };
 
 STRUCTURE(tnsBatchCommand){
@@ -704,6 +691,8 @@ extern laPropContainer* TNS_PC_OBJECT_INSTANCER;
 extern laPropContainer* TNS_PC_OBJECT_CAMERA;
 extern laPropContainer* TNS_PC_OBJECT_LIGHT;
 extern laPropContainer* TNS_PC_OBJECT_MESH;
+extern laPropContainer* TNS_PC_MATERIAL;
+extern laPropContainer* TNS_PC_MATERIAL_SLOT;
 
 #define TNS_HINT_TRANSFORM (1<<1)
 #define TNS_HINT_GEOMETRY  (1<<0)
@@ -713,6 +702,13 @@ STRUCTURE(tnsMeshFaceStorageSingleHead){
 };
 STRUCTURE(tnsMeshFaceStorage){
     int len; int arr;
+};
+
+STRUCTURE(tnsMaterialSlot){
+    laListItem Item;
+    tnsMaterial* Material;
+    tnsObject* Parent;
+    short Index;
 };
 
 STRUCTURE(tnsMeshObject){
@@ -734,6 +730,9 @@ STRUCTURE(tnsMeshObject){
     
     tnsBatch *Batch;
     tnsBatch *ExtraBatch;
+
+    tnsMaterialSlot* CurrentMaterial;
+    laListHandle Materials;
 
     int Mode;
 };
@@ -871,7 +870,7 @@ void tnsCommandUseUniformColor(tnsBatchCommand*c,real* color);
 void tnsCommandOverrideColorArray(tnsBatchCommand*c, int VertCount, int ColorDimension, float* colors);
 tnsBatchCommand *tnsCreateCommand(tnsBatch *b, const char* name, u32bit ElementCount, int Dimension, GLenum DrawAs, u32bit *Elements, int HiddenByDefault);
 void tnsDeleteBatch(tnsBatch *b);
-void tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUniformColor, int OverrideAsArray);
+int tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUniformColor, int OverrideAsArray);
 
 void tnsVertex3d(real x, real y, real z);
 void tnsVertex2d(real x, real y);
@@ -1168,8 +1167,10 @@ void tnsDrawScene(int W, int H, tnsObject *root);
 void tnsDrawWorld(int W, int H);
 
 tnsMaterial *tnsCreateMaterial(char *Name);
-tnsMaterial *tnsFindMaterialByIndex(int index);
 tnsMaterial *tnsFindMaterial(char *name);
+tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo);
+void tnsRemoveMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
+void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
 
 void tnsClearAll();
 void tnsClearColorv(real *rgba);

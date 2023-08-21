@@ -125,8 +125,15 @@ tnsMeshObject* tnsDuplicateMeshObject(tnsMeshObject* from){
     arrInitLength(&to->e, to->tote, &to->maxe, sizeof(tnsEdge)); if(from->tote) memcpy(to->e,from->e,sizeof(tnsEdge)*from->tote);
     arrInitLength(&to->f, to->totf, &to->maxf, sizeof(tnsFace)); if(from->totf) memcpy(to->f,from->f,sizeof(tnsFace)*from->totf);
     for(int i=0;i<to->totf;i++){ to->f[i].loop=0; arrInitLength(&to->f[i].loop, to->f[i].looplen, &to->f[i].looplen, sizeof(int));
-        for(int l=0;l<to->f[i].looplen;l++){ to->f[i].loop[l]=from->f[i].loop[l]; }
+        for(int l=0;l<to->f[i].looplen;l++){ to->f[i].loop[l]=from->f[i].loop[l]; } to->f[i].mat=from->f[i].mat;
     }
+    tnsMaterialSlot* new_current=0;
+    for(tnsMaterialSlot* ms=from->Materials.pFirst;ms;ms=ms->Item.pNext){
+        tnsMaterialSlot* nms=tnsNewMaterialSlot(to); nms->Index=ms->Index;
+        memAssignRef(nms,&nms->Material,ms->Material);
+        if(ms==from->CurrentMaterial) new_current=nms;
+    }
+    memAssignRef(to,&to->CurrentMaterial,new_current);
     return to;
 }
 
@@ -173,14 +180,23 @@ tnsMVert* tnsGetMFaceLastVert(tnsMFace* mf){
     laListItemPointer* lip=mf->l.pLast; laListItemPointer* next=mf->l.pFirst; tnsMEdge* me0=lip->p, *me1=next->p;
     return tnsMMeshEdgeStartingVert(me0,me1);
 }
-int* tnsGetTriangulatedBatch(tnsMeshObject* mo, int* totelem){
-    int tottri=0;
-    if(mo->Mode==TNS_MESH_OBJECT_MODE){ for(int i=0;i<mo->totf;i++){ tottri+=(mo->f[i].looplen-2); } }
-    else{ for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){ tottri+=mf->looplen-2; } }
+int* tnsGetTriangulatedBatch(tnsMeshObject* mo, int* totelem, int mat){
+    int tottri=0; int filter=1; if(mat<0){ filter=0; }
+    if(mo->Mode==TNS_MESH_OBJECT_MODE){
+        for(int i=0;i<mo->totf;i++){ if(filter && (mo->f[i].mat!=mat)) continue; tottri+=(mo->f[i].looplen-2); }
+    }else{ for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){ 
+        if(filter && (mf->mat!=mat)) continue; tottri+=mf->looplen-2; }
+    }
     if(!tottri) return 0;
     int* ebuf=calloc(1,sizeof(int)*tottri*3); int* pebuf=ebuf;
-    if(mo->Mode==TNS_MESH_OBJECT_MODE){ for(int i=0;i<mo->totf;i++){ tnsTrangulateFaceSimple(mo, i, &mo->f[i], pebuf); pebuf+=(mo->f[i].looplen-2)*3; } }
-    else{ int i=0; for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){ tnsTrangulateFaceSimpleM(mo, i, mf, pebuf); pebuf+=(mf->looplen-2)*3; i++; } }
+    if(mo->Mode==TNS_MESH_OBJECT_MODE){
+        for(int i=0;i<mo->totf;i++){ if(filter && (mo->f[i].mat!=mat)) continue;
+            tnsTrangulateFaceSimple(mo, i, &mo->f[i], pebuf); pebuf+=(mo->f[i].looplen-2)*3;
+        }
+    }else{ int i=0; for(tnsMFace* mf=mo->mf.pFirst;mf;mf=mf->Item.pNext){
+        if(filter && (mf->mat!=mat)){ i++; continue; }
+        tnsTrangulateFaceSimpleM(mo, i, mf, pebuf); pebuf+=(mf->looplen-2)*3; i++; }
+    }
     *totelem = tottri;
     return ebuf;
 }
@@ -246,9 +262,9 @@ void tnsInvalidateMeshBatch(tnsMeshObject* mo){
 void tnsRegenerateMeshBatch(tnsMeshObject* mo){
     if(!mo) return;
     if(mo->Batch) tnsDeleteBatch(mo->Batch); mo->Batch=0;
-    real meshcolor[4]={0.8,0.8,0.8,1};
+    real meshcolor[4]={0.8,0.8,0.8,0.5};
 
-    int tottri; int* elem = tnsGetTriangulatedBatch(mo, &tottri);
+    int tottri; int* elem = tnsGetTriangulatedBatch(mo, &tottri,-1);
     float* idcolors=0,*editcolors=0; int docolors=mo->Mode==TNS_MESH_EDIT_MODE;
     int totv,tote; int* eelems=0; float* n=0;
     float* v = tnsGetDrawingVertArray(mo,&totv,&n,&idcolors,&editcolors,&eelems,&tote);
@@ -259,6 +275,14 @@ void tnsRegenerateMeshBatch(tnsMeshObject* mo){
     if(elem){
         c=tnsCreateCommand(mo->Batch, "body", tottri, 3, GL_TRIANGLES, elem, 0);
         tnsCommandUseUniformColor(c,meshcolor);
+        for(tnsMaterialSlot* ms=mo->Materials.pFirst;ms;ms=ms->Item.pNext){
+            int* melem,mtot; melem=tnsGetTriangulatedBatch(mo, &mtot, ms->Index);
+            if(melem){
+                c=tnsCreateCommand(mo->Batch, "mat", mtot, 3, GL_TRIANGLES, melem, 0); 
+                tnsCommandUseUniformColor(c,ms->Material?ms->Material->Color:meshcolor);
+                free(melem);
+            }
+        }
     }
     free(elem); free(v); free(n);
 
@@ -314,8 +338,11 @@ void tnsDrawMeshObjectOutline(tnsEvaluatedInstance* ei, void* unused){
     tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch, "body", color, 0);
 }
 void tnsDrawMeshObject(tnsEvaluatedInstance* ei, void* unused){
-    tnsEnsureMeshBatch(ei->Object);
-    tnsUseNormal(1); tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"body",0,0); tnsUseNormal(0);
+    tnsEnsureMeshBatch(ei->Object); tnsUseNormal(1);
+    if(!tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"mat",0,0)){
+        tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"body",0,0);
+    }
+    tnsUseNormal(0);
 }
 void tnsEvaluateMeshObject(tnsMeshObject* mo, tnsEvaluateData* ed){
     tnsEnsureMeshBatch(mo);
@@ -599,7 +626,7 @@ void tnsMMeshFromMesh(tnsMeshObject* mo){
         for(int j=0;j<f->looplen;j++){ int v2=j+1; if(j==f->looplen-1) v2=0;
             tnsEdgeHashEdge* ehe=tnsEdgeHashGetEdge(eh,f->loop[j],f->loop[v2]);
             tnsMEdge* me=ehe->me; tnsMMeshEdgeAssignVerts(me,eh->vl[f->loop[j]].mv,eh->vl[f->loop[v2]].mv);
-            tnsMMeshFaceAddEdge(mf,me); tnsVectorSet3v(mf->n,f->n);
+            tnsMMeshFaceAddEdge(mf,me); tnsVectorSet3v(mf->n,f->n); mf->mat=f->mat;
         }
     }
     tnsMMeshEnsureSelectionFromVerts(mo);
@@ -616,7 +643,7 @@ void tnsMeshFromMMesh(tnsMeshObject* mo){
             laListItemPointer* next=lip->pNext; if(!next) next=mf->l.pFirst; tnsMEdge* me0=lip->p, *me1=next->p;
             tnsFillFaceLoop(f, j, tnsMMeshEdgeStartingVert(me0,me1)->i); j++;
         }
-        tnsFillFaceNormal(f,mf->n);
+        tnsFillFaceNormal(f,mf->n); f->mat=mf->mat;
     }
     mo->totv=mo->totmv; mo->totf=mo->totmf;
     mo->maxv=mo->totv; mo->maxe=mo->tote; mo->maxf=mo->totf;

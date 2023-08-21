@@ -902,7 +902,7 @@ void la_ExtrudeMakeDuplication(MExtrudeExtra* ee){
         if(!(mf->flags&TNS_MESH_FLAG_SELECTED)) continue;
         arrEnsureLength(&ee->df, ee->nextf, &ee->maxf, sizeof(MEDupFace));
         MEDupFace* df=&ee->df[ee->nextf];
-        tnsMFace* nmf=tnsMMeshNewFace(mo); df->oi=mf->i; mf->i=ee->nextf; df->nmf=nmf; df->omf=mf;
+        tnsMFace* nmf=tnsMMeshNewFace(mo); df->oi=mf->i; mf->i=ee->nextf; df->nmf=nmf; df->omf=mf; nmf->mat=mf->mat;
         for(laListItemPointer*lip=mf->l.pFirst;lip;lip=lip->pNext){
             tnsMEdge* ome=lip->p; tnsMMeshFaceAddEdge(nmf,ee->de[ome->i].nme);
         }
@@ -1619,6 +1619,7 @@ void laui_Merge(laUiList *uil, laPropPack *pp, laPropPack *actinst, laColumn *ex
 
 int OPINV_NewRootObject(laOperator *a, laEvent *e){
     tnsCreateRootObject("Root"); laNotifyUsers("tns.world.root_objects"); laNotifyUsers("tns.world.active_root");
+    laRecordDifferences(0,"tns.world"); laPushDifferences("New root object",0);
     return LA_FINISHED;
 }
 int OPCHK_RemoveRootObjects(laPropPack *This, laStringSplitor *ss){
@@ -1636,6 +1637,62 @@ int OPINV_RemoveRootObject(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+int OPINV_NewMaterial(laOperator *a, laEvent *e){
+    tnsMaterial* mat=tnsCreateMaterial("Material"); laNotifyUsers("tns.world.materials");
+    if(a->This && a->This->EndInstance && la_EnsureSubTarget(a->This->LastPs->p,a->This->EndInstance)==TNS_PC_OBJECT_MESH){
+        tnsMeshObject* mo=a->This->EndInstance; if(mo->CurrentMaterial){
+            memAssignRef(mo->CurrentMaterial,&mo->CurrentMaterial->Material,mat);
+            laRecordInstanceDifferences(mo,"tns_mesh_object"); laNotifyInstanceUsers(mo);
+        }
+    }
+    laRecordDifferences(0,"tns.world.materials"); laPushDifferences("New material",0);
+    return LA_FINISHED;
+}
+int OPCHK_RemoveMaterial(laPropPack *This, laStringSplitor *ss){
+    if(This && This->EndInstance){ if(la_EnsureSubTarget(This->LastPs->p,0)==TNS_PC_MATERIAL) return 1; }
+    return 0;
+}
+int OPINV_RemoveMaterial(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; }
+    tnsRemoveMaterial("Material"); laNotifyUsers("tns.world.materials");
+    laRecordDifferences(0,"tns.world.materials"); laPushDifferences("Removed material",0);
+    return LA_FINISHED;
+}
+int OPCHK_NewMaterialSlot(laPropPack *This, laStringSplitor *ss){
+    if(This && This->EndInstance){ if(la_EnsureSubTarget(This->LastPs->p,This->EndInstance)==TNS_PC_OBJECT_MESH) return 1; } return 0;
+}
+int OPINV_NewMaterialSlot(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; } tnsMeshObject* mo=a->This->EndInstance;
+    tnsNewMaterialSlot(mo); laNotifyInstanceUsers(mo);
+    laRecordDifferences(0,"tns.world.objects"); laPushDifferences("New material slot",0);
+    return LA_FINISHED;
+}
+int OPCHK_RemoveMaterialSlot(laPropPack *This, laStringSplitor *ss){
+    if(This && This->EndInstance){ if(la_EnsureSubTarget(This->LastPs->p,0)==TNS_PC_MATERIAL_SLOT) return 1; } return 0;
+}
+int OPINV_RemoveMaterialSlot(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; } tnsMaterialSlot* ms=a->This->EndInstance;
+    laNotifyInstanceUsers(ms->Parent); tnsRemoveMaterialSlot(ms->Parent,ms);
+    laRecordDifferences(0,"tns.world.objects"); laPushDifferences("Remove material slot",0);
+    return LA_FINISHED;
+}
+
+int OPCHK_AssignMaterialSlot(laPropPack *This, laStringSplitor *ss){
+    if(This && This->EndInstance){
+        if(la_EnsureSubTarget(This->LastPs->p,This->EndInstance)==TNS_PC_OBJECT_MESH){
+            tnsMeshObject* mo=This->EndInstance; if(mo->Mode==TNS_MESH_EDIT_MODE && mo->CurrentMaterial) return 1;
+        }
+    } return 0;
+}
+int OPINV_AssignMaterialSlot(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; }
+    tnsMeshObject* mo=a->This->EndInstance; tnsMaterialSlot* ms=mo->CurrentMaterial;
+    if(mo->Mode!=TNS_MESH_EDIT_MODE || !ms) return LA_FINISHED;
+    tnsAssignMaterialSlot(mo,ms); tnsInvalidateMeshBatch(mo);
+    laNotifyInstanceUsers(mo); laNotifyUsers("tns.world");
+    laRecordInstanceDifferences(mo,"tns_mesh_object"); laPushDifferences("Assign material slot",0);
+    return LA_FINISHED;
+}
 
 void la_RegisterModellingOperators(){
     laPropContainer *pc; laProp *p;
@@ -1643,6 +1700,12 @@ void la_RegisterModellingOperators(){
 
     laCreateOperatorType("M_new_root", "New Root", "Create a new root object", 0, 0, 0, OPINV_NewRootObject, 0, '+', 0);
     laCreateOperatorType("M_remove_root", "Remove Root", "Remove root object", OPCHK_RemoveRootObjects, 0, 0, OPINV_RemoveRootObject, 0 ,L'🗴', 0);
+
+    laCreateOperatorType("M_new_material", "New Material", "Create a new material", 0, 0, 0, OPINV_NewMaterial, 0, '+', 0);
+    laCreateOperatorType("M_remove_material", "Remove Material", "Remove a material", OPCHK_RemoveMaterial, 0, 0, OPINV_RemoveMaterial, 0 ,L'🗴', 0);
+    laCreateOperatorType("M_new_material_slot", "New Material Slot", "Create a new material slot", OPCHK_NewMaterialSlot, 0, 0, OPINV_NewMaterialSlot, 0, '+', 0);
+    laCreateOperatorType("M_remove_material_slot", "Remove Material Slot", "Remove a material slot", OPCHK_RemoveMaterialSlot, 0, 0, OPINV_RemoveMaterialSlot, 0 ,L'🗴', 0);
+    laCreateOperatorType("M_assign_material_slot", "Assign Material Slot", "Assign faces to a material slot", OPCHK_AssignMaterialSlot, 0, 0, OPINV_AssignMaterialSlot, 0 ,L'🖌', 0);
 
     laCreateOperatorType("M_set_cursor", "Set Cursor", "Set cursor in the viewport", OPCHK_ViewportAndSceneExists, 0, 0, OPINV_SetCursor, 0, 0, LA_EXTRA_TO_PANEL);
     laCreateOperatorType("M_toggle_edit_mode", "Toggle Edit Mode", "Toggle edit mode of the active object", OPCHK_ThereIsActiveObject, 0, 0, OPINV_ToggleEdit, 0, 0, 0);

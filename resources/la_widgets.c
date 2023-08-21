@@ -202,6 +202,7 @@ int la_ImageGetHeight(laUiItem *ui){
 }
 
 int la_ColorSelectorGetMinWidth(laUiItem *ui){
+    if(ui->Flags&LA_UI_FLAGS_ICON) return LA_RH;
     return 5*LA_RH;
 }
 int la_ValueGetMinWidth(laUiItem *ui){
@@ -389,7 +390,10 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
         tnsDrawStringAuto("🧹", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->R - LA_RH, ui->R, ui->U, 0);
     }
     if(Simple){
-        tnsDrawStringAuto("⯆", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->L, ui->R, ui->U, LA_TEXT_ALIGN_CENTER);
+        int R=ui->R; if(ui->Expand){
+            R=ui->L+LA_RH; tnsDrawStringAuto(transLate("Select"), laThemeColor(bt,ui->State|LA_BT_TEXT), R+bt->LM, ui->R, ui->U, 0);
+        }
+        tnsDrawStringAuto("⯆", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->L, R, ui->U, LA_TEXT_ALIGN_CENTER);
     }
 }
 void la_EmptyDraw(laUiItem *ui, int h){

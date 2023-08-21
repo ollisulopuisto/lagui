@@ -1559,10 +1559,11 @@ void tnsDeleteBatch(tnsBatch *b){
 
     FreeMem(b);
 }
-void tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUniformColor, int OverrideAsArray) {
+int tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUniformColor, int OverrideAsArray) {
 	//int Mode = batch->DrawMode;
 	if (!batch) return;
     tnsShader* cs=T->BindedShader;
+    int Drawn=0;
 
 	//glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
 
@@ -1612,10 +1613,12 @@ void tnsDrawBatch(tnsBatch* batch, const char* OverrideCommand, real* OverrideUn
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, bc->EBO);
             glDrawElements(bc->DrawAs, bc->ElementCount*bc->Dimension, GL_UNSIGNED_INT, 0);
         }else{ glDrawArrays(bc->DrawAs,0,bc->ElementCount); }
+        Drawn++;
         if(PointSizeChanged){ glPointSize(1); } if(LineWidthChanged){ glLineWidth(1); }
 	}
 
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    return Drawn;
 }
 
 //==========================*=======================[Texture]
@@ -3491,6 +3494,8 @@ void tnsDestroyObject(tnsObject *o){
         if(mo->f){ for(int i=0;i<mo->totf;i++){ free(mo->f[i].loop); mo->f[i].loop=0; } arrFree(&mo->f, &mo->maxf); }
         mo->totv=mo->tote=mo->totf=0;
         tnsInvalidateMeshBatch(o);
+        tnsMaterialSlot* ms;
+        while(ms=lstPopItem(&mo->Materials)){ memLeave(ms); } memAssignRef(mo,&mo->CurrentMaterial,0);
     }
 
     strSafeDestroy(&o->Name);
@@ -4076,26 +4081,41 @@ void tnsDrawCursor(tnsObject* root){
 
 tnsMaterial *tnsCreateMaterial(char *Name){
     tnsMaterial *m; if(!Name || !Name[0]) return 0;
-
     m = memAcquireHyper(sizeof(tnsMaterial));
-    strSafeSet(&m->Name, Name);
+    strSafeSet(&m->Name, Name); tnsVectorSet4(m->Color,0.8,0.8,0.8,1);
     lstAppendItem(&T->World->Materials, m);
     return m;
 }
-tnsMaterial *tnsFindMaterialByIndex(int index){
-    tnsMaterial *m; int i = 0;
-    for (m = T->World->Materials.pFirst; m; m = m->Item.pNext){
-        if (i == index){ m->ID = i; return m; } i++;
-    }
-    return 0;
-}
 tnsMaterial *tnsFindMaterial(char *name){
     tnsMaterial *m;
-    int i = 0;
-    for (m = T->World->Materials.pFirst; m; m = m->Item.pNext){
-        if (strSame(m->Name->Ptr, name)){ return m; }
-    }
+    for (m = T->World->Materials.pFirst; m; m = m->Item.pNext){ if(strSame(m->Name->Ptr, name)) return m; }
     return 0;
+}
+void tnsRemoveMaterial(tnsMaterial* mat){
+    lstRemoveItem(&T->World->Materials,mat); memLeave(mat);
+}
+tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo){
+    if(mo->Base.Type!=TNS_OBJECT_MESH) return 0; short nextid=0,found=1;
+    while(found){ found=0;
+        for(tnsMaterialSlot* msi=mo->Materials.pFirst;msi;msi=msi->Item.pNext){
+            if(nextid==msi->Index){ found=1; nextid++; continue; }
+        }
+    }
+    tnsMaterialSlot* ms=memAcquire(sizeof(tnsMaterialSlot)); lstAppendItem(&mo->Materials,ms);
+    ms->Index=nextid; ms->Parent=mo; memAssignRef(mo,&mo->CurrentMaterial,ms);
+    return ms;
+}
+void tnsRemoveMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms){
+    if(mo->Base.Type!=TNS_OBJECT_MESH) return;
+    memAssignRef(mo,&mo->CurrentMaterial,ms->Item.pNext?ms->Item.pNext:ms->Item.pPrev);
+    lstRemoveItem(&mo->Materials,ms); memLeave(ms);
+}
+void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms){
+    if(mo->Mode==TNS_MESH_OBJECT_MODE){
+        for(int i=0;i<mo->totf;i++){ mo->f[i].mat=ms->Index; }
+    }elif(mo->Mode==TNS_MESH_EDIT_MODE){
+        for(tnsMFace* f=mo->mf.pFirst;f;f=f->Item.pNext){ if(f->flags&TNS_MESH_FLAG_SELECTED) f->mat=ms->Index; }
+    }
 }
 
 //==================================================================[Util]

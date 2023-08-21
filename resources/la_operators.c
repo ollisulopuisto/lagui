@@ -482,7 +482,7 @@ int OPCHK_IsFileBrowser(laPropPack *This, laStringSplitor *ss){
 }
 int OPINV_FileBrowserUpLevel(laOperator *a, laEvent *e){
     if (a->This){
-        la_FileBrowserUpLevel(a->This->LastPs->UseInstance);
+        la_FileBrowserUpLevel(a->This->EndInstance);
         laNotifyUsersPPPath(a->This, "path");
         laRecalcCurrentPanel();
     }
@@ -497,7 +497,7 @@ int OPCHK_FileBrowserCanConfirm(laPropPack *This, laStringSplitor *ss){
 }
 int OPINV_FileBrowserConfirm(laOperator *a, laEvent *e){
     if (a->This){
-        laFileBrowser* fb=a->This->LastPs->UseInstance;
+        laFileBrowser* fb=a->This->EndInstance;
         if(fb->WarnFileExists){
             char path[2048]; la_FileBrowserGetFullPath(fb, path);
 #ifdef __linux__
@@ -516,7 +516,7 @@ int OPINV_FileBrowserConfirm(laOperator *a, laEvent *e){
     return LA_FINISHED_PASS;
 }
 int OPMOD_FileBrowserConfirm(laOperator *a, laEvent *e){
-    laFileBrowser* fb=a->This->LastPs->UseInstance;
+    laFileBrowser* fb=a->This->EndInstance;
     if (a->ConfirmData){
         if (a->ConfirmData->Mode == LA_CONFIRM_CANCEL){
             if(fb->StatusWaitingWarning){ fb->StatusWaitingWarning=0; return LA_FINISHED; }
@@ -681,8 +681,8 @@ int OPINV_AddResourceFolder(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 int OPINV_RemoveResourceFolder(laOperator *a, laEvent *e){
-    if(!a->This || !a->This->LastPs->UseInstance) return LA_CANCELED;
-    laResourceFolder* rf=a->This->LastPs->UseInstance;
+    if(!a->This || !a->This->EndInstance) return LA_CANCELED;
+    laResourceFolder* rf=a->This->EndInstance;
     laRemoveResourceFolder(rf);
     laRefreshUDFRegistries();
     laNotifyUsers("la.user_preferences.resource_folders");
@@ -761,6 +761,16 @@ int OPCHK_PropSetValue(laPropPack *This, laStringSplitor *Instructions){
 int OPCHK_StringSetValue(laPropPack *This, laStringSplitor *Instructions){
     if (This && (This->LastPs->p->PropertyType == LA_PROP_STRING) && (!This->LastPs->p->ReadOnly)) return 1;
     else return 0;
+}
+int OPCHK_CollectionSetValue(laPropPack *This, laStringSplitor *Instructions){
+    laSubProp*sp=This->LastPs->p;
+    if (This && (This->LastPs->p->PropertyType == LA_PROP_SUB) && (!This->LastPs->p->ReadOnly) &&
+        (sp->Base.UDFIsRefer && (!sp->Base.UDFIsSingle) && (sp->Base.Offset>=0||sp->Set||sp->SetState))) return 1;
+    else return 0;
+}
+int OPINV_CollectionClearSelection(laOperator *a, laEvent *e){
+    if(!a->This) return LA_CANCELED; laSubProp* sp=a->This->LastPs->p;
+    laSetActiveInstance(sp, a->This->LastPs->UseInstance, 0);
 }
 int OPINV_PropSetDefault(laOperator *a, laEvent *e){
     if(!a->This) return LA_CANCELED; laProp* p=a->This->LastPs->p;
@@ -853,61 +863,6 @@ int OPINV_StringPaste(laOperator *a, laEvent *e){
         else laSetString(a->This, "");
     }
     return LA_FINISHED;
-}
-
-int OPCHK_SubPutDataBlock(laPropPack *This, laStringSplitor *Instructions){
-    //laListItem* Inst;
-    //void* Actuall=0;
-    //laProp* p;
-    //if (!MAIN.RestoreInstance || !This || !Instructions) return 0;
-    //p = la_PropLookup(&This->LastPs->p->SubProp->Props, strGetArgumentString(Instructions, "identifier"));
-    //if (!p) return 0;
-    //for (Inst = &p->SubProp->TrashBin.pFirst; Inst; Inst = Inst->pNext) {
-    //	if (Inst == MAIN.RestoreInstance) {
-    //		Actuall = Inst; break;
-    //	}
-    //}
-    //if(!Actuall)
-    //	for (Inst = &p->SubProp->FailedNodes.pFirst; Inst; Inst = Inst->pNext) {
-    //		if (Inst == MAIN.RestoreInstance) {
-    //			Actuall = Inst; break;
-    //		}
-    //	}
-    //if (!Actuall) return 0;
-
-    return 0;
-}
-int OPINV_SubPutDataBlock(laOperator *a, laEvent *e){
-    //laProp* p = la_PropLookup(&a->This->LastPs->p->SubProp->Props, strGetArgumentString(a->ExtraInstructionsP, "identifier"));
-
-    //lstRemoveItem(&p->SubProp->TrashBin, MAIN.RestoreInstance);
-    //lstRemoveItem(&p->SubProp->FailedNodes, MAIN.RestoreInstance);
-
-    ////laNotifySubPropUsers(p->SubProp, MAIN.RestoreInstance);
-
-    //laAppendInstance(p, a->This->EndInstance, MAIN.RestoreInstance);
-
-    //laNotifySubPropUsers(p, a->This->EndInstance);
-    //laNotifySubPropUsers(_LA_PROP_TRASH_ITEM, p->SubProp);
-    //laNotifySubPropUsers(_LA_PROP_FAILED_ITEM, p->SubProp);
-
-    return LA_FINISHED;
-}
-int OPCHK_SubRestoreDataBlock(laPropPack *This, laStringSplitor *Instructions){
-    if (This) return 1;
-    return 0;
-}
-int OPINV_SubRestoreDataBlock(laOperator *a, laEvent *e){
-    //if (a->This->EndInstance) {
-    //	MAIN.RestoreInstance = a->This->EndInstance;
-    //}
-
-    //laEnableOperatorPanel(a, 0, e->x, e->y, 600, 600, 2000, 1000, 100, 100, 0, 0, 0, 0, e);
-
-    return LA_FINISHED; //will directly finish after actuator panel close or any feedback event and don't pass any feedback.
-}
-int OPEXT_SubRestoreDataBlock(laOperator *a, int unused){
-    return 0;
 }
 
 int OPCHK_CombineChildBlocks(laPropPack *This, laStringSplitor *Instructions){
@@ -1103,7 +1058,7 @@ int OPCHK_BlockHasMorePanels(laPropPack *This, laStringSplitor *Instructions){
     return 1;
 }
 int OPINV_BlockClosePanel(laOperator *a, laEvent *e){
-    laPanel*p = a->This?a->This->LastPs->UseInstance:0;
+    laPanel*p = a->This?a->This->EndInstance:0;
     if(p && p->Mode == LA_PANEL_FLOATING_TOP){
         laDestroySinglePanel(p,0);
         return LA_FINISHED;
@@ -1179,7 +1134,7 @@ void la_ClearDockingTarget(){
     for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){  w->CurrentLayout->DropToBlock=0; }
 }
 int OPINV_DockPanel(laOperator* a, laEvent* e){
-    laPanel*p = a->This?a->This->LastPs->UseInstance:0;
+    laPanel*p = a->This?a->This->EndInstance:0;
     if(!p) return LA_CANCELED;
 
     la_StartDocking(MAIN.CurrentWindow, p);
@@ -1988,7 +1943,7 @@ int OPCHK_IsPanelNoInstructions(laPropPack *This, laStringSplitor *ss){
     return 0;
 }
 int OPINV_HidePanel(laOperator *a, laEvent *e){
-    laPanel *p = a->This->LastPs->UseInstance;
+    laPanel *p = a->This?a->This->EndInstance:0;
 
     laHidePanelWithDissoveEffect(p);
 
@@ -2004,7 +1959,7 @@ int OPINV_ActivatePanel(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 int OPINV_PanPanel(laOperator *a, laEvent *e){
-    laPanel *p = a->This->LastPs->UseInstance;
+    laPanel *p = a->This?a->This->EndInstance:0;
 
     //laHidePanel(p);
 
@@ -2110,13 +2065,9 @@ void la_RegisterBuiltinOperators(){
     laCreateOperatorType("LA_string_get_folder_path", "Get folder Path", "get folder path", OPCHK_StringSetValue, 0, 0, OPINV_StringGetFolderPath, OPMOD_StringGetFolderOrFilePath, U'📁', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_string_get_file_path", "Get folder Path", "get file path", OPCHK_StringSetValue, 0, 0, OPINV_StringGetFilePath, OPMOD_StringGetFolderOrFilePath, U'🖹', LA_ACTUATOR_SYSTEM);
     
+    laCreateOperatorType("LA_collection_clear_selection", "Clear Selection", "Clear collection selection", OPCHK_CollectionSetValue, 0, 0, OPINV_CollectionClearSelection, 0, U'🧹', LA_ACTUATOR_SYSTEM);
+    
     laCreateOperatorType("LA_prop_insert_key", "Insert Key Frame", "Insert key frame in the active action", OPCHK_PropInsertKey, 0, 0, OPINV_PropInsertKey, 0, U'🔑', LA_ACTUATOR_SYSTEM);
-
-    laCreateOperatorType("LA_sub_put_data_block", "Put Data Block", "Put Pending Data Block Here",
-                          OPCHK_SubPutDataBlock, 0, 0, OPINV_SubPutDataBlock, 0, U'🡮', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
-    at = laCreateOperatorType("LA_sub_restore_data_block", "Put Data Block", "Put Pending Data Block Here",
-                               OPCHK_SubRestoreDataBlock, 0, OPEXT_SubRestoreDataBlock, OPINV_SubRestoreDataBlock, 0, U'🔗', LA_ACTUATOR_SYSTEM);
-    at->UiDefine = laui_DataRestorePage;
 
     laCreateOperatorType("LA_view_hyper_data", "View Hyper Data", "Show Properties Of Specific Data Block", OPCHK_IsHyper, 0, 0, OPINV_ViewHyperData, 0, U'🛈', LA_ACTUATOR_SYSTEM);
     
