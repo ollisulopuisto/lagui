@@ -4650,7 +4650,7 @@ void tnsMakeFoucsSquare(int L, int R, int U, int B, int W){
 void tnsDrawFloor(real* CamPosition, real Far, int *ShowAxis){
     real OrigFar=Far;
     real height=CamPosition[2];
-    real dist=sqrt(Far*Far-height*height);
+    real dist=sqrt(fabs(Far*Far-height*height));
     real spanstart=Far/10000;
     real spanl=1e-3,spanh=1e-3;
     while((spanl*10)<spanstart){ spanl*=10; } spanh=spanl;
@@ -4673,7 +4673,7 @@ void tnsDrawFloor(real* CamPosition, real Far, int *ShowAxis){
         tnsPackAs(GL_LINES);
         tnsFlush();
         Far/=3; if(Far<height) break;
-        dist=sqrt(Far*Far-height*height); sp/=10;
+        dist=sqrt(fabs(Far*Far-height*height)); sp/=10;
         glUniform1f(T->FloorShader->uFar,Far);
     }
 
