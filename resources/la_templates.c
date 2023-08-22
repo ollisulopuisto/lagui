@@ -1229,6 +1229,10 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowItem(muil, mcl, 0, "la.user_preferences.color_picker_gamma");
             laShowItem(muil, mcr, 0, "la.user_preferences.enable_color_management");
 
+            laShowLabel(muil, mc, "Viewport:", 0, 0);
+            laShowItem(muil, mcl, 0, "la.user_preferences.viewport_halftone_factor");
+            laShowItem(muil, mcr, 0, "la.user_preferences.viewport_halftone_size");
+
             laShowSeparator(muil, mc);
 
             laShowLabel(muil, mc, "Nodes:", 0, 0);

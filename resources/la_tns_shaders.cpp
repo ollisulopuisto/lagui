@@ -20,6 +20,8 @@
 
 extern "C" const char* TNS_SHADER_COLOR_COMMON=R"(
 #define M_PI 3.1415926535897932384626433832795
+float rad(float d){ return d/180.0*M_PI; }
+float deg(float r){ return r*180.0/M_PI; }
 float cbrt( float x ){
     return sign(x)*pow(abs(x),1.0f/3.0f);
 }
@@ -622,6 +624,8 @@ uniform int ColorMode;
 uniform int MultiplyColor;
 uniform int SampleAmount;
 uniform int UseNormal;
+uniform float UseHalftone;
+uniform float HalftoneSize;
 uniform int InputColorSpace;
 uniform int OutputColorSpace;
 uniform int Composing;
@@ -634,6 +638,7 @@ in vec4 fColor;
 in vec2 fUV;
 flat in vec3 fNormal;
 in vec3 fGPos;
+out float gl_FragDepth;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec3 outNormal;
 layout(location = 2) out vec3 outGPos;
@@ -662,18 +667,38 @@ vec3 ConvertColorSpace(vec3 color){
     }
     return color;
 }
-vec4 rgb2cmyk(vec3 rgb);
-float HalftoneSingle(float a,float theta){
-	float psize=5; vec2 ctr=vec2(psize/2,psize/2); vec2 pt=vec2(psize,psize);
+float htsize=HalftoneSize;
+vec4 rgb2cmyk(vec3 rgb){
+	vec4 cmyk; cmyk.w=1-max(max(rgb.r,rgb.g),rgb.b);
+	float k1=1-cmyk.w;
+	cmyk.r=(k1-rgb.r)/k1; cmyk.g=(k1-rgb.g)/k1; cmyk.b=(k1-rgb.b)/k1;
+	return cmyk;
+}
+vec3 cmyk2rgb(vec4 cmyk){
+	vec3 rgb; float k1=1-cmyk.w;
+	rgb.r=(1-cmyk.r)*k1; rgb.g=(1-cmyk.g)*k1; rgb.b=(1-cmyk.b)*k1;
+	return rgb;
+}
+float rand(vec2 co){
+    return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
+}
+float HalftoneSingle(float a,float ps,float theta,float sm){
+	float psize=ps; vec2 ctr=vec2(psize/2,psize/2); vec2 pt=vec2(psize,psize);
     vec2 xy=gl_FragCoord.xy; xy=vec2(sin(theta)*xy.x-cos(theta)*xy.y,cos(theta)*xy.x+sin(theta)*xy.y);
-	ivec2 xyi=ivec2(int(xy.x/psize),int(xy.y/psize));
+	xy.x=xy.x+rand(xy)/1; xy.y=xy.y+rand(xy)/1; ivec2 xyi=ivec2(int(xy.x/psize),int(xy.y/psize));
 	vec2 xyf=mod(xy,pt);
-	float px1=0.000001; //2.0f/psize;
-	float cmp=(pow(a,1.5)*psize/2*(1.414+px1)); float fac=distance(xyf,ctr)/cmp;
+	float px1=(sm==1)?(3.0f/psize):(0.000001);
+	float cmp=(pow(a,1)*psize/2*(1.414+px1)); float fac=distance(xyf,ctr)/cmp;
 	return smoothstep(1+px1,1-px1,fac);
 }
 vec4 halftone(vec4 color){
-	color.a=HalftoneSingle(color.a,15.0/180.0*3.14);
+	vec4 cmyk=rgb2cmyk(color.rgb); float a=color.a*(gl_FragCoord.x/400.0f);
+	cmyk.r=HalftoneSingle(cmyk.r,htsize,rad(15.0),1);
+	cmyk.g=HalftoneSingle(cmyk.g,htsize,rad(75.0),1);
+	cmyk.b=HalftoneSingle(cmyk.b,htsize,rad(0),1);
+	cmyk.a=HalftoneSingle(cmyk.a,htsize,rad(45.0),1);
+	color.rgb=cmyk2rgb(cmyk);
+	//color.a=HalftoneSingle(a,htsize,rad(30),0);
 	return color;
 }
 void main(){
@@ -691,7 +716,8 @@ void main(){
         if(MultiplyColor!=0){color*=fColor;}
     }
     if(UseNormal!=0){
-		color=halftone(color); if(color.a==0) discard;
+		color.a=HalftoneSingle(color.a,htsize,rad(7),0);
+		if(color.a==0) discard;
         float light_factor=dot(fNormal,vec3(0,0,1));
         float view=dot(fNormal,fGPos-uViewPos);
         float factor=abs(light_factor);
@@ -715,6 +741,7 @@ void main(){
 			color.rgb=vec3(ComposingBlackpoint,ComposingBlackpoint,ComposingBlackpoint);
 		}
 	}
+	if(UseHalftone>1e-6){ color=mix(color,halftone(color),UseHalftone); }
     outColor = color;
     outGPos = fGPos;
 })";

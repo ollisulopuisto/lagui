@@ -211,7 +211,10 @@ void la_RootObjectDrawOverlay(laUiItem *ui, int h){
     laCanvasExtra *e = ui->Extra;
     laBoxedTheme *bt = (*ui->Type->Theme);
 
+    tnsUseHalftone(MAIN.ViewportHalftoneFactor);
+    tnsUniformHalftoneSize(T->immShader,MAIN.ViewportHalftoneSize);
     tnsDraw2DTextureDirectly(e->OffScr->pColor[0], ui->L, ui->U, ui->R - ui->L, ui->B - ui->U);
+    tnsUseHalftone(0);
 
     //if(e->OffScrShadow){
         //tnsDraw2DTextureDirectly(e->OffScrShadow->pDepth, ui->L, ui->U, ui->R - ui->L, ui->B - ui->U);

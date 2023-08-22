@@ -106,6 +106,7 @@ struct _tnsShader{
     int iInputColorSpace, iOutputColorSpace, iShowStripes;
     int iComposing, iComposingGamma, iComposingBlackpoint;
     int iDoOffset;
+    int iUseHalftone,iHalftoneSize;
 
     int uViewDir,uViewPos,uFOV,uNear,uFar;
 };
@@ -123,6 +124,7 @@ STRUCTURE(tnsCommand){
     GLenum PolyMode; //0-solid 1-wire
     GLenum Shade;    //0-falt 1-smooth
     GLfloat UniformColor[4];
+    real UseHalftone;
 
     int NumVert;
     int NumIndex;
@@ -241,6 +243,9 @@ struct _tnsMain {
     int StateMultiplyColor;
     int StateUseNormal;
     int SetUseNormal;
+    real StateUseHalftone;
+    real SetUseHalftone;
+    real SetHalftoneSize;
     
     tnsShader* StateShader;
 
@@ -1197,6 +1202,7 @@ int tnsLoadSystemFont(char* from, char* name);
 int tnsGetTextureMemoryComponetCount(tnsTexture *t);
 
 void tnsUseNormal(int Use);
+void tnsUseHalftone(real Use);
 
 void tnsUniformUseOffset(tnsShader* s, int use);
 
@@ -1218,6 +1224,8 @@ void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);
 void tnsUnbindTexture();
 void tnsUniformUseNormal(tnsShader* s, int Use);
+void tnsUniformUseHalftone(tnsShader* s, real Use);
+void tnsUniformHalftoneSize(tnsShader* s, real Use);
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample);
 void tnsUniformColorMode(tnsShader *s, int mode);
 void tnsUniformHCYGamma(tnsShader* s, float Gamma);

@@ -516,6 +516,9 @@ STRUCTURE(LA){
 
     //color
     real ColorPickerGamma;
+    real ViewportHalftoneFactor;
+    real ViewportHalftoneSize;
+
     int NextWireColor, WireColorSlices;
     real WireThickness;
     real WireSaggyness;

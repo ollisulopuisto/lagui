@@ -1003,6 +1003,9 @@ int laGetReadyWith(laInitArguments* ia){
     MAIN.ColorPickerGamma=1.5;
     MAIN.EnableColorManagement=MAIN.InitArgs.UseColorManagement;
 
+    MAIN.ViewportHalftoneFactor=0.5;
+    MAIN.ViewportHalftoneSize=3.7;
+
     tnsInitRenderKernel(64);
     tnsInitBuiltinShaders();
 
