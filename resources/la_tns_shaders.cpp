@@ -703,7 +703,7 @@ vec4 halftone(vec4 color){
 }
 void main(){
     vec4 color=vec4(1,0,1,1);
-    if(TextureMode==0){ color = fColor;}
+    if(TextureMode==0){ color = fColor; if(UseHalftone>0) color.a=HalftoneSingle(color.a,htsize,rad(7),0); }
     else if(TextureMode==1){color = vec4(fColor.rgb,fColor.a*texture2D(TexColor,fUV.st).r);}
     else if(TextureMode==2){
         color=texture2D(TexColor,fUV.st);
