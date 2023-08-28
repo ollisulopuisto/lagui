@@ -771,6 +771,7 @@ int OPCHK_CollectionSetValue(laPropPack *This, laStringSplitor *Instructions){
 int OPINV_CollectionClearSelection(laOperator *a, laEvent *e){
     if(!a->This) return LA_CANCELED; laSubProp* sp=a->This->LastPs->p;
     laSetActiveInstance(sp, a->This->LastPs->UseInstance, 0);
+    return LA_FINISHED;
 }
 int OPINV_PropSetDefault(laOperator *a, laEvent *e){
     if(!a->This) return LA_CANCELED; laProp* p=a->This->LastPs->p;
