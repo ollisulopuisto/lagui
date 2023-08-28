@@ -34,6 +34,7 @@ extern const char* LA_FLOOR_VERTEX_SHADER;
 extern const char* LA_FLOOR_FRAGMENT_SHADER;
 extern const char* LA_IMM_VERTEX_SHADER;
 extern const char* LA_IMM_FRAGMENT_SHADER;
+extern const char* LA_OBJECT_FRAGMENT_SHADER;
 extern const char* LA_RAY_VERTEX_SHADER;
 extern const char* LA_SHADER_LIB_FXAA;
 extern const char* LA_RAY_FRAGMENT_SHADER;
@@ -246,6 +247,7 @@ struct _tnsMain {
     real StateUseHalftone;
     real SetUseHalftone;
     real SetHalftoneSize;
+    float SetViewPos[3];
     
     tnsShader* StateShader;
 
@@ -577,6 +579,8 @@ STRUCTURE(tnsMaterial){
     laSafeString *Name;
     real Color[4];
     int Colorful;
+    laRackPage* Page;
+    tnsShader* Shader;
 };
 
 #define TNS_CAMERA_PERSPECTIVE 0
@@ -673,6 +677,7 @@ STRUCTURE(tnsBatchCommand){
     int Dimension;
     int HiddenByDefault;
     int UseUniformColor; real UniformColor[4];
+    tnsMaterial* Material;
     real Width;
 };
 STRUCTURE(tnsBatch){
@@ -817,6 +822,7 @@ void tnsSetuptnsFontManager();
 tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int GeometryShaderID);
 int tnsNewGeometryShader(char *Content);
 int tnsNewFragmentShader(char *Content);
+int tnsNewFragmentShaderMaterial(char *Content, char* Material);
 int tnsNewVertexShader(char *Content);
 void tnsDeleteShaderProgram(tnsShader* s);
 
@@ -872,6 +878,7 @@ tnsBatch *tnsCreateBatch(u32bit NumVert, int Dimension, float *Data, int NormalD
 tnsBatch *tnsCreateBatchi(u32bit NumVert, int Dimension, int *Data);
 void tnsCommandUseWidth(tnsBatchCommand*c, real width);
 void tnsCommandUseUniformColor(tnsBatchCommand*c,real* color);
+void tnsCommandUseMaterial(tnsBatchCommand*c, tnsMaterial* material);
 void tnsCommandOverrideColorArray(tnsBatchCommand*c, int VertCount, int ColorDimension, float* colors);
 tnsBatchCommand *tnsCreateCommand(tnsBatch *b, const char* name, u32bit ElementCount, int Dimension, GLenum DrawAs, u32bit *Elements, int HiddenByDefault);
 void tnsDeleteBatch(tnsBatch *b);
@@ -1176,6 +1183,8 @@ tnsMaterial *tnsFindMaterial(char *name);
 tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo);
 void tnsRemoveMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
 void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
+
+void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh);
 
 void tnsClearAll();
 void tnsClearColorv(real *rgba);

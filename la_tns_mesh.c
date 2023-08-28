@@ -278,8 +278,9 @@ void tnsRegenerateMeshBatch(tnsMeshObject* mo){
         for(tnsMaterialSlot* ms=mo->Materials.pFirst;ms;ms=ms->Item.pNext){
             int* melem,mtot; melem=tnsGetTriangulatedBatch(mo, &mtot, ms->Index);
             if(melem){
-                c=tnsCreateCommand(mo->Batch, "mat", mtot, 3, GL_TRIANGLES, melem, 0); 
+                c=tnsCreateCommand(mo->Batch, "mat", mtot, 3, GL_TRIANGLES, melem, 0);
                 tnsCommandUseUniformColor(c,ms->Material?ms->Material->Color:meshcolor);
+                if(ms->Material){ tnsCommandUseMaterial(c,ms->Material); }
                 free(melem);
             }
         }
