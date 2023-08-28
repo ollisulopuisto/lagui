@@ -679,6 +679,8 @@ void lapost_Panel(laPanel *p){
     p->PP.EndInstance = p;
     p->PP.LastPs = &p->FakePS;
     p->PP.LastPs->p = _LA_PROP_PANEL;
+    p->PP.LastPs->UseInstance = p;
+    p->PP.LastPs->Type = U'.';
 
     la_EnsurePanelExtras(p);
 

@@ -4428,25 +4428,23 @@ int la_DoExpression(laUiConditionNode *Expression, int *IResult, real *FResult, 
         case LA_PROP_INT:
             *IResult = laGetInt(&Expression->PP);
             if (*IResult) return LA_CONDITION_INT;
-            else
-                return 0;
+            else return 0;
         case LA_PROP_FLOAT:
             *FResult = laGetFloat(&Expression->PP);
             if (*FResult) return 1;
-            else
-                return 0;
+            else return 0;
             break;
         case LA_PROP_STRING:
             laGetString(&Expression->PP, _StrResult, &StrResult);
             if (StrResult[0]) return 1;
-            else
-                return 0;
+            else return 0;
             break;
         case LA_PROP_ENUM:
             ei = laGetEnum(&Expression->PP);
             if (!ei) return 0;
             /*if(ei) */ *IResult = ei->Index;
             if (*IResult) return LA_CONDITION_INT;
+            else return 0;
             break;
         case LA_PROP_SUB:
             if (!Expression->PP.Go) Instance = Expression->PP.EndInstance;

@@ -3483,7 +3483,6 @@ tnsObject *tnsCreateRootObject(char *name){
 }
 void tnsDestroyRootObject(tnsObject *root){
     tnsWorld *w = T->World;
-    tnsObject *o, *NextO;
     memAssignRef(w,&w->ActiveRoot,root->Item.pPrev ? root->Item.pPrev : root->Item.pNext ? root->Item.pNext : 0);
 
     root->Evaluated.Done=root->EvaluatedPlay.Done=0;
@@ -3501,7 +3500,8 @@ void tnsDestroyRootObject(tnsObject *root){
     memLeave(root->Drivers); // root->Drivers=0; never reset address for single, see la_GiveDiffCommand()
 
     lstRemoveItem(&w->RootObjects, root);
-    while (lstPopPointerLeave(&root->ChildObjects));
+    tnsObject*co;
+    while(co=lstPopPointerLeave(&root->ChildObjects)){ tnsDestroyObject(co); }
     strSafeDestroy(&root->Name);
     memLeave(root);
 }
