@@ -158,6 +158,7 @@ struct _tnsWorld
 
     laListHandle AllObjects;
     laListHandle Materials;
+    laSafeString* MaterialLibraries;
 
     u16bit TimeYear;
     u8bit TimeMonth;
@@ -579,6 +580,7 @@ STRUCTURE(tnsMaterial){
     laSafeString *Name;
     real Color[4];
     int Colorful;
+    int AsLibrary;
     laRackPage* Page;
     tnsShader* Shader;
 };
@@ -822,7 +824,7 @@ void tnsSetuptnsFontManager();
 tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int GeometryShaderID);
 int tnsNewGeometryShader(char *Content);
 int tnsNewFragmentShader(char *Content);
-int tnsNewFragmentShaderMaterial(char *Content, char* Material);
+int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material);
 int tnsNewVertexShader(char *Content);
 void tnsDeleteShaderProgram(tnsShader* s);
 
@@ -1184,6 +1186,7 @@ tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo);
 void tnsRemoveMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
 void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
 
+void tnsRefreshMaterialLibraries();
 void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh);
 
 void tnsClearAll();

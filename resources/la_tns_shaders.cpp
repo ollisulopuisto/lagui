@@ -682,6 +682,8 @@ layout(location = 1) out vec3 outNormal;
 layout(location = 2) out vec3 outGPos;
 
 #with TNS_SHADER_COLOR_COMMON
+#with TNS_SHADER_LIBRARY
+
 vec3 ConvertColorSpace(vec3 color){
     if(InputColorSpace!=OutputColorSpace){
         if(ColorMode==0){
@@ -769,6 +771,7 @@ layout(location = 1) out vec3 outNormal;
 layout(location = 2) out vec3 outGPos;
 
 #with TNS_SHADER_COLOR_COMMON
+#with TNS_SHADER_LIBRARY
 
 void main(){
     vec4 color=fColor;

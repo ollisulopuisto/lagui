@@ -1701,6 +1701,7 @@ int OPCHK_RefreshMaterialShader(laPropPack *This, laStringSplitor *ss){
 int OPINV_RefreshMaterialShader(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return LA_FINISHED; }
     tnsMaterial* m=a->This->EndInstance;
+    if(m->AsLibrary){ tnsRefreshMaterialLibraries(); return LA_FINISHED; }
     tnsEnsureMaterialShader(m,1); tns_InvalidateMeshWithMaterial(m); laNotifyUsers("tns.world");
     return LA_FINISHED;
 }

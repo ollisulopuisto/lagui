@@ -319,12 +319,13 @@ void tnsShaderApplyShadowMatrix(tnsShader *tns, tnsMatrix44d m){
     glUniformMatrix4fv(tns->iShadow, 1, 0, mf);
 }
 
-char* tnsEnsureShaderCommoms(char* Content, char* Material){
+char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material){
     char* c=0,*c1=0;
     c1=strSub(Content,"#with TNS_SHADER_COLOR_COMMON",TNS_SHADER_COLOR_COMMON);
     c=strSub(c1,"#with LA_SHADER_LIB_FXAA",LA_SHADER_LIB_FXAA); free(c1);
     c1=strSub(c,"#with TNS_SHADER_MATERIAL",Material?Material:""); free(c);
-    return c1;
+    c=strSub(c1,"#with TNS_SHADER_LIBRARY",Library?Library:""); free(c1);
+    return c;
 }
 int tnsNewVertexShader(char *Content){
     int status = 0;
@@ -336,7 +337,7 @@ int tnsNewVertexShader(char *Content){
 
     VertexShaderObject = glCreateShader(GL_VERTEX_SHADER);
 
-    char* UseContent=tnsEnsureShaderCommoms(Content,0);
+    char* UseContent=tnsEnsureShaderCommoms(Content,0,0);
     glShaderSource(VertexShaderObject, 1, &UseContent, 0);
     glCompileShader(VertexShaderObject);
     glGetShaderiv(VertexShaderObject, GL_COMPILE_STATUS, &status);
@@ -350,7 +351,7 @@ int tnsNewVertexShader(char *Content){
 
     return VertexShaderObject;
 }
-int tnsNewFragmentShaderMaterial(char *Content, char* Material){
+int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material){
     int status = 0;
     char error[1024];
     GLuint FragmentShaderObject;
@@ -360,7 +361,7 @@ int tnsNewFragmentShaderMaterial(char *Content, char* Material){
 
     FragmentShaderObject = glCreateShader(GL_FRAGMENT_SHADER);
 
-    char* UseContent=tnsEnsureShaderCommoms(Content,Material);
+    char* UseContent=tnsEnsureShaderCommoms(Content,Library,Material);
     glShaderSource(FragmentShaderObject, 1, &UseContent, 0);
     glCompileShader(FragmentShaderObject);
     glGetShaderiv(FragmentShaderObject, GL_COMPILE_STATUS, &status);
@@ -375,7 +376,7 @@ int tnsNewFragmentShaderMaterial(char *Content, char* Material){
     return FragmentShaderObject;
 }
 int tnsNewFragmentShader(char *Content){
-    return tnsNewFragmentShaderMaterial(Content,0);
+    return tnsNewFragmentShaderMaterial(Content,0,0);
 }
 int tnsNewGeometryShader(char *Content){
     int status = 0;
@@ -387,7 +388,7 @@ int tnsNewGeometryShader(char *Content){
 
     GeometryShaderObject = glCreateShader(GL_GEOMETRY_SHADER);
 
-    char* UseContent=tnsEnsureShaderCommoms(Content,0);
+    char* UseContent=tnsEnsureShaderCommoms(Content,0,0);
     glShaderSource(GeometryShaderObject, 1, &UseContent, 0);
     glCompileShader(GeometryShaderObject);
     glGetShaderiv(GeometryShaderObject, GL_COMPILE_STATUS, &status);
@@ -4156,14 +4157,28 @@ void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms){
     }
 }
 
+void tnsRefreshMaterialLibraries(){
+    strSafeDestroy(&T->World->MaterialLibraries);
+    for(tnsMaterial* mat=T->World->Materials.pFirst;mat;mat=mat->Item.pNext){
+        if(!mat->AsLibrary || !mat->Page->UseScript) continue;
+        if(mat->Page->Script) strSafeAppend(&T->World->MaterialLibraries,mat->Page->Script->Ptr);
+        tnsEnsureMaterialShader(mat,1);
+    }
+    for(tnsMaterial* mat=T->World->Materials.pFirst;mat;mat=mat->Item.pNext){
+        if(mat->AsLibrary || !mat->Page->UseScript) continue;
+        tnsEnsureMaterialShader(mat,1); tns_InvalidateMeshWithMaterial(mat);
+    }
+    laNotifyUsers("tns.world");
+}
 void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh){
     if(Refresh){
         if(mat->Shader && mat->Shader!=T->immShader){ tnsDeleteShaderProgram(mat->Shader); mat->Shader=0; }
     }
-    if(!(mat->Page->Script&&mat->Page->Script->Ptr)){ mat->Shader=T->immShader; return; }
+    if((!(mat->Page->Script&&mat->Page->Script->Ptr))||mat->AsLibrary){ mat->Shader=T->immShader; return; }
     char* str=mat->Page->Script->Ptr;
+    char* lib=T->World->MaterialLibraries?T->World->MaterialLibraries->Ptr:0;
     mat->Shader = tnsNewShaderProgram(
-        tnsNewVertexShader(LA_IMM_VERTEX_SHADER),tnsNewFragmentShaderMaterial(LA_OBJECT_FRAGMENT_SHADER,str),-1);
+        tnsNewVertexShader(LA_IMM_VERTEX_SHADER),tnsNewFragmentShaderMaterial(LA_OBJECT_FRAGMENT_SHADER,lib,str),-1);
     if(!mat->Shader){ mat->Shader=T->immShader; }
 }
 
