@@ -395,6 +395,7 @@ STRUCTURE(laSubProp){
     const char *TargetID;
     laGetNodeTypeFunc GetType;
 
+    int IsDetached;
     void *Detached;
 
     int IsRefList;
@@ -786,6 +787,8 @@ void laNotifySubPropUsers(laProp *p, void *Instance);
 void laNotifyUsers(char *Path);
 void laNotifyInstanceUsers(void *Instance);
 void laThreadNotifyUsers(char *Path);
+void laNotifyDetached(void* OldInstance, void* NewInstance);
+void laDetachedTrySet(char* prop_identifier,void* NewInstance);
 
 int laIsPropertyReadOnly(laPropPack *pp);
 

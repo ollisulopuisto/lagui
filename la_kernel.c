@@ -4447,9 +4447,11 @@ int la_DoExpression(laUiConditionNode *Expression, int *IResult, real *FResult, 
             else return 0;
             break;
         case LA_PROP_SUB:
+            sp=Expression->PP.LastPs->p;
+            if (sp->IsDetached){ *PtrResult = sp->Detached; if (sp->Detached) return 1; else return 0; }
             if (!Expression->PP.Go) Instance = Expression->PP.EndInstance;
             else Instance = laGetActiveInstance(Expression->PP.LastPs->p, Expression->PP.LastPs->UseInstance, &pi);
-            if(!Instance){ sp=Expression->PP.LastPs->p; if((!sp->GetActive) && (sp->Base.Offset<=0)){ 
+            if(!Instance){ Expression->PP.LastPs->p; if((!sp->GetActive) && (sp->Base.Offset<=0)){ 
                     Instance=laGetInstance(sp,Expression->PP.LastPs->UseInstance, &pi);
                 }
             }

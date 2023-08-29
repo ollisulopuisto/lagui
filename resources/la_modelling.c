@@ -1630,8 +1630,11 @@ int OPCHK_RemoveRootObjects(laPropPack *This, laStringSplitor *ss){
     return 1;
 }
 int OPINV_RemoveRootObject(laOperator *a, laEvent *e){
-    if(a->This && a->This->EndInstance){ tnsDestroyRootObject(a->This->EndInstance); }
-    else{ tnsDestroyRootObject(T->World->ActiveRoot); }
+    tnsObject* root=0;
+    if(a->This && a->This->EndInstance){ root=a->This->EndInstance; }
+    else{ root=T->World->ActiveRoot; }
+    laNotifyDetached(root,root->Item.pNext?root->Item.pNext:root->Item.pPrev);
+    tnsDestroyRootObject(root);
     laNotifyUsers("tns.world.root_objects"); laNotifyUsers("tns.world.active_root");
     laRecordDifferences(0,"tns.world"); laPushDifferences("Removed root object",0);
     return LA_FINISHED;
@@ -1642,9 +1645,11 @@ int OPINV_NewMaterial(laOperator *a, laEvent *e){
     if(a->This && a->This->EndInstance && la_EnsureSubTarget(a->This->LastPs->p,a->This->EndInstance)==TNS_PC_OBJECT_MESH){
         tnsMeshObject* mo=a->This->EndInstance; if(mo->CurrentMaterial){
             memAssignRef(mo->CurrentMaterial,&mo->CurrentMaterial->Material,mat);
+            tnsInvalidateMeshBatch(mo);
             laRecordInstanceDifferences(mo,"tns_mesh_object"); laNotifyInstanceUsers(mo);
         }
     }
+    laDetachedTrySet("material",mat);
     laRecordDifferences(0,"tns.world.materials"); laPushDifferences("New material",0);
     return LA_FINISHED;
 }
@@ -1654,8 +1659,10 @@ int OPCHK_RemoveMaterial(laPropPack *This, laStringSplitor *ss){
 }
 int OPINV_RemoveMaterial(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return LA_FINISHED; }
-    tnsRemoveMaterial("Material"); laNotifyUsers("tns.world.materials");
-    laRecordDifferences(0,"tns.world.materials"); laPushDifferences("Removed material",0);
+    tnsMaterial* mat=a->This->EndInstance;
+    laNotifyDetached(mat,mat->Item.pNext?mat->Item.pNext:mat->Item.pPrev);
+    tnsRemoveMaterial(mat); laNotifyUsers("tns.world");
+    laRecordDifferences(0,"tns.world"); laPushDifferences("Removed material",0);
     return LA_FINISHED;
 }
 int OPCHK_NewMaterialSlot(laPropPack *This, laStringSplitor *ss){

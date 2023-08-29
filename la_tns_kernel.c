@@ -4130,7 +4130,15 @@ tnsMaterial *tnsFindMaterial(char *name){
 }
 void tnsRemoveMaterial(tnsMaterial* mat){
     lstRemoveItem(&T->World->Materials,mat);
-    laNodeRack* rr; while(rr=lstPopItem(&mat->Page->Racks)){ laDestroyRack(rr); } memLeave(mat->Page);
+    laNodeRack* rr; while(rr=lstPopItem(&mat->Page->Racks)){ laDestroyRack(rr); }
+    strSafeDestroy(&mat->Page->Name); memLeave(mat->Page);
+    for(tnsObject* o=T->World->AllObjects.pFirst;o;o=o->Item.pNext){
+        if(o->Type!=TNS_OBJECT_MESH) continue; tnsMeshObject* mo=o;
+        for(tnsMaterialSlot* msi=mo->Materials.pFirst;msi;msi=msi->Item.pNext){
+            if(msi->Material==mat){ memAssignRef(msi,&msi->Material,0); }
+        }
+    }
+    tnsRefreshMaterialLibraries();
     memLeave(mat);
 }
 tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo){
@@ -4180,6 +4188,12 @@ void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh){
     mat->Shader = tnsNewShaderProgram(
         tnsNewVertexShader(LA_IMM_VERTEX_SHADER),tnsNewFragmentShaderMaterial(LA_OBJECT_FRAGMENT_SHADER,lib,str),-1);
     if(!mat->Shader){ mat->Shader=T->immShader; }
+}
+
+void tnsPrintMaterials(){
+    for(tnsMaterial* m=T->World->Materials.pFirst;m;m=m->Item.pNext){
+        printf("%s %d %d\n",(m->Name&&m->Name->Ptr?m->Name->Ptr:""),m,m->Page->Racks.pFirst);
+    }
 }
 
 //==================================================================[Util]

@@ -1614,22 +1614,30 @@ void laui_Materials(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn
     laShowItemFull(uil,cl,Extra,"detached",0,0,0,0)->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_ICON;
 
 #define ADD_PAGE(SEL) \
-    laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(&rb->PP,""));{\
     laUiItem* b=laBeginRow(uil,cr,0,0);\
+    laUiItem* b2=laOnConditionThat(uil,cr,laPropExpression(&rb->PP,""));{\
         laUiItem* cp=laShowInvisibleItem(uil,cr,&rb->PP,"shader_page");\
         if(SEL){\
             laShowItemFull(uil,cr,&rb->PP,"",LA_WIDGET_COLLECTION_SELECTOR,0,laui_IdentifierOnly,0)\
                 ->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;\
         }\
         laShowItem(uil,cr,&rb->PP,"name");\
+        laShowItem(uil,cr,0,"M_new_material")->Flags|=LA_UI_FLAGS_ICON;\
+        laShowItem(uil,cr,&rb->PP,"remove")->Flags|=LA_UI_FLAGS_ICON;\
+        laShowSeparator(uil,cr)->Expand=1;\
         laShowItemFull(uil,cr,&cp->PP,"use_script",0,"icon=📃;text=GLSL",0,0)\
             ->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_CYCLE;\
-        laShowSeparator(uil,cr)->Expand=1;\
         laShowItem(uil,cr,&rb->PP,"refresh");\
         laShowSeparator(uil,cr);\
         laShowItem(uil,cr,&rb->PP,"as_library")->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_CYCLE;\
-        laEndRow(uil,b);\
+    }laElse(uil,b2);{\
+        if(SEL){\
+            laShowItemFull(uil,cr,&rb->PP,"",LA_WIDGET_COLLECTION_SELECTOR,"text=Select",laui_IdentifierOnly,0)\
+                ->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR|LA_UI_FLAGS_EXPAND;\
+            laShowItem(uil,cr,0,"M_new_material")->Flags|=LA_UI_FLAGS_ICON;\
+        }\
     }laEndCondition(uil,b2);\
+    laEndRow(uil,b);\
     b2=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"shader_page"));{\
         laUiItem* b3=laOnConditionThat(uil,c,laPropExpression(&rb->PP,"shader_page.use_script"));{\
             laShowItemFull(uil,c,&rb->PP,"shader_page.script",0,0,0,0)->Extra->HeightCoeff=-2;\

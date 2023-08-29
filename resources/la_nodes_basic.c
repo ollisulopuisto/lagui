@@ -983,7 +983,7 @@ int OPINV_AddNodesRack(laOperator* a, laEvent *e){
     strSafeSet(&ir->Name,"New Rack");
     lstAppendItem(&dp->Racks, ir); ir->ParentPage=dp;
     ir->RackType=dp->RackType;
-    laNotifyInstanceUsers(dp); laRecordInstanceDifferences(dp,"la_node_rack"); laPushDifferences("Add Rack", 0);
+    laNotifyInstanceUsers(dp); laRecordInstanceDifferences(dp,"la_rack_page"); laPushDifferences("Add Rack", 0);
     return LA_FINISHED;
 
 }

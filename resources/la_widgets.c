@@ -317,6 +317,13 @@ int la_ButtonGetMinWidth(laUiItem *ui){
 
     return ((IconID ? (LA_RH) : 0) + strw);
 }
+int la_CollectionSimpleGetMinWidth(laUiItem *ui){
+    laBoxedTheme *bt = *ui->Type->Theme;
+    int Simple=ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR;
+    int Expand=ui->Expand||(ui->Flags&LA_UI_FLAGS_EXPAND);
+    int w=LA_RH+((Simple&&Expand)?(tnsStringGetWidth("Select",0,0)+bt->RM+bt->LM):0);
+    return w;
+}
 int la_ColumnViewerGetMinWidth(laUiItem *ui){
     return 350;
 }
@@ -390,7 +397,7 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
         tnsDrawStringAuto("🧹", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->R - LA_RH, ui->R, ui->U, 0);
     }
     if(Simple){
-        int R=ui->R; if(ui->Expand){
+        int R=ui->R; if(ui->Expand || (ui->Flags&LA_UI_FLAGS_EXPAND)){
             R=ui->L+LA_RH; tnsDrawStringAuto(transLate("Select"), laThemeColor(bt,ui->State|LA_BT_TEXT), R+bt->LM, ui->R, ui->U, 0);
         }
         tnsDrawStringAuto("⯆", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->L, R, ui->U, LA_TEXT_ALIGN_CENTER);
@@ -803,6 +810,7 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
         sprintf(buf,"%s",transLate(buft)); HasText=1;
     }
     for(int i=0;i<ArrLen;i++){
+        if(!Data[i]){ Data[i]=((laEnumProp*)ui->PP.LastPs->p)->Items.pFirst; }
         _L=ui->L; _R=ui->R; _U=ui->U; _B=ui->B; ei = ep->Items.pFirst;
         for(int j=0;j<EnumLen;j++){ if(!HasText)buf[0]=0;
             ico=UseIco;
@@ -1693,6 +1701,7 @@ void la_RegisterUiTypesBasic(){
     LA_WIDGET_COLLECTION_SELECTOR->Type=
     _LA_UI_COLLECTION_SELECTOR = la_RegisterUiType("LA_collection_selector_default", LA_PROP_SUB, "LA_collection_selector_operator",
                         &_LA_THEME_COLLECTION_SELECTOR, la_CollectionSelectorDraw, 0, la_GeneralUiInit, la_GeneralUiDestroy);
+    _LA_UI_COLLECTION_SELECTOR->GetMinWidth = la_CollectionSimpleGetMinWidth;
 
     LA_WIDGET_COLLECTION_SINGLE->Type=
     _LA_UI_COLLECTION_SINGLE = la_RegisterUiType("LA_collection_single", LA_PROP_SUB, "LA_collection_operator",
@@ -2346,6 +2355,7 @@ int OPMOD_EnumSelector(laOperator *a, laEvent *e){
             laRedrawCurrentPanel();
         }elif(IsCycle){
             laEnumItem* ei=laGetEnumArrayIndexed(&ui->PP, ArrTarget);
+            if(!ei){ ei=((laEnumProp*)ui->PP.LastPs->p)->Items.pFirst; }
             ei = ei->Item.pNext?ei->Item.pNext:((laEnumProp*)ui->PP.LastPs->p)->Items.pFirst;
             laSetEnumArrayIndexed(&ui->PP, ArrTarget, ei->Index);
             laConfirmInt(a,EnumTarget,LA_CONFIRM_DATA);
