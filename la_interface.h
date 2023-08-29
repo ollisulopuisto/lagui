@@ -889,6 +889,7 @@ STRUCTURE(laMultiStringExtra){
 NEED_STRUCTURE(laCanvasExtra);
 
 STRUCTURE(la3DObjectDrawExtra){
+    int DisplayMode;
     int MeshEditType;
 };
 
@@ -925,6 +926,9 @@ STRUCTURE(laCanvasTemplate){
 
 #define LA_CANVAS_SELECT_THROUGH_OFF 0
 #define LA_CANVAS_SELECT_THROUGH_ON  1
+
+#define LA_CANVAS_DISPLAY_SOLID 0
+#define LA_CANVAS_DISPLAY_MATERIAL 1
 
 void la_CanvasDefaultOverlay(laUiItem* ui, int h);
 void la_CanvasDrawOverlay(laUiItem *ui, int h);
@@ -981,6 +985,7 @@ STRUCTURE(laCanvasExtra){
 
     int ShowFloorGrid;
     int ShowAxis[3];
+    int DisplayMode;
 };
 
 NEED_STRUCTURE(laUiConditionNode);

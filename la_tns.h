@@ -521,16 +521,16 @@ STRUCTURE(tnsObject){
 
     real GLocation[3];
     real GRotation[3];
-    real GScale;//Only allow uniform scale
+    real GScale[3];
 
     real Location[3];
     real Rotation[4];
-    real Scale;
+    real Scale[3];
 
     // delta transforms for animation & drivers.
     real DLocation[3];
     real DRotation[3];
-    real DScale;
+    real DScale[3];
 
     tnsMatrix44d GlobalTransform;
     tnsMatrix44d SelfTransform;
@@ -571,9 +571,6 @@ STRUCTURE(tnsMakeTransformNode){
 
 #define TNS_ID_TO_COLOR(color, i) \
     {color[0]=(real)((i & 0x000000FF)>>0)/255.0; color[1]=(real)((i & 0x0000FF00)>>8)/255.0; color[2]=(real)((i & 0x00FF0000)>>16)/255.0;}
-
-#define TNS_MATERIAL_DRAW_MODE_SOLID 0
-#define TNS_MATERIAL_DRAW_MODE_WIRE 1
 
 STRUCTURE(tnsMaterial){
     laListItem Item;
@@ -1006,7 +1003,7 @@ int tnsIntersectPlaneRay(tnsVector3d n, tnsVector3d p0, tnsVector3d l0, tnsVecto
 
 void tnsExtractXYZEuler44d(tnsMatrix44d mat, real *xyz_result);
 void tnsExtractLocation44d(tnsMatrix44d mat, real *xyz_result);
-void tnsExtractUniformScale44d(tnsMatrix44d mat, real *uniform_result);
+void tnsExtractScale44d(tnsMatrix44d mat, real *xyz_result);
 void tnsSelfMatrixChanged(tnsObject* o, int ApplyToChild);
 void tnsGlobalMatrixChanged(tnsObject* o, int ApplyToChild);
 void tnsGlobalMatrixChangedForDelta(tnsObject* o, int ApplyToChild);
@@ -1051,8 +1048,8 @@ void tnsMoveObjectLocal(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectDelta(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectGlobal(tnsObject *o, real x, real y, real z);
 void tnsMoveObjectGlobalForDelta(tnsObject *o, real x, real y, real z);
-void tnsScaleObject(tnsObject *o, real fac, real cx,real cy,real cz);
-void tnsScaleObjectDelta(tnsObject *o, real fac, real cx,real cy,real cz);
+void tnsScaleObject(tnsObject *o, real x,real y,real z, real cx,real cy,real cz);
+void tnsScaleObjectDelta(tnsObject *o, real x,real y,real z, real cx,real cy,real cz);
 int tnsCheckParentable(tnsObject* child, tnsObject* parent);
 void tnsParentObject(tnsObject *child, tnsObject *parent, int KeepTransform);
 void tnsUnparentObject(tnsObject *o, int KeepTransform);

@@ -558,7 +558,7 @@ int OPMOD_UDFRead(laOperator *a, laEvent *e){
                 laFreeOlderDifferences(1);
                 laExtractUDF(upe->UDF, m, upe->Append?LA_UDF_MODE_APPEND:LA_UDF_MODE_OVERWRITE, 0);
                 laCloseUDF(upe->UDF);
-                laRecordEverythingAndPush();
+                laRecordEverythingAndPush(); laNotifyUsers("la.differences");
                 return LA_FINISHED;
             }
         }

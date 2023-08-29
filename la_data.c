@@ -2558,26 +2558,23 @@ int la_ReadIntProp(laUDF *udf, laPropPack *pp){
         return Data[0];
     }
     p = pp->LastPs->p;
-    if (p->PropertyType & LA_PROP_ARRAY){
-        la_ReadShort(udf); //mark
-        len = la_ReadShort(udf);
-        //len = laGetArrayLength(pp);
-        for (i = 0; i < len; i++){
-            Data[i] = la_ReadInt(udf);
-        }
-        laReadIntArrayAllArray(pp, Data);
+    short mark=la_ReadShort(udf);
+    if(mark==LA_UDF_ARRAY_MARK_64 || mark==LA_UDF_ARRAY_MARK_32){ len = la_ReadShort(udf);
+        for(i=0;i<len;i++){ Data[i] = la_ReadInt(udf); }
     }else{
-        la_ReadShort(udf);
         Data[0] = la_ReadInt(udf);
-        laReadInt(pp, Data[0]);
+    }
+    if (p->PropertyType & LA_PROP_ARRAY){
+        if (pp) laReadIntArrayAllArray(pp, Data);
+    }else{
+        if (pp) laReadInt(pp, Data[0]);
     }
     return Data[0];
 }
 real la_ReadFloatProp(laUDF *udf, laPropPack *pp){
     laProp *p;
     real Data[16] = {0};
-    int len = 0;
-    int i;
+    int len = 0; int i;
     if (!pp){
         int mode = la_ReadShort(udf);
         if (mode == LA_UDF_ARRAY_MARK_64){
@@ -2589,17 +2586,15 @@ real la_ReadFloatProp(laUDF *udf, laPropPack *pp){
         return Data[0];
     }
     p = pp->LastPs->p;
+    short mark=la_ReadShort(udf);
+    if(mark==LA_UDF_ARRAY_MARK_64 || mark==LA_UDF_ARRAY_MARK_32){ len = la_ReadShort(udf);
+        for(i=0;i<len;i++){ Data[i] = la_ReadFloat(udf); }
+    }else{
+        Data[0] = la_ReadFloat(udf);
+    }
     if (p->PropertyType & LA_PROP_ARRAY){
-        la_ReadShort(udf); //mark
-        len = la_ReadShort(udf);
-        //len = laGetArrayLength(pp);
-        for (i = 0; i < len; i++){
-            Data[i] = la_ReadFloat(udf);
-        }
         if (pp) laReadFloatArrayAllArray(pp, Data);
     }else{
-        la_ReadShort(udf);
-        Data[0] = la_ReadFloat(udf);
         if (pp) laReadFloat(pp, Data[0]);
     }
     return Data[0];
@@ -3298,7 +3293,9 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                         int IsItem=((laSubProp*)p)->ListHandleOffset?1:0;
                         RealSize = RealSize ? RealSize : p->SubProp->NodeSize;
                         if (!Parent && !IsExceptionNode){
-                            if (p->UDFIsSingle && pp->EndInstance){ Instance = pp->EndInstance; la_ResetInstance(Instance, pc, IsItem); replaced=1; }
+                            if (p->UDFIsSingle && (pp->EndInstance=laGetActiveInstanceStrict(pp->LastPs->p,pp->LastPs->UseInstance))){ 
+                                Instance = pp->EndInstance; la_ResetInstance(Instance, pc, IsItem); replaced=1;
+                            }
                             else{
                                 // if overwrite, find the instance here for hyper2, if not Hyper 2 then notice can't overwrite.
                                 if (pc->Hyper == 2){

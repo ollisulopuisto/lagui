@@ -338,9 +338,13 @@ void tnsDrawMeshObjectOutline(tnsEvaluatedInstance* ei, void* unused){
     real* color=(ei->IsActive)?laAccentColor(LA_BT_TEXT):laAccentColor(LA_BT_NORMAL);
     tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch, "body", color, 0);
 }
-void tnsDrawMeshObject(tnsEvaluatedInstance* ei, void* unused){
+void tnsDrawMeshObject(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de){
     tnsEnsureMeshBatch(ei->Object); tnsUseNormal(1);
-    if(!tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"mat",0,0)){
+    if(de->DisplayMode==LA_CANVAS_DISPLAY_MATERIAL){
+        if(!tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"mat",0,0)){
+            tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"body",0,0);
+        }
+    }else{
         tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"body",0,0);
     }
     tnsUseNormal(0);
