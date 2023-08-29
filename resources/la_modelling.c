@@ -423,7 +423,7 @@ STRUCTURE(MTransformData){
     tnsMatrix44d Delta;
     tnsMatrix44d ViewProjection;
     tnsVector4d Up,Right,Foward;
-    tnsVector4d TCenter;
+    tnsVector4d TCenter,TLCenter;
     int CenterX,CenterY; real Initial;
     tnsObject* mo; tnsMatrix44d obmatinv,deltainv;
     tnsCamera* c; tnsObject* root;
@@ -493,9 +493,11 @@ int la_PopulateTransformVerticies(MTransformData* td, tnsMeshObject* mo){
         tnsApplyTransform43d(to->p, mo->Base.GlobalTransform, mv->p);
         memcpy(to->origp, mv->p, sizeof(tnsVector3d)); any++;
         tnsVectorAccum3d(td->TCenter,to->p);
+        tnsVectorAccum3d(td->TLCenter,mv->p);
     }
     //printf(" [totmv %d]\n",mo->totmv);
     tnsVectorMultiSelf3d(td->TCenter, 1.0f/any);
+    tnsVectorMultiSelf3d(td->TLCenter, 1.0f/any);
     la_GetTransformCenter2D(td);
     return any;
 }
@@ -585,8 +587,8 @@ void la_ApplyRotation(MTransformData* td, int uix, int uiy){
             if(to->Discard){ tnsSelfMatrixChanged(to->o,1); continue; }
             if(td->CanvasDeltaMode) tnsGlobalMatrixChangedForDelta(to->o, 0); else tnsGlobalMatrixChanged(to->o, 0);
             if(td->UseLocal){
-                if(td->CanvasDeltaMode) tnsRotateObjectDelta(to->o,LA_COLOR3(use_forward),angle,LA_COLOR3(td->TCenter));
-                else  tnsRotateObjectLocal(to->o,LA_COLOR3(use_forward),angle,LA_COLOR3(td->TCenter));
+                if(td->CanvasDeltaMode) tnsRotateObjectDelta(to->o,LA_COLOR3(use_forward),angle);
+                else tnsRotateObjectLocal(to->o,LA_COLOR3(use_forward),angle);
             }else{
                 if(td->CanvasDeltaMode) tnsRotateObjectGlobalForDelta(to->o,LA_COLOR3(use_forward),angle,LA_COLOR3(td->TCenter));
                 else tnsRotateObjectGlobal(to->o,LA_COLOR3(use_forward),angle,LA_COLOR3(td->TCenter));
@@ -594,7 +596,7 @@ void la_ApplyRotation(MTransformData* td, int uix, int uiy){
         }
     }else{
         tnsMakeRotationMatrix44d(trans, angle, LA_COLOR3(use_forward));
-        tnsMatrix44d t1,t2,t3; tnsMakeTranslationMatrix44d(t1,LA_COLOR3(td->TCenter)); tnsInverse44d(t2,t1);
+        tnsMatrix44d t1,t2,t3; tnsMakeTranslationMatrix44d(t1,LA_COLOR3(td->UseLocal?td->TLCenter:td->TCenter)); tnsInverse44d(t2,t1);
         tnsMatrix44d final; tnsMultiply44d(t3,t1,trans); tnsMultiply44d(t1,t3,t2);
         if(!td->UseLocal) tnsMultiply44d(final,td->obmatinv,t1);
         else tnsMultiply44d(final,t1,td->obmatinv);
