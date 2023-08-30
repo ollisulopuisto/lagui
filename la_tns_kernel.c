@@ -3775,10 +3775,14 @@ void tnsEvaluateInstancerObject(tnsInstancer* o, tnsEvaluateData* ed){
     if(o->Instance){
         tnsObject* inst=o->Instance;
         if(ed->SceneEvaluateMode){ inst=tnsEnsurePlayDuplicate(inst); }
+        for(laListItemPointer* lip=ed->ParentStack.pFirst;lip;lip=lip->pNext){
+            if(lip->p == inst || lip->p==o->Instance){ goto eval_inst_cleanup; }
+        }
         tnsPushEvaluateMatrixWith(ed,o->Base.GlobalTransform);
         tnsEvaluateObjectTree(inst, ed, ed->SceneEvaluateMode);
         tnsPopEvaluateMatrix(ed);
     }
+eval_inst_cleanup:
     ed->OverrideID=origid; ed->FillOutline=origoutline;
 }
 
@@ -4047,6 +4051,7 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int Evaluate
         if(!UseED){ tnsEnsureEvaluatedScene(ed,from); }
         CP=ed->Scene->CurrentParent; CC=ed->Scene->CurrentChild;
     }
+    lstPushPointer(&ed->ParentStack,from);
 
     tnsEvaluateThisObject(from, ed);
     
@@ -4057,6 +4062,7 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int Evaluate
         if(ed->SceneEvaluateMode){ ed->Scene->CurrentChild=ed->Scene->CurrentChild?ed->Scene->CurrentChild->Item.pNext:0; }
     }
 
+    lstPopPointer(&ed->ParentStack);
     if(ed->SceneEvaluateMode){ ed->Scene->CurrentParent=CP; ed->Scene->CurrentChild=CC; }
     if(!UseED){ ed->Done=1;
         //if(ed->Scene){ tnsPrintEvaluatedNode(ed->Scene->Root,0);}
