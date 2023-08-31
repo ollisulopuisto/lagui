@@ -866,6 +866,7 @@ void tnsClearTranslation44d(tnsMatrix44d mat){
     mat[11] = 0;
 }
 
+void tnsCopyMatrix44d(tnsMatrix44d from, tnsMatrix44d to);
 void tnsExtractXYZEuler44d(tnsMatrix44d _mat, real *xyz_result){
     real xRot, yRot, zRot;
     tnsMatrix44d mat; tnsCopyMatrix44d(_mat,mat);
