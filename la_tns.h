@@ -445,6 +445,7 @@ typedef struct _tnsObject tnsObject;
 #define TNS_OBJECT_CAMERA (1<<1)
 #define TNS_OBJECT_LIGHT  (1<<2)
 #define TNS_OBJECT_MESH   (1<<3)
+#define TNS_OBJECT_SHAPE  (1<<4)
 
 #define TNS_OBJECT_FLAGS_SELECTED (1<<0)
 #define TNS_OBJECT_FLAGS_PLAY_DUPLICATE (1<<1)
@@ -703,6 +704,7 @@ extern laPropContainer* TNS_PC_OBJECT_INSTANCER;
 extern laPropContainer* TNS_PC_OBJECT_CAMERA;
 extern laPropContainer* TNS_PC_OBJECT_LIGHT;
 extern laPropContainer* TNS_PC_OBJECT_MESH;
+extern laPropContainer* TNS_PC_OBJECT_SHAPE;
 extern laPropContainer* TNS_PC_OBJECT_ROOT;
 extern laPropContainer* TNS_PC_MATERIAL;
 extern laPropContainer* TNS_PC_MATERIAL_SLOT;
@@ -722,6 +724,32 @@ STRUCTURE(tnsMaterialSlot){
     tnsMaterial* Material;
     tnsObject* Parent;
     short Index;
+};
+
+STRUCTURE(tnsSPoint){
+    laListItem Item;
+    tnsVector2d p,dl,dr;
+    int flags;
+};
+STRUCTURE(tnsShape){
+    laListItem Item;
+    laListHandle Points;
+    int flags;
+    short mat;
+};
+
+STRUCTURE(tnsShapeObject){
+    tnsObject Base;
+
+    laListHandle Shapes;
+    
+    tnsBatch *Batch;
+    tnsBatch *ExtraBatch;
+
+    tnsMaterialSlot* CurrentMaterial;
+    laListHandle Materials;
+
+    int Mode;
 };
 
 STRUCTURE(tnsMeshObject){
@@ -1079,6 +1107,8 @@ tnsObject *tnsCreateInstancer(tnsObject *under, char *Name, real AtX, real AtY, 
 tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real Strength, int UniDirectional);
 tnsMeshObject *tnsCreateMeshEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
 tnsMeshObject *tnsCreateMeshPlane(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size);
+tnsShapeObject *tnsCreateShapeEmpty(tnsObject *under, char *Name, real AtX, real AtY, real AtZ);
+tnsShapeObject *tnsCreateShapeSquare(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size);
 
 int tnsMergeMeshObjects(tnsMeshObject* into, tnsMeshObject* mo);
 tnsMeshObject* tnsDuplicateMeshObject(tnsMeshObject* from);
@@ -1144,6 +1174,7 @@ void tnsInvalidateMeshBatch(tnsMeshObject* mo);
 void tnsRegenerateMeshBatch(tnsMeshObject* mo);
 void tnsEnsureMeshBatch(tnsMeshObject* mo);
 void tnsEvaluateMeshObject(tnsMeshObject* mo, tnsEvaluateData* ed);
+void tnsEvaluateShapeObject(tnsShapeObject* so, tnsEvaluateData* ed);
 
 void la_RegisterModellingOperators();
 

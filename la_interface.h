@@ -611,6 +611,7 @@ STRUCTURE(laWindow){
     SYSGLCONTEXT glc;
     int GLDebugNeedsUpdate;
     GLuint vao;
+    struct NVGcontext* nvg;
 #ifdef _WIN32
     HDC hdc;
 #endif

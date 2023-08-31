@@ -146,8 +146,10 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     glClearBufferfv(GL_COLOR, 2, gpos_clear);
 
     tnsRootObject* ro=root;
-    if(ro && ro->Is2D){ la_SetCanvasOrtho(ui); }
-    else{ tnsApplyCameraView(W, H, c); }
+    NVGcontext* vg=MAIN.CurrentWindow->nvg;
+    if(ro && ro->Is2D){ la_SetCanvasOrtho(ui);
+        nvgBeginFrame(vg,W,H,1); nvgTranslate(vg,-e->PanX/e->ZoomX+W/2,e->PanY/e->ZoomY+H/2);nvgScale(vg,1.0f/e->ZoomX,1.0f/e->ZoomY); 
+    }else{ tnsApplyCameraView(W, H, c); }
 
     tnsPushMatrix(); tnsPopMatrix(); //those are necessary when ui is the first in list;
 
@@ -206,6 +208,8 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     //glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
     glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
+
+    if(ro && ro->Is2D){ nvgEndFrame(MAIN.CurrentWindow->nvg); tnsRestoreFromNanoVG(); }
 
     //tnsDrawToOffscreen(e->OffScr, 1,0);
     //tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll();
