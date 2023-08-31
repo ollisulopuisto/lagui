@@ -160,6 +160,8 @@ struct _tnsWorld
     laListHandle Materials;
     laSafeString* MaterialLibraries;
 
+    int PropertyPage;
+
     u16bit TimeYear;
     u8bit TimeMonth;
     u8bit TimeDay;
@@ -520,18 +522,11 @@ STRUCTURE(tnsObject){
     int RotationMode;
     int IsInstanced;
 
-    real GLocation[3];
-    real GRotation[3];
-    real GScale[3];
-
-    real Location[3];
-    real Rotation[4];
-    real Scale[3];
+    real GLocation[3]; real GRotation[3]; real GScale[3];
+    real Location[3];  real Rotation[4];  real Scale[3];
 
     // delta transforms for animation & drivers.
-    real DLocation[3];
-    real DRotation[3];
-    real DScale[3];
+    real DLocation[3]; real DRotation[3]; real DScale[3];
 
     tnsMatrix44d GlobalTransform;
     tnsMatrix44d SelfTransform;
@@ -586,6 +581,13 @@ STRUCTURE(tnsMaterial){
 #define TNS_CAMERA_PERSPECTIVE 0
 #define TNS_CAMERA_ORTHO 1
 #define TNS_CAMERA_FISHEYE 2
+
+STRUCTURE(tnsRootObject){
+    tnsObject Base;
+
+    int Is2D;
+    tnsObject* ActiveCamera;
+};
 
 STRUCTURE(tnsInstancer){
     tnsObject Base;
@@ -701,6 +703,7 @@ extern laPropContainer* TNS_PC_OBJECT_INSTANCER;
 extern laPropContainer* TNS_PC_OBJECT_CAMERA;
 extern laPropContainer* TNS_PC_OBJECT_LIGHT;
 extern laPropContainer* TNS_PC_OBJECT_MESH;
+extern laPropContainer* TNS_PC_OBJECT_ROOT;
 extern laPropContainer* TNS_PC_MATERIAL;
 extern laPropContainer* TNS_PC_MATERIAL_SLOT;
 
@@ -1067,7 +1070,7 @@ void *tnsget_detached_FirstRootObject(void *UNUSED1, void *UNUSED2);
 void tnsDestroyRootObject(tnsObject *root);
 void tnsDestroyObject(tnsObject *o);
 
-tnsObject *tnsCreateRootObject(char *name);
+tnsObject *tnsCreateRootObject(char *name, int Use2D);
 tnsCamera *tnsCreateCamera(tnsObject *under, char *Name, real FOV,
                               real AtX, real AtY, real AtZ,
                               real RotX, real RotY, real RotZ,

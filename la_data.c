@@ -899,19 +899,21 @@ laProp *la_MakeDetachedProp(laPanel* p, const char *From, const char *Rename){
     switch (np->PropertyType){
     case LA_PROP_INT:
     case LA_PROP_INT | LA_PROP_ARRAY:
-        ip = np;
-        ip->Detached = CreateNewBuffer(int, np->Len ? np->Len : 1);
+        ip = np; if(!np->Len){ np->Len=1; }
+        ip->Detached = CreateNewBuffer(int, np->Len);
+        for(int i=0;i<np->Len;i++){ ((int*)ip->Detached)[i]=ip->DefVal; }
         break;
     case LA_PROP_FLOAT:
     case LA_PROP_FLOAT | LA_PROP_ARRAY:
-        fp = np;
-        fp->Detached = CreateNewBuffer(real, np->Len ? np->Len : 1);
+        fp = np; if(!np->Len){ np->Len=1; }
+        fp->Detached = CreateNewBuffer(real, np->Len);
+        for(int i=0;i<np->Len;i++){ ((real*)fp->Detached)[i]=fp->DefVal; }
         break;
     case LA_PROP_ENUM:
     case LA_PROP_ENUM | LA_PROP_ARRAY:
         ep = np;
         ep->Detached = CreateNewBuffer(int, 1);
-        ep->Detached[0] = ((laEnumItem *)ep->Items.pFirst)->Index;
+        ep->Detached[0] = ep->DefVal;
         break;
     case LA_PROP_SUB:
         sp=np; sp->GetCategory=((laSubProp*)np)->GetCategory;

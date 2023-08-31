@@ -25,6 +25,11 @@ extern struct _tnsMain *T;
 
 extern tnsFontManager *FM;
 
+void la_SetCanvasOrtho(laUiItem* ui){
+    laCanvasExtra* e=ui->Extra; int W, H; W = ui->R - ui->L; H = ui->B - ui->U;
+    real x2=(real)W*e->ZoomX/2,y2=(real)H*e->ZoomY/2;
+    tnsOrtho(e->PanX-x2,e->PanX+x2,e->PanY-y2,e->PanY+y2,100,-100);
+}
 
 void la_RootObjectDrawFullscreenQuad(tnsOffscreen* DeferredOffScr,tnsCamera* c, real Aspect){
     real FOV = c->FOV;
@@ -61,13 +66,9 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     laCanvasExtra *e = ui->Extra;
     la_3DViewEnsureCamera(e);
     tnsCamera *c = e->UsingCamera ? e->UsingCamera : e->ViewingCamera;
-    int W, H;
-    W = ui->R - ui->L;
-    H = ui->B - ui->U;
+    int W, H; W = ui->R - ui->L; H = ui->B - ui->U; if (W<=0 || H<=0) return;
 
     tnsFlush();
-
-    if (!W || !H) return;
 
     if (!e->OffScr){
         e->OffScr = tnsCreateDeferredOffscreen(W,H,MAIN.PanelMultisample);
@@ -144,9 +145,11 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll(); float gpos_clear[]={-1e20, -1e20, -1e20, 0};
     glClearBufferfv(GL_COLOR, 2, gpos_clear);
 
-    tnsApplyCameraView(W, H, c);
-    tnsPushMatrix();
-    tnsPopMatrix(); //those are necessary when ui is the first in list;
+    tnsRootObject* ro=root;
+    if(ro && ro->Is2D){ la_SetCanvasOrtho(ui); }
+    else{ tnsApplyCameraView(W, H, c); }
+
+    tnsPushMatrix(); tnsPopMatrix(); //those are necessary when ui is the first in list;
 
     laListHandle xrays={0};
 
@@ -286,7 +289,7 @@ void la_CanvasDrawTexture(laBoxedTheme *bt, tnsTexture *t, laUiItem* ui){
     tnsDrawToOffscreen(e->OffScr, 1, 0);
     tnsViewportWithScissor(0, 0, W, H);
     tnsResetViewMatrix();tnsResetModelMatrix();tnsResetProjectionMatrix();
-    tnsOrtho(e->PanX - W * e->ZoomX / 2, e->PanX + W * e->ZoomX / 2, e->PanY - e->ZoomY * H / 2, e->PanY + e->ZoomY * H / 2, 100, -100);
+    la_SetCanvasOrtho(ui);
 
     //glClearColor(0.3,0.3,0.3, 1);
     if (e->ClearBackground){ tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); }
@@ -591,24 +594,18 @@ void la_3DViewEnsureCamera(laCanvasExtra* e){
 void la_3DViewInit(laUiItem *ui){
     laCanvasExtra *e = ui->Extra;
 
-    if (e){
-        return;
-    }else{
-        e = memAcquireHyper(sizeof(laCanvasExtra));
-    }
+    if (e){ return; }
+    else{ e = memAcquireHyper(sizeof(laCanvasExtra)); ui->Extra = e; }
 
-    ui->Extra = e;
+    la_CanvasInit(ui);
+
     e->ParentUi = ui;
 
     la_3DViewEnsureCamera(e);
 
-    e->ShowAxis[0] = 1;
-    e->ShowAxis[1] = 1;
+    e->ShowAxis[0] = 1; e->ShowAxis[1] = 1;
     e->ShowFloorGrid = 1;
-
     e->HeightCoeff = 10;
-
-    laFirstColumn(laAddTabPage(ui, "New Group"));
 
     laRecordDifferences(0,"tns.world");
     laPushDifferences("Created camera for 3D view widget,",0);
@@ -682,8 +679,7 @@ void la_CanvasInit(laUiItem *ui){
     e->ParentUi = ui;
 
     e->HeightCoeff = 10;
-    e->ZoomX = 1;
-    e->ZoomY = 1;
+    e->ZoomX = 1; e->ZoomY = 1;
     e->ImageDrawAlpha = 1;
     e->ImageDrawBorder = 1;
     e->AdaptiveLineWidth = 1;
@@ -807,74 +803,6 @@ int OPMOD_Canvas(laOperator *a, laEvent *e){
     return LA_RUNNING_PASS;
 }
 
-int OPCHK_Is3DViewExtra(laPropPack *This, laStringSplitor *ss){
-    if (This && This->LastPs->p->SubProp == _LA_PROP_3D_EXTRA) return 1;
-    return 0;
-}
-int OPINV_3DViewCameraZoom(laOperator *a, laEvent *e){
-    laCanvasExtra *ex = a->This->EndInstance;
-    tnsCamera *c = ex->ViewingCamera;
-
-    if (strArgumentMatch(a->ExtraInstructionsP, "direction", "in")){
-        tnsZoomViewingCamera(c, 0.1);
-        laRedrawCurrentPanel();
-    }elif (strArgumentMatch(a->ExtraInstructionsP, "direction", "out")){
-        tnsZoomViewingCamera(c, -0.1);
-        laRedrawCurrentPanel();
-    }
-
-    return LA_FINISHED;
-}
-int OPINV_3DOr2DViewAdjust(laOperator *a, laEvent *e){
-    laGeneralUiExtraData *ex = memAcquireSimple(sizeof(laGeneralUiExtraData));
-    laSetWindowCursor(LA_HAND);
-    a->CustomData = ex;
-    ex->LastX = e->x;
-    ex->LastY = e->y;
-
-    return LA_RUNNING;
-}
-int OPEXT_3DOr2DViewAdjust(laOperator *a, int Mark){
-    if (a->CustomData) memFree(a->CustomData);
-    laSetWindowCursor(LA_ARROW);
-}
-int OPMOD_3DViewCameraRotate(laOperator *a, laEvent *e){
-    laCanvasExtra *ex = a->This->EndInstance;
-    laGeneralUiExtraData *uex = a->CustomData;
-
-    if (e->Type == LA_L_MOUSE_UP || e->Type == LA_M_MOUSE_UP || e->Type == LA_R_MOUSE_DOWN) return LA_FINISHED;
-
-    if (e->Type == LA_MOUSEMOVE){
-        tnsRotateViewingCamera(ex->ViewingCamera, (real)(uex->LastY - e->y) / 150.0, (real)(uex->LastX - e->x) / 150.0);
-        uex->LastX = e->x;
-        uex->LastY = e->y;
-        laRedrawCurrentPanel();
-    }
-
-    return LA_RUNNING;
-}
-int OPMOD_3DViewCameraMove(laOperator *a, laEvent *e){
-    laCanvasExtra *ex = a->This->EndInstance;
-    laGeneralUiExtraData *uex = a->CustomData;
-
-    if (e->Type == LA_L_MOUSE_UP || e->Type == LA_M_MOUSE_UP || e->Type == LA_R_MOUSE_DOWN){
-        laSetWindowCursor(LA_ARROW);
-        return LA_FINISHED;
-    }
-    if (e->Type == LA_MOUSEMOVE){
-        tnsTranslateViewingCamera(ex->ViewingCamera, ex->ParentUi->R - ex->ParentUi->L, ex->ParentUi->B - ex->ParentUi->U, -e->x + uex->LastX, e->y - uex->LastY);
-        //tnsTranslateObjectLocal(ex->ViewingCamera,
-        //	-(real)(e->x - uex->LastX) * ex->ViewingCamera->FocusDistance / 100,
-        //	(real)(e->y - uex->LastY) * ex->ViewingCamera->FocusDistance / 100,
-        //	0);
-        uex->LastX = e->x;
-        uex->LastY = e->y;
-        laRedrawCurrentPanel();
-    }
-
-    return LA_RUNNING;
-}
-
 int OPCHK_Is2DViewExtra(laPropPack *This, laStringSplitor *ss){
     return 1;
     //if (This && (This->LastPs->p->SubProp == _LA_PROP_2D_EXTRA)) return 1;
@@ -975,6 +903,81 @@ int OPINV_CanvasClick(laOperator *a, laEvent *e){
     }
 
     return LA_FINISHED_PASS;
+}
+
+
+int OPCHK_Is3DViewExtra(laPropPack *This, laStringSplitor *ss){
+    if (This && This->LastPs->p->SubProp == _LA_PROP_3D_EXTRA) return 1;
+    return 0;
+}
+int OPINV_3DViewCameraZoom(laOperator *a, laEvent *e){
+    laCanvasExtra *ex = a->This->EndInstance;
+    tnsCamera *c = ex->ViewingCamera;
+    laUiItem* ui=ex->ParentUi; tnsRootObject* root=ui->PP.EndInstance;
+    if(root && root->Base.Type==TNS_OBJECT_ROOT && root->Is2D){
+        return OPINV_CanvasZoom(a,e);
+    }
+
+    if (strArgumentMatch(a->ExtraInstructionsP, "direction", "in")){
+        tnsZoomViewingCamera(c, 0.1);
+        laRedrawCurrentPanel();
+    }elif (strArgumentMatch(a->ExtraInstructionsP, "direction", "out")){
+        tnsZoomViewingCamera(c, -0.1);
+        laRedrawCurrentPanel();
+    }
+
+    return LA_FINISHED;
+}
+int OPINV_3DOr2DViewAdjust(laOperator *a, laEvent *e){
+    laGeneralUiExtraData *ex = memAcquireSimple(sizeof(laGeneralUiExtraData));
+    laSetWindowCursor(LA_HAND);
+    a->CustomData = ex;
+    ex->LastX = e->x; ex->LastY = e->y;
+
+    return LA_RUNNING;
+}
+int OPEXT_3DOr2DViewAdjust(laOperator *a, int Mark){
+    if (a->CustomData) memFree(a->CustomData);
+    laSetWindowCursor(LA_ARROW);
+}
+int OPMOD_3DViewCameraRotate(laOperator *a, laEvent *e){
+    laCanvasExtra *ex = a->This->EndInstance;
+    laGeneralUiExtraData *uex = a->CustomData;
+    laUiItem* ui=ex->ParentUi; tnsRootObject* root=ui->PP.EndInstance;
+    if(root && root->Base.Type==TNS_OBJECT_ROOT && root->Is2D){
+        return OPMOD_CanvasMove(a,e);
+    }
+
+    if (e->Type == LA_L_MOUSE_UP || e->Type == LA_M_MOUSE_UP || e->Type == LA_R_MOUSE_DOWN) return LA_FINISHED;
+
+    if (e->Type == LA_MOUSEMOVE){
+        tnsRotateViewingCamera(ex->ViewingCamera, (real)(uex->LastY - e->y) / 150.0, (real)(uex->LastX - e->x) / 150.0);
+        uex->LastX = e->x;
+        uex->LastY = e->y;
+        laRedrawCurrentPanel();
+    }
+
+    return LA_RUNNING;
+}
+int OPMOD_3DViewCameraMove(laOperator *a, laEvent *e){
+    laCanvasExtra *ex = a->This->EndInstance;
+    laGeneralUiExtraData *uex = a->CustomData;
+    laUiItem* ui=ex->ParentUi; tnsRootObject* root=ui->PP.EndInstance;
+    if(root && root->Base.Type==TNS_OBJECT_ROOT && root->Is2D){
+        return LA_FINISHED;
+    }
+
+    if (e->Type == LA_L_MOUSE_UP || e->Type == LA_M_MOUSE_UP || e->Type == LA_R_MOUSE_DOWN){
+        laSetWindowCursor(LA_ARROW);
+        return LA_FINISHED;
+    }
+    if (e->Type == LA_MOUSEMOVE){
+        tnsTranslateViewingCamera(ex->ViewingCamera, ex->ParentUi->R - ex->ParentUi->L, ex->ParentUi->B - ex->ParentUi->U, -e->x + uex->LastX, e->y - uex->LastY);
+        uex->LastX = e->x; uex->LastY = e->y;
+        laRedrawCurrentPanel();
+    }
+
+    return LA_RUNNING;
 }
 
 void la_RegisterViewerOperators(){

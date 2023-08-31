@@ -3431,7 +3431,7 @@ void tnsScaleObjectDelta(tnsObject *o, real x,real y,real z, real cx,real cy,rea
     tnsGlobalMatrixChangedForDelta(o,1);
 }
 void tnsZoomViewingCamera(tnsCamera *c, real Ratio){
-    if (c->FocusDistance < 0.1) return;
+    if (c->FocusDistance < 0.1 && Ratio > 0) return;
     tnsMoveObjectLocal(c, 0, 0, -c->FocusDistance * Ratio);
     c->FocusDistance *= (1 - Ratio);
 }
@@ -3469,17 +3469,17 @@ void tnsTranslateViewingCamera(tnsCamera *c, int ViewportW, int ViewportH, real 
     tnsMoveObjectLocal(c, p[0], p[1], 0);
 }
 
-tnsObject *tnsCreateRootObject(char *name){
+tnsObject *tnsCreateRootObject(char *name, int Use2D){
     tnsWorld *w = T->World;
-    tnsObject *o = memAcquireHyper(sizeof(tnsObject));
+    tnsRootObject *o = memAcquireHyper(sizeof(tnsRootObject));
 
-    o->Type==TNS_OBJECT_ROOT;
-    strSafeSet(&o->Name, name);
+    o->Base.Type==TNS_OBJECT_ROOT;
+    strSafeSet(&o->Base.Name, name);
     lstAppendItem(&w->RootObjects, o);
-
     memAssignRef(w,&w->ActiveRoot,o);
 
-    o->Drivers=memAcquire(sizeof(laRackPageCollection));
+    o->Base.Drivers=memAcquire(sizeof(laRackPageCollection));
+    o->Is2D=Use2D;
 
     return o;
 }
@@ -3581,11 +3581,12 @@ tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real 
 
 int tnsSizeOfObject(tnsObject* o){
     switch(o->Type){
-    case TNS_OBJECT_ROOT: default: return sizeof(tnsObject);
+    case TNS_OBJECT_ROOT: return sizeof(tnsRootObject);
     case TNS_OBJECT_INSTANCER: return sizeof(tnsInstancer);
     case TNS_OBJECT_MESH: return sizeof(tnsMeshObject);
     case TNS_OBJECT_CAMERA: return sizeof(tnsCamera);
     case TNS_OBJECT_LIGHT: return sizeof(tnsLight);
+    default: return sizeof(tnsObject);
     }
 }
 tnsObject* tnsDuplicateObject(tnsObject* o){
