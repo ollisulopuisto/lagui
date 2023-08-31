@@ -16,6 +16,7 @@
 * along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#define NANOVG_GL3_IMPLEMENTATION
 #include "la_5.h"
 
 #include <stdio.h>
