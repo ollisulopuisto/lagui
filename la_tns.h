@@ -452,10 +452,12 @@ typedef struct _tnsObject tnsObject;
 
 NEED_STRUCTURE(tnsBatch)
 
-#define TNS_EVAL_LAYER_SOLID (1<<0)
-#define TNS_EVAL_LAYER_OVERLAY (1<<1)
-#define TNS_EVAL_LAYER_OUTLINE (1<<2)
+#define TNS_EVAL_LAYER_SOLID     (1<<0)
+#define TNS_EVAL_LAYER_OVERLAY   (1<<1)
+#define TNS_EVAL_LAYER_OUTLINE   (1<<2)
 #define TNS_EVAL_LAYER_SELECTION (1<<3)
+#define TNS_EVAL_LAYER_NO_2D     (1<<4)
+#define TNS_EVAL_LAYER_BACKDROP  (1<<5)
 
 #define TNS_EVAL_MODE_INIT   (1<<0)
 #define TNS_EVAL_MODE_ALWAYS (1<<1)
@@ -494,6 +496,7 @@ STRUCTURE(tnsEvaluateData){
     int FillSelectionID;
     int OverrideID;
     laListHandle ParentStack;
+    tnsEvaluatedInstance* Backdrop; int NextBackdrop, MaxBackdrop;
     tnsEvaluatedInstance* Commands; int NextCommand, MaxCommand;
     tnsEvaluatedInstance* Outlines; int NextOutline, MaxOutline;
     tnsEvaluatedInstance* Overlays; int NextOverlay, MaxOverlay;
@@ -750,6 +753,7 @@ STRUCTURE(tnsShapeObject){
     laListHandle Materials;
 
     int Mode;
+    int Backdrop;
 };
 
 STRUCTURE(tnsMeshObject){
@@ -1180,7 +1184,7 @@ void la_RegisterModellingOperators();
 
 void tnsGetCameraProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
 void tnsGetCameraViewProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
-void tnsApplyCameraView(int W, int H, tnsCamera *Camera);
+void tnsApplyCameraView(int W, int H, tnsCamera *Camera, tnsMatrix44d out_optional_view, tnsMatrix44d out_optional_projection);
 void tnsApplyShadowCameraView(tnsLight *Light);
 
 void tnsApplyModelMatrix(tnsMatrix44d m);

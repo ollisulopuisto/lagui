@@ -47,27 +47,50 @@ void tns_DrawShape(tnsShape* s, real* override_color){
     for(tnsSPoint* sp=sp1->Item.pNext;sp;sp=sp->Item.pNext){
         nvgLineTo(vg,sp->p[0],sp->p[1]);
     }
-	nvgFillColor(vg, override_color?nvgRGBA(LA_COLOR4(override_color)):nvgRGBAf(0.8,0.8,0.8,1));
+	nvgFillColor(vg, override_color?nvgRGBAf(LA_COLOR4(override_color)):nvgRGBAf(0.8,0.8,0.8,1));
 	nvgFill(vg);
 }
-void tnsDrawShapeObject(tnsEvaluatedInstance* ei,la3DObjectDrawExtra* de){
-    tnsShapeObject* so=ei->Object;
-    for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){
-        tns_DrawShape(s,0);
+void tnsDrawShapeObjectShapes(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de, real* override_color){
+    tnsShapeObject* so=ei->Object; NVGcontext* vg=MAIN.CurrentWindow->nvg;
+    real sca[3]; tnsExtractScale44d(ei->Mat,sca);
+    real rot[3]; tnsExtractXYZEuler44d(ei->Mat,rot);
+    nvgSave(vg);
+    if(de->Is3D){
+        tnsVector4d pos; tnsApplyTransform44d(pos,de->mViewProj,&ei->Mat[12]);
+        pos[0]/=pos[3]; pos[1]/=pos[3];
+        nvgTranslate(vg,pos[0]*de->W/2,pos[1]*de->H/2);
+        nvgScale(vg,LA_RH*sca[0],LA_RH*sca[1]); nvgRotate(vg,rot[2]);
+    }else{
+        nvgTranslate(vg,ei->Mat[12],-ei->Mat[13]);
+        nvgScale(vg,sca[0],-sca[1]); nvgRotate(vg,rot[2]);
     }
+    for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){ tns_DrawShape(s,override_color); }
+    nvgRestore(vg);
 }
-void tnsDrawShapeObjectSelectionID(tnsEvaluatedInstance* ei, void* unused){
-    tnsShapeObject* so=ei->Object;
+void tnsDrawShapeObject(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de){
+    tnsDrawShapeObjectShapes(ei,de,0);
+}
+void tnsDrawShapeObjectSelectionID(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de){
     int i=ei->InstanceSelectionID; real color[4]={0,0,0,1}; TNS_ID_TO_COLOR(color,i);
-    for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){
-        tns_DrawShape(s,color);
-    }
+    tnsDrawShapeObjectShapes(ei,de,color);
+}
+void tnsDrawShapeObjectOverlay(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de){
+    int i=ei->InstanceSelectionID; real color[4]; tnsVectorCopy4d(laAccentColor(LA_BT_ACTIVE),color);
+    if(ei->Object!=ei->Object->InRoot->Active){ color[3]=0.4; }else{ color[3]=0.7; }
+    tnsDrawShapeObjectShapes(ei,de,color);
 }
 
 void tnsEvaluateShapeObject(tnsShapeObject* so, tnsEvaluateData* ed){
-    tnsAddEvaluatedInstance(ed,so,tnsDrawShapeObject,TNS_EVAL_LAYER_SOLID,0,0,0);
+    int DrawTo=TNS_EVAL_LAYER_SOLID;
+    if(so->Backdrop){ DrawTo=TNS_EVAL_LAYER_BACKDROP; }
+    tnsAddEvaluatedInstance(ed,so,tnsDrawShapeObject,DrawTo,0,0,0);
     if(ed->FillSelectionID){
         tnsAddEvaluatedInstance(ed,so,tnsDrawShapeObjectSelectionID,TNS_EVAL_LAYER_SELECTION,0,1,so->Base.SelectID);
+    }
+    if(ed->FillOutline && (!ed->OverrideID)){
+        if((so->Base.Flags&TNS_OBJECT_FLAGS_SELECTED) && (so->Mode!=TNS_MESH_EDIT_MODE)){
+            tnsAddEvaluatedInstance(ed,so,tnsDrawShapeObjectOverlay,TNS_EVAL_LAYER_OVERLAY,0,0,0);
+        }
     }
 }
 

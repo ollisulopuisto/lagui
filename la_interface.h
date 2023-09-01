@@ -892,6 +892,8 @@ NEED_STRUCTURE(laCanvasExtra);
 STRUCTURE(la3DObjectDrawExtra){
     int DisplayMode;
     int MeshEditType;
+    tnsMatrix44d mViewProj;
+    int W,H,Is3D;
 };
 
 typedef void(*laCanvasDrawFunc)(laBoxedTheme* bt, void* DataInstance, laCanvasExtra* Extra);
@@ -1876,6 +1878,7 @@ void laui_NodeCategory(laUiList *uil, laPropPack *This, laPropPack *Extra, laCol
 void tnsui_CameraObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
 void tnsui_LightObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
 void tnsui_MeshObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
+void tnsui_ShapeObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
 void tnsui_InstancerObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
 void tnsui_BaseObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
 void tnsui_RootObjectProperties(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context);
@@ -1900,6 +1903,9 @@ laUiList *la_FindSubListWithInstance(laUiItem *ui, void *Instance);
 
 void* laget_CurrentRackPage(laRackPageCollection* c);
 void laset_CurrentRackPage(laRackPageCollection* c,laRackPage* rp);
+
+void la_BeginNVG(struct NVGcontext* vg,laCanvasExtra* e,int W,int H, int Is2D);
+void la_SetCanvasOrtho(laCanvasExtra* e,int W, int H);
 
 #define LA_FILETYPE_UNKNOWN 0
 #define LA_FILETYPE_UDF 1

@@ -25,10 +25,19 @@ extern struct _tnsMain *T;
 
 extern tnsFontManager *FM;
 
-void la_SetCanvasOrtho(laUiItem* ui){
-    laCanvasExtra* e=ui->Extra; int W, H; W = ui->R - ui->L; H = ui->B - ui->U;
+void la_SetCanvasOrtho(laCanvasExtra* e,int W, int H){
     real x2=(real)W*e->ZoomX/2,y2=(real)H*e->ZoomY/2;
     tnsOrtho(e->PanX-x2,e->PanX+x2,e->PanY-y2,e->PanY+y2,100,-100);
+}
+void la_BeginNVG(NVGcontext* vg,laCanvasExtra* e,int W,int H, int Is2D){
+    nvgBeginFrame(vg,W,H,1);
+    if(Is2D){
+        nvgTranslate(vg,-e->PanX/e->ZoomX+W/2,e->PanY/e->ZoomY+H/2);
+        nvgScale(vg,1.0f/e->ZoomX,1.0f/e->ZoomY);
+    }else{
+        nvgTranslate(vg,W/2,H/2);
+        nvgScale(vg,1,-1);
+    }
 }
 
 void la_RootObjectDrawFullscreenQuad(tnsOffscreen* DeferredOffScr,tnsCamera* c, real Aspect){
@@ -109,7 +118,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
         //tnsUseSceneShader();
         //tnsEnableShaderv(T->SceneShader);
         //tnsApplyShadowCameraView(e->CurrentScene->ActiveSun);
-        tnsApplyCameraView(W, H, c);
+        tnsApplyCameraView(W, H, c,0,0);
 //
         //tnsUseTexture(e->OffScrShadow->pDepth);
 //
@@ -145,24 +154,28 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll(); float gpos_clear[]={-1e20, -1e20, -1e20, 0};
     glClearBufferfv(GL_COLOR, 2, gpos_clear);
 
-    tnsRootObject* ro=root;
-    NVGcontext* vg=MAIN.CurrentWindow->nvg;
-    if(ro && ro->Is2D){ la_SetCanvasOrtho(ui);
-        nvgBeginFrame(vg,W,H,1); nvgTranslate(vg,-e->PanX/e->ZoomX+W/2,e->PanY/e->ZoomY+H/2);nvgScale(vg,1.0f/e->ZoomX,1.0f/e->ZoomY); 
-    }else{ tnsApplyCameraView(W, H, c); }
-
-    tnsPushMatrix(); tnsPopMatrix(); //those are necessary when ui is the first in list;
-
-    laListHandle xrays={0};
-
     la3DObjectDrawExtra de={0};
     de.MeshEditType=e->SelectMode; de.DisplayMode=e->AsPlayer?LA_CANVAS_DISPLAY_MATERIAL:e->DisplayMode;
+    de.W=W; de.H=H;
+
+    tnsRootObject* ro=root;
+    NVGcontext* vg=MAIN.CurrentWindow->nvg;
+    tnsMatrix44d mview,mproj;
+    if(ro && ro->Is2D){ la_SetCanvasOrtho(e,W,H); }
+    else{ tnsApplyCameraView(W, H, c, mview,mproj); tnsMultiply44d(de.mViewProj,mproj,mview); de.Is3D=1; }
+
+    tnsPushMatrix(); tnsPopMatrix(); //those are necessary when ui is the first in list;
 
     if(root){
         if(!e->AsPlayer){
             tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1);
             tnsEvaluateObjectTree(root,0,0);
         }
+
+        la_BeginNVG(vg,e,W,H,ro->Is2D);
+        tnsDrawObjectTree(root,TNS_EVAL_LAYER_BACKDROP,&de,e->AsPlayer);
+        nvgEndFrame(vg); tnsRestoreFromNanoVG();
+        la_BeginNVG(vg,e,W,H,ro->Is2D);
 
         glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
 
@@ -209,7 +222,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
 
-    if(ro && ro->Is2D){ nvgEndFrame(MAIN.CurrentWindow->nvg); tnsRestoreFromNanoVG(); }
+    nvgEndFrame(vg); tnsRestoreFromNanoVG();
 
     //tnsDrawToOffscreen(e->OffScr, 1,0);
     //tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); tnsClearAll();
@@ -293,7 +306,7 @@ void la_CanvasDrawTexture(laBoxedTheme *bt, tnsTexture *t, laUiItem* ui){
     tnsDrawToOffscreen(e->OffScr, 1, 0);
     tnsViewportWithScissor(0, 0, W, H);
     tnsResetViewMatrix();tnsResetModelMatrix();tnsResetProjectionMatrix();
-    la_SetCanvasOrtho(ui);
+    la_SetCanvasOrtho(e,W,H);
 
     //glClearColor(0.3,0.3,0.3, 1);
     if (e->ClearBackground){ tnsClearColorv(laThemeColor(bt,LA_BT_NORMAL)); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); }
@@ -610,6 +623,7 @@ void la_3DViewInit(laUiItem *ui){
     e->ShowAxis[0] = 1; e->ShowAxis[1] = 1;
     e->ShowFloorGrid = 1;
     e->HeightCoeff = 10;
+    e->ZoomX=1.0f/LA_RH; e->ZoomY=1.0f/LA_RH;
 
     laRecordDifferences(0,"tns.world");
     laPushDifferences("Created camera for 3D view widget,",0);
@@ -968,7 +982,7 @@ int OPMOD_3DViewCameraMove(laOperator *a, laEvent *e){
     laGeneralUiExtraData *uex = a->CustomData;
     laUiItem* ui=ex->ParentUi; tnsRootObject* root=ui->PP.EndInstance;
     if(root && root->Base.Type==TNS_OBJECT_ROOT && root->Is2D){
-        return LA_FINISHED;
+        return OPMOD_CanvasMove(a,e);
     }
 
     if (e->Type == LA_L_MOUSE_UP || e->Type == LA_M_MOUSE_UP || e->Type == LA_R_MOUSE_DOWN){
