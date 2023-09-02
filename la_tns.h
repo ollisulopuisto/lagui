@@ -733,6 +733,7 @@ STRUCTURE(tnsSPoint){
     laListItem Item;
     tnsVector2d p,dl,dr;
     int flags;
+    u32bit i;
 };
 STRUCTURE(tnsShape){
     laListItem Item;
@@ -1115,7 +1116,9 @@ tnsShapeObject *tnsCreateShapeEmpty(tnsObject *under, char *Name, real AtX, real
 tnsShapeObject *tnsCreateShapeSquare(tnsObject *under, char *Name, real AtX, real AtY, real AtZ, real size);
 
 int tnsMergeMeshObjects(tnsMeshObject* into, tnsMeshObject* mo);
+tnsInstancer* tnsDuplicateInstancer(tnsInstancer* from);
 tnsMeshObject* tnsDuplicateMeshObject(tnsMeshObject* from);
+tnsShapeObject* tnsDuplicateShappeObject(tnsShapeObject* from);
 
 void tnsInitMeshPlane(tnsMeshObject* mo, real size);
 void tnsAddMMeshPlane(tnsMeshObject* mo, real size);
@@ -1179,6 +1182,21 @@ void tnsRegenerateMeshBatch(tnsMeshObject* mo);
 void tnsEnsureMeshBatch(tnsMeshObject* mo);
 void tnsEvaluateMeshObject(tnsMeshObject* mo, tnsEvaluateData* ed);
 void tnsEvaluateShapeObject(tnsShapeObject* so, tnsEvaluateData* ed);
+
+
+int tnsShapePointAnySelected(tnsShape* s);
+int tnsShapeAnySelected(tnsShapeObject* so);
+void tnsShapeDeselectAll(tnsShapeObject* so);
+void tnsShapeSelectAll(tnsShapeObject* so);
+void tnsShapeSelectPoint(tnsShapeObject* so, tnsSPoint* sp, int select, int toggle);
+void tnsShapeEnterEditMode(tnsShapeObject* mo);
+void tnsShapeLeaveEditMode(tnsShapeObject* mo);
+void tnsShapeSelectRingFrom(tnsShapeObject* so, tnsSPoint* sp, int select, int toggle);
+
+NEED_STRUCTURE(la3DObjectDrawExtra);
+
+void tnsDrawShapePointsSelectionID(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de);
+void tnsDrawShapeObject(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de);
 
 void la_RegisterModellingOperators();
 

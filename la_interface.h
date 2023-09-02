@@ -894,6 +894,7 @@ STRUCTURE(la3DObjectDrawExtra){
     int MeshEditType;
     tnsMatrix44d mViewProj;
     int W,H,Is3D;
+    real PointScale;
 };
 
 typedef void(*laCanvasDrawFunc)(laBoxedTheme* bt, void* DataInstance, laCanvasExtra* Extra);

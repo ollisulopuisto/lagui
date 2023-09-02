@@ -3531,8 +3531,11 @@ void tnsDestroyObject(tnsObject *o){
         if(mo->f){ for(int i=0;i<mo->totf;i++){ free(mo->f[i].loop); mo->f[i].loop=0; } arrFree(&mo->f, &mo->maxf); }
         mo->totv=mo->tote=mo->totf=0;
         tnsInvalidateMeshBatch(o);
-        tnsMaterialSlot* ms;
-        while(ms=lstPopItem(&mo->Materials)){ memLeave(ms); } memAssignRef(mo,&mo->CurrentMaterial,0);
+        tnsMaterialSlot* ms; while(ms=lstPopItem(&mo->Materials)){ memLeave(ms); } memAssignRef(mo,&mo->CurrentMaterial,0);
+    }
+    if(o->Type==TNS_OBJECT_SHAPE){ tnsShapeObject* so=o;
+        tnsShape* s; while(s=lstPopItem(&so->Shapes)){ tnsSPoint* sp; while(sp=lstPopItem(&s->Points)){ memLeave(sp); } memLeave(s); }
+        tnsMaterialSlot* ms; while(ms=lstPopItem(&so->Materials)){ memLeave(ms); } memAssignRef(so,&so->CurrentMaterial,0);
     }
 
     strSafeDestroy(&o->Name);
@@ -3578,6 +3581,14 @@ tnsLight *tnsCreateLight(tnsObject *under, char *Name, real AtX, real AtY, real 
     // ?????????? WTF
     //if (root && UniDirectional && !root->ParentObject) memAssignRef(root, &root->ParentObject,l);
     return l;
+}
+
+tnsInstancer* tnsDuplicateInstancer(tnsInstancer* from){
+    if(from->Base.Type!=TNS_OBJECT_INSTANCER) return 0; tnsInstancer* to = memAcquireHyper(sizeof(tnsInstancer));
+    tnsInitObjectBase(to, from->Base.ParentObject?from->Base.ParentObject:from->Base.InRoot, from->Base.Name->Ptr, TNS_OBJECT_INSTANCER,0,0,0,0,0,0,0,0,1);
+    tnsCopyObjectTransformationsLocal(to,from);
+    to->Instance=from->Instance;
+    return to;
 }
 
 int tnsSizeOfObject(tnsObject* o){
