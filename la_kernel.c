@@ -1096,6 +1096,7 @@ int laGetReadyWith(laInitArguments* ia){
     la_RegisterMainOperators();
     la_RegisterMainUiTypes();
     la_RegisterModellingOperators();
+    la_RegisterShapeOperators();
     la_RegisterInternalProps();
     la_RegisterAnimationResources();
     la_RegisterWindowKeys();

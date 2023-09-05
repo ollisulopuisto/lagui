@@ -729,6 +729,14 @@ STRUCTURE(tnsMaterialSlot){
     short Index;
 };
 
+#define TNS_SPOINT_ALIGNED (1<<3)
+#define TNS_SPOINT_FREE    (1<<4)
+#define TNS_SPOINT_SELECTED_L (1<<5)
+#define TNS_SPOINT_SELECTED_R (1<<6)
+#define TNS_SPOINT_BEZIER (TNS_SPOINT_ALIGNED|TNS_SPOINT_FREE)
+#define TNS_SPOINT_SELECTED (TNS_MESH_FLAG_SELECTED|TNS_SPOINT_SELECTED_R|TNS_SPOINT_SELECTED_L)
+#define TNS_SHAPE_CLOSED   (1<<7)
+
 STRUCTURE(tnsSPoint){
     laListItem Item;
     tnsVector2d p,dl,dr;
@@ -991,7 +999,7 @@ real tnsDist3dv(tnsVector3d l, tnsVector3d r);
 real tnsDist2dv(tnsVector2d l, tnsVector2d r);
 
 real tnsLength3d(tnsVector3d l);
-real tnsLength2d(tnsVector3d l);
+real tnsLength2d(tnsVector2d l);
 void tnsNormalize3d(tnsVector3d result, tnsVector3d l);
 void tnsNormalizeSelf2d(tnsVector3d result);
 void tnsNormalizeSelf3d(tnsVector3d result);
@@ -1183,12 +1191,12 @@ void tnsEnsureMeshBatch(tnsMeshObject* mo);
 void tnsEvaluateMeshObject(tnsMeshObject* mo, tnsEvaluateData* ed);
 void tnsEvaluateShapeObject(tnsShapeObject* so, tnsEvaluateData* ed);
 
-
+void tnsShapeSetClosed(tnsShape* s, int closed, int toggle);
 int tnsShapePointAnySelected(tnsShape* s);
 int tnsShapeAnySelected(tnsShapeObject* so);
 void tnsShapeDeselectAll(tnsShapeObject* so);
 void tnsShapeSelectAll(tnsShapeObject* so);
-void tnsShapeSelectPoint(tnsShapeObject* so, tnsSPoint* sp, int select, int toggle);
+void tnsShapeSelectPoint(tnsShapeObject* so, tnsSPoint* sp, int select, int toggle, int lr);
 void tnsShapeEnterEditMode(tnsShapeObject* mo);
 void tnsShapeLeaveEditMode(tnsShapeObject* mo);
 void tnsShapeSelectRingFrom(tnsShapeObject* so, tnsSPoint* sp, int select, int toggle);
@@ -1199,6 +1207,7 @@ void tnsDrawShapePointsSelectionID(tnsEvaluatedInstance* ei, la3DObjectDrawExtra
 void tnsDrawShapeObject(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de);
 
 void la_RegisterModellingOperators();
+void la_RegisterShapeOperators();
 
 void tnsGetCameraProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
 void tnsGetCameraViewProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
