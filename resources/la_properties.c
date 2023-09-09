@@ -1041,6 +1041,9 @@ void lareset_RackPage(laRackPage* rp){
     }
 }
 
+laRackPage* DEBUG_READ_RACK_PAGE=0; // some files have rack parent page missing, this to fix.
+void lapost_RackPage(laRackPage* rp){ DEBUG_READ_RACK_PAGE=rp; }
+
 void la_RegisterTNSProps(){
     laPropContainer *p, *ip, *p2, *ip2, *sp1, *sp2;
     laProp *ep; laPropPack pp; laSubProp *sp; laKeyMapper *km;
@@ -1456,7 +1459,7 @@ void la_RegisterInternalProps(){
             //laSubGroupDetachable(sp,laget_FirstDriverPage,laget_ListNext);
         }
 
-        p = laAddPropertyContainer("la_rack_page", "Rack Page", "A page of nodes", 0,laui_IdentifierOnly, sizeof(laRackPage), 0,0,1);{
+        p = laAddPropertyContainer("la_rack_page", "Rack Page", "A page of nodes", 0,laui_IdentifierOnly, sizeof(laRackPage),lapost_RackPage,0,1);{
             LA_PC_RACK_PAGE = p;
             laPropContainerExtraFunctions(p,0,lareset_RackPage,0,0,0);
             laAddStringProperty(p, "name", "Name", "Name of the page", 0,0,0,0,1, offsetof(laRackPage, Name), 0,0,0,0,LA_AS_IDENTIFIER);
