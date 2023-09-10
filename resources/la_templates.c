@@ -632,12 +632,11 @@ void laui_Theme(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColu
     //}
 
     col = laFirstColumn(uil); laSplitColumn(uil,col,0.5);
-    cl=laLeftColumn(col,0);
-    cr=laRightColumn(col,0);
+    cl=laLeftColumn(col,0); cr=laRightColumn(col,0);
 
     ui=laBeginRow(uil,col, 0,0);
-    laShowItem(uil,col,Base, "name")->Expand=1;
     laShowItem(uil,col,Base, "delete");
+    laShowItem(uil,col,Base, "name")->Expand=1;
     laEndRow(uil, ui);
 
     laShowLabel(uil, col, "Basics:",0,0);
@@ -1337,12 +1336,14 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
 
         muil = laAddTabPage(bracket, "Theme");{
             //muil->HeightCoeff = -1;
-            mc = laFirstColumn(muil);
+            mc = laFirstColumn(muil); laSplitColumn(muil,mc,0.4);
+            mcl=laLeftColumn(mc,7);mcr=laRightColumn(mc,0);
 
             if(MAIN.PreferencePageTheme){ MAIN.PreferencePageTheme(muil,0,0,0,0); }
 
-            laShowLabel(muil, mc, "Active Theme", 0, 0);
-            laShowItemFull(muil, mc, 0, "la.themes", LA_WIDGET_COLLECTION_SELECTOR, 0,laui_ThemeListItem,0);
+            laShowLabel(muil, mcl, "Active Theme", 0, 0);
+            laShowItemFull(muil, mcr, 0, "la.themes", LA_WIDGET_COLLECTION_SELECTOR, 0,laui_ThemeListItem,0);
+            laShowSeparator(muil,mc);
             laShowItemFull(muil, mc, 0, "la.themes", LA_WIDGET_COLLECTION_SINGLE, 0 ,0,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
         }
 

@@ -19,6 +19,9 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Viewport:","视口：",
+"Halftone Factor","半调色程度",
+"Halftone Size","半调色尺寸",
 "Restore Factory Settings","恢复出厂设置",
 "Restart the program for changes to take effect.","重新启动程序生效。",
 "Success","成功",
