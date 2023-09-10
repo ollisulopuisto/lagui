@@ -1408,6 +1408,8 @@ void tnsHCY2RGBLinear(real *hcy, real *rgb);
 void tnsRGB2HCYLinear(real *rgb, real *hcy);
 void tnsHCY2RGB(real *hcy, real *rgb);
 void tnsRGB2HCY(real *rgb, real *hcy);
+void tnsRGB2HSL(real *rgb, real *hsl);
+void tnsHSL2RGB(real *hsl, real *rgb);
 
 #ifdef __cplusplus
 extern "C"{
