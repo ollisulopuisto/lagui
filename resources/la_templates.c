@@ -122,20 +122,23 @@ void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *Opera
     }
 }
 void laui_StringPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn *c;
-    laProp *p, *gp;
+    laColumn *c; laProp *p, *gp;
 
     if (!This || !This->LastPs) return;
     c = laFirstColumn(uil);
-
     gp = This->LastPs->p;
 
     if(Extra){
-        laShowItem(uil, c, Extra, "copy_selection");
+        laShowItemFull(uil, c, Extra, "copy_selection",0,"mode=CUT;text=Cut;icon=✀",0,0);
+        laUiItem* b=laBeginRow(uil,c,0,0);
+        laShowItemFull(uil, c, Extra, "copy_selection",0,"text=Copy",0,0)->Expand=1;
+        laShowItemFull(uil, c, This, "copy",0,"text=All",0,0);
+        laEndRow(uil,b);
     }else{
         laShowItem(uil, c, This, "copy");
     }
     laShowItem(uil, c, This, "paste");
+    laShowSeparator(uil,c);
     laShowItem(uil, c, This, "restore");
     if(gp->Tag&LA_PROP_IS_FILE){ laShowItem(uil, c, This, "get_file_path"); }
     if(gp->Tag&LA_PROP_IS_FOLDER){ laShowItem(uil, c, This, "get_folder_path"); }

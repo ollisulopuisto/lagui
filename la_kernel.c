@@ -3226,9 +3226,12 @@ laPanel *laEnablePropertyPanel(laPanel *Attachment, laOperator *a, laPropPack *O
     int MinW;
 
     if (!def){
-        if (This && This->LastPs->p->UiDefine) def = This->LastPs->p->UiDefine;
-        if ((!def) && (sub=la_EnsureSubTarget(This->LastPs->p,This->EndInstance)) && sub->MenuUiDefine) def=sub->MenuUiDefine;
-        else def = FallBackUiDefine?FallBackUiDefine:laui_DefaultPropUiDefine;
+        if (This && This->LastPs->p){
+            if(This->LastPs->p->UiDefine) def = This->LastPs->p->UiDefine;
+            elif(This->LastPs->p->SubProp&&This->LastPs->p->SubProp->UiDefine) def = This->LastPs->p->SubProp->UiDefine;
+        }
+        if((!def) && (sub=la_EnsureSubTarget(This->LastPs->p,This->EndInstance)) && sub->MenuUiDefine) def=sub->MenuUiDefine;
+        if(!def) def = FallBackUiDefine?FallBackUiDefine:laui_DefaultPropUiDefine;
     }
 
     GX = L; GY = B;
