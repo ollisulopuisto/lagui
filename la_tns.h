@@ -733,9 +733,10 @@ STRUCTURE(tnsMaterialSlot){
 #define TNS_SPOINT_FREE    (1<<4)
 #define TNS_SPOINT_SELECTED_L (1<<5)
 #define TNS_SPOINT_SELECTED_R (1<<6)
-#define TNS_SPOINT_BEZIER (TNS_SPOINT_ALIGNED|TNS_SPOINT_FREE)
+#define TNS_SPOINT_BEZIER  (TNS_SPOINT_ALIGNED|TNS_SPOINT_FREE)
 #define TNS_SPOINT_SELECTED (TNS_MESH_FLAG_SELECTED|TNS_SPOINT_SELECTED_R|TNS_SPOINT_SELECTED_L)
 #define TNS_SHAPE_CLOSED   (1<<7)
+#define TNS_SHAPE_HOLE     (1<<8)
 
 STRUCTURE(tnsSPoint){
     laListItem Item;
@@ -1191,6 +1192,7 @@ void tnsEnsureMeshBatch(tnsMeshObject* mo);
 void tnsEvaluateMeshObject(tnsMeshObject* mo, tnsEvaluateData* ed);
 void tnsEvaluateShapeObject(tnsShapeObject* so, tnsEvaluateData* ed);
 
+void tnsShapeSetHole(tnsShape* s, int closed, int toggle);
 void tnsShapeSetClosed(tnsShape* s, int closed, int toggle);
 int tnsShapePointAnySelected(tnsShape* s);
 int tnsShapeAnySelected(tnsShapeObject* so);
