@@ -1281,7 +1281,7 @@ NEED_STRUCTURE(laOperator);
 typedef int (*laInitFunc)(laOperator *);
 typedef int (*laRefreshFunc)(laOperator *);
 typedef int (*laCheckFunc)(laPropPack *, laStringSplitor *); //this, ui->instructions amd ap->instructions
-typedef int (*laExitFunc)(laOperator *, int);         //true means Quit, false means Cancel
+typedef void (*laExitFunc)(laOperator *, int);         //true means Quit, false means Cancel
 typedef int (*laInvokeFunc)(laOperator *, laEvent *);
 typedef int (*laModalFunc)(laOperator *, laEvent *);
 typedef int (*laSystemFunc)(laOperator *, laEvent *);
@@ -2271,6 +2271,7 @@ void laRetriggerOperators();
 int la_GenericTopPanelProcessing(laOperator* a, laEvent* e);
 
 int OPMOD_FinishOnData(laOperator* a, laEvent* e);
+void OPEXT_FreeUserData(laOperator* a, int mark_unused);
 
 void laHideCursor();
 void laShowCursor();

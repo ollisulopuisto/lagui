@@ -31,13 +31,29 @@ tnsSPoint* tnsNewSPoint(tnsShape* s,real x, real y,real ldx,real ldy, real rdx,r
     tnsVectorSet2(sp->p,x,y); tnsVectorSet2(sp->dl,ldx,ldy); tnsVectorSet2(sp->dr,rdx,rdy);
     lstAppendItem(&s->Points,sp); return sp;
 }
+tnsSPoint* tnsShapeInsertSPointAt(tnsShape* s, tnsSPoint* pivot, int before){
+    tnsSPoint* sp=memAcquireSimple(sizeof(tnsSPoint));
+    tnsVectorSet2v(sp->p,pivot->p); tnsVectorSet2v(sp->dl,pivot->dl); tnsVectorSet2v(sp->dr,pivot->dr);
+    if(before){ lstInsertItemBefore(&s->Points,sp,pivot); }
+    else{ lstInsertItemAfter(&s->Points,sp,pivot); }
+}
 void tnsShapeSetClosed(tnsShape* s, int closed, int toggle){
     if(toggle) tnsShapeSetClosed(s,!(s->flags&TNS_SHAPE_CLOSED),0);
     else{ if(closed) s->flags|=TNS_SHAPE_CLOSED; else s->flags&=(~TNS_SHAPE_CLOSED); }
 }
-
+void tnsShapeSetEndPoint(tnsShape* s, tnsSPoint* p){
+    tnsSPoint* ep=s->Points.pLast, *sp=s->Points.pFirst, *np=p->Item.pNext; if(!np || ep==sp || sp->Item.pNext==ep) return;
+    sp->Item.pPrev=ep; ep->Item.pNext=sp; np->Item.pPrev=0; p->Item.pNext=0;
+    s->Points.pFirst=np; s->Points.pLast=p;
+}
+void tnsShapeClearExtraFlags(tnsShapeObject* so){
+    for(tnsShape* s=so->Shapes.pFirst;s;s=s->Item.pNext){ s->flags&=(~TNS_MESH_FLAG_PICKED);
+        for(tnsSPoint* sp=s->Points.pFirst;sp;sp=sp->Item.pNext){ sp->flags&=(~TNS_MESH_FLAG_PICKED); }
+    }
+}
 void tnsShapeRefreshIndex(tnsShapeObject* so){
-    u32bit i; for(tnsShape* s=so->Shapes.pFirst;s;s=s->Item.pNext){
+    u32bit i=0; tnsShape* NextS; for(tnsShape* s=so->Shapes.pFirst;s;s=NextS){ NextS=s->Item.pNext;
+        if(!s->Points.pFirst){ lstRemoveItem(&so->Shapes,s); memLeave(s); continue; }
         for(tnsSPoint* sp=s->Points.pFirst;sp;sp=sp->Item.pNext){ sp->i=i; i++; }
     }
 }
@@ -79,6 +95,96 @@ void tnsShapeSelectRingFrom(tnsShapeObject* so, tnsSPoint* sp, int select, int t
     for(tnsSPoint* isp=spl.pFirst;isp;isp=isp->Item.pNext){
         if(select){ isp->flags|=TNS_SPOINT_SELECTED; }else{ isp->flags&=(~TNS_SPOINT_SELECTED); }
     }
+}
+
+tnsShape* tnsShapeRemovePoint(tnsShapeObject* so, tnsShape* s, tnsSPoint* sp, int SplitShape){
+    if(SplitShape && sp->Item.pNext && sp->Item.pPrev){
+        if(s->flags&TNS_SHAPE_CLOSED){ tnsShapeSetEndPoint(s,sp); }
+        tnsShape* ns=tnsNewShape(so); ns->mat=s->mat;
+        tnsSPoint* NextIP; for(tnsSPoint* ip=sp->Item.pNext;ip;ip=NextIP){ NextIP=ip->Item.pNext;
+            tnsSPoint* nsp=tnsNewSPoint(ns,ip->p[0],ip->p[1],ip->dl[0],ip->dl[1],ip->dr[0],ip->dr[1]);
+            nsp->flags=ip->flags; lstRemoveItem(&s->Points,ip);
+        }
+        s->flags&=(~TNS_SHAPE_CLOSED); ns->flags&=(~TNS_SHAPE_CLOSED);
+        lstRemoveItem(&s->Points,sp); memLeave(sp); return ns;
+    }else{
+        lstRemoveItem(&s->Points,sp); memLeave(sp); return 0;
+    }
+}
+int tnsShapeConnect(tnsShapeObject* so, tnsShape* s1, tnsShape* s2, tnsSPoint* sp1, tnsSPoint* sp2){
+    if((sp1!=s1->Points.pFirst && sp1!=s1->Points.pLast) || (sp2!=s2->Points.pFirst && sp2!=s2->Points.pLast)) return 0;
+    if(sp1==s1->Points.pFirst){ lstReverse(&s1->Points);for(tnsSPoint*sp=s1->Points.pFirst;sp;sp=sp->Item.pNext){ LA_SWAP(real,sp->dl[0],sp->dr[0]); LA_SWAP(real,sp->dl[1],sp->dr[1]); } }
+    if(sp2==s2->Points.pLast){ lstReverse(&s2->Points);for(tnsSPoint*sp=s2->Points.pFirst;sp;sp=sp->Item.pNext){ LA_SWAP(real,sp->dl[0],sp->dr[0]); LA_SWAP(real,sp->dl[1],sp->dr[1]); } }
+    tnsSPoint* ip;while(ip=lstPopItem(&s2->Points)){
+        tnsSPoint* nsp=tnsNewSPoint(s1,ip->p[0],ip->p[1],ip->dl[0],ip->dl[1],ip->dr[0],ip->dr[1]);
+        nsp->flags=ip->flags; memLeave(ip);
+    }
+    lstRemoveItem(&so->Shapes.pFirst,s2); memLeave(s2); tnsShapeRefreshIndex(so);
+    return 1;
+}
+int tnsShapeConnectSelected(tnsShapeObject* so){
+    tnsShape* s1=0,*s2=0; tnsSPoint* sp1=0,*sp2=0;
+    for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){ if(s->flags&TNS_SHAPE_CLOSED) continue;
+        if(!s1){
+            if(((tnsSPoint*)s->Points.pFirst)->flags&TNS_MESH_FLAG_SELECTED){ s1=s;sp1=s->Points.pFirst; }
+            elif(((tnsSPoint*)s->Points.pLast)->flags&TNS_MESH_FLAG_SELECTED){ s1=s;sp1=s->Points.pLast; }
+        }else{
+            if(((tnsSPoint*)s->Points.pFirst)->flags&TNS_MESH_FLAG_SELECTED){ s2=s;sp2=s->Points.pFirst; break; }
+            elif(((tnsSPoint*)s->Points.pLast)->flags&TNS_MESH_FLAG_SELECTED){ s2=s;sp2=s->Points.pLast; break; }
+        }
+    }
+    if(s1&&s2&&sp1&&sp2){ return tnsShapeConnect(so,s1,s2,sp1,sp2); } return 0;
+}
+int tnsShapeExtrudeSelected(tnsShapeObject* so, int DupliOnly){
+    laListHandle* pairs; tnsShape* NextS; int any=0;
+    for(tnsShape* s=so->Shapes.pFirst;s;s=NextS){ NextS=s->Item.pNext;
+        if(s->flags&TNS_MESH_FLAG_PICKED){ continue; }
+        tnsSPoint* PrevSP=0,*NextSP=0,*nsp=0;
+        tnsShape* ns=0; int broken=0;
+        for(tnsSPoint* sp=s->Points.pFirst;sp;sp=sp->Item.pNext){
+            if(!(sp->flags&TNS_MESH_FLAG_SELECTED)){ broken=1; break; }
+        }
+        if(!broken){ any=1;
+            tnsShape* ns=tnsNewShape(so); for(tnsSPoint* sp=s->Points.pFirst;sp;sp=sp->Item.pNext){
+                tnsSPoint* nsp=tnsNewSPoint(ns,sp->p[0],sp->p[1],sp->dl[0],sp->dl[1],sp->dr[0],sp->dr[1]); nsp->flags=sp->flags;
+            }
+            ns->flags=(s->flags|TNS_MESH_FLAG_PICKED); ns->mat=s->mat;
+            for(tnsSPoint* sp=s->Points.pFirst;sp;sp=sp->Item.pNext){ sp->flags&=(~TNS_SPOINT_SELECTED); } continue;
+        }
+        for(tnsSPoint* sp=s->Points.pFirst;sp;sp=NextSP){ NextSP=sp->Item.pNext;
+            if(!(sp->flags&TNS_MESH_FLAG_SELECTED)){ PrevSP=sp; continue; }
+            int doprev=0,donext=0;
+            if((!PrevSP) || (PrevSP->flags^sp->flags)&TNS_MESH_FLAG_SELECTED){ doprev=1; }
+            if((!NextSP) || (NextSP->flags^sp->flags)&TNS_MESH_FLAG_SELECTED){ donext=1; }
+            if(DupliOnly){
+                if(doprev){ ns=tnsNewShape(so); ns->flags=(s->flags&(~TNS_SHAPE_CLOSED));
+                    ns->flags|=TNS_MESH_FLAG_PICKED; ns->mat=s->mat; any=1;
+                }
+                if(ns){ nsp=tnsNewSPoint(ns,sp->p[0],sp->p[1],sp->dl[0],sp->dl[1],sp->dr[0],sp->dr[1]);
+                    nsp->flags=sp->flags;
+                }
+                if(donext){ ns=0; }
+            }else{
+                if(!(doprev&&donext)){ any=1;
+                    if(doprev) tnsShapeInsertSPointAt(s,sp,1);
+                    elif(donext) tnsShapeInsertSPointAt(s,sp,0);
+                }else{
+                    if((!NextSP) && donext){ tnsShapeInsertSPointAt(s,sp,1); }
+                    else{ tnsShapeInsertSPointAt(s,sp,0); }
+                }
+            }
+            PrevSP=sp;
+        }
+    }
+    if(DupliOnly){
+        for(tnsShape* s=so->Shapes.pFirst;s;s=NextS){ NextS=s->Item.pNext;
+            if(s->flags&TNS_MESH_FLAG_PICKED){ continue; }
+            for(tnsSPoint* sp=s->Points.pFirst;sp;sp=sp->Item.pNext){ sp->flags&=(~TNS_SPOINT_SELECTED); }
+        }
+    }
+    tnsShapeClearExtraFlags(so);
+    tnsShapeRefreshIndex(so);
+    return any;
 }
 
 void tnsShapeEnterEditMode(tnsShapeObject* so){
@@ -165,7 +271,7 @@ void tns_DrawShape(tnsShape* s, real* override_color, int DrawEdit, real PointSc
     if(DrawEdit || (!closed)){
         tnsVector4d color; tnsVectorCopy4d(laAccentColor(LA_BT_VERTEX),color);
         real* ActiveColor=laAccentColor(LA_BT_SVERTEX);
-        if(!HasSelection) color[3]*=0.4;
+        if(DrawEdit && (!HasSelection)) color[3]*=0.4;
         nvgStrokeColor(vg,override_color?nvgRGBAf(LA_COLOR4(override_color)):nvgRGBAf(LA_COLOR4(color)));
         nvgStrokeWidth(vg,PointScale*4);
         if(!DrawEdit){nvgShapeAntiAlias(vg,0);nvgStroke(vg);nvgShapeAntiAlias(vg,1);return;}
@@ -313,11 +419,14 @@ int OPINV_SetShapeClosed(laOperator *a, laEvent *e){
     tnsShapeObject* so=root->Active; int ran=0;
 
     char* mode=strGetArgumentString(a->ExtraInstructionsP,"mode");
+    char* res=strGetArgumentString(a->ExtraInstructionsP,"reset");
     int set=2; if(strSame(mode,"CLOSE")){ set=1; }elif(strSame(mode,"OPEN")){ set=0; }
+    int reset=0; if(strSame(res,"TRUE")){ reset=1; }
 
     for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){
         for(tnsSPoint*sp=s->Points.pFirst;sp;sp=sp->Item.pNext){ if(!(sp->flags&TNS_SPOINT_SELECTED)) continue;
-            tnsShapeSetClosed(s,set,set==2); ran=1; break;
+            if(reset){ tnsShapeSetEndPoint(s,sp); tnsShapeRefreshIndex(so); tnsShapeSetClosed(s,0,0); }
+            else{ tnsShapeSetClosed(s,set,set==2); } ran=1; break;
         }
     }
     if(ran){
@@ -333,5 +442,4 @@ void la_RegisterShapeOperators(){
     at=laCreateOperatorType("M_set_point_handle", "Set Point Handle", "Set handle type of selected points",OPCHK_IsAnyPointSelected,0,0,OPINV_SetPointHandle,OPMOD_FinishOnData,0,0);
     at->UiDefine=laui_SetPointHandle;
     at=laCreateOperatorType("M_set_shape_closed", "Set Shape Closed", "Set shape closed or open",OPCHK_IsAnyPointSelected,0,0,OPINV_SetShapeClosed,0,0,0);
-    
 }

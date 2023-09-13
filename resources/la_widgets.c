@@ -293,8 +293,8 @@ int la_ButtonGetMinWidth(laUiItem *ui){
     if (ui->PP.LastPs && ui->PP.LastPs->p){
         ap = ui->PP.LastPs->p;
         label = transLate(ap->Base.Name);
-        IconID = ap->Base.IconID ? ap->Base.IconID : ap->OperatorType->IconID;
         if (!ap->OperatorType) ap->OperatorType = laGetOperatorType(ap->OperatorID);
+        IconID = ap->Base.IconID ? ap->Base.IconID : ap->OperatorType->IconID;
     }else{
         label = transLate(ui->AT->Name);
         IconID = ui->AT->IconID;

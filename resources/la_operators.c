@@ -59,6 +59,9 @@ int OPMOD_FinishOnData(laOperator* a, laEvent* e){
     }
     return LA_RUNNING;
 }
+void OPEXT_FreeUserData(laOperator* a, int mark_unused){
+    if(a->CustomData) memFree(a->CustomData);
+}
 int OPCHK_AlwaysTrue(laPropPack *pp, laStringSplitor *ss){
     return 1;
 }
@@ -308,7 +311,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     fb->Active = 0;
 }
 laFileBrowser *la_FileBrowserInit(laOperator *a){
-    laFileBrowser *fb = memAcquireHyper(sizeof(laFileBrowser));
+    laFileBrowser *fb = memAcquire(sizeof(laFileBrowser));
     char* arg=0;
 
     strcpy(fb->Path, MAIN.WorkingDirectory->Ptr);
@@ -446,7 +449,7 @@ int OPINV_FileBrowser(laOperator *a, laEvent *e){
     laEnableOperatorPanel(a, 0, LA_RH2, LA_RH2, 500, 500, 0, 0, 0, 0, LA_RH2, LA_RH2, LA_RH2, LA_RH2, e);
     return LA_RUNNING;
 }
-int OPEXT_FileBrowser(laOperator *a, int mark){
+void OPEXT_FileBrowser(laOperator *a, int mark){
     laFileBrowser *fb = a->CustomData;
     void* f;
     while (f=lstPopItem(&fb->Disks)) memFree(f);
@@ -454,7 +457,6 @@ int OPEXT_FileBrowser(laOperator *a, int mark){
     while (f=lstPopItem(&fb->Bookmarks)) memFree(f);
     strDestroyStringSplitor(&fb->ss_filter_extensions);
     memFree(fb);
-    return 0;
 }
 int OPMOD_FileBrowser(laOperator *a, laEvent *e){
     laFileBrowser *fb = a->CustomData;
@@ -530,7 +532,7 @@ int OPMOD_FileBrowserConfirm(laOperator *a, laEvent *e){
 }
 
 void la_DestroyUDFContentNodeTreeRecursive(laUDFContentNode* ucn, int FreeRoot);
-int OPEXT_UDFOperation(laOperator *a, laEvent *e){
+void OPEXT_UDFOperation(laOperator *a, laEvent *e){
     laUDFPreviewExtra *upe = a->CustomData;
     laUDFContentNode *ucni, *NextUCNI;
     for (ucni = upe->ContentNodes.pFirst; ucni; ucni = NextUCNI){
@@ -596,7 +598,7 @@ void laset_ManagedSavePage(laManagedSaveExtra* mse, int p){
     laRegisterModifications(0,0,0,0);
 }
 
-int OPEXT_ManagedSave(laOperator *a, laEvent *e){
+void OPEXT_ManagedSave(laOperator *a, laEvent *e){
     laManagedSaveExtra *upe = a->CustomData;
     memFree(upe);
 }
@@ -981,7 +983,7 @@ int OPINV_RemoveLayout(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 int OPINV_NewPanel(laOperator *a, laEvent *e){
-    laNewPanelData* np= CreateNew(laNewPanelData);
+    laNewPanelData* np= memAcquire(sizeof(laNewPanelData));
     a->CustomData = np;
     laEnableOperatorPanel(a, 0, e->x-50,e->y-50,500,500,10000,0,0,0,0,0,0,0,e);
     return LA_RUNNING;
@@ -992,15 +994,15 @@ int OPMOD_NewPanel(laOperator *a, laEvent *e){
 
     if(!a->ConfirmData) return LA_RUNNING;
 
-    if(a->ConfirmData->Mode == LA_CONFIRM_CANCEL||a->ConfirmData->Mode == LA_CONFIRM_OK){ if(np) free(np);  return LA_CANCELED; }
+    if(a->ConfirmData->Mode == LA_CONFIRM_CANCEL||a->ConfirmData->Mode == LA_CONFIRM_OK){ if(np) memFree(np);  return LA_CANCELED; }
 
     if(a->ConfirmData->Mode == LA_CONFIRM_DATA){
-        if (!np || !np->SelectedTemplate){ if(np) free(np); return LA_CANCELED; }
+        if (!np || !np->SelectedTemplate){ if(np) memFree(np); return LA_CANCELED; }
         laPanel *p = la_FindFreePanelByTemplate(MAIN.CurrentWindow, np->SelectedTemplate);
         if (!p){
             p = laCreateTopPanel(MAIN.CurrentWindow, np->SelectedTemplate->Identifier->Ptr, e->x, e->y,0,0,0,0,0,0,0,0,0,0);
         }
-        laShowPanelWithExpandEffect(p); laPopPanel(p); free(np);
+        laShowPanelWithExpandEffect(p); laPopPanel(p); memFree(np);
         return LA_FINISHED;
     }
 
@@ -1551,9 +1553,8 @@ int OPINV_Panel(laOperator *a, laEvent *e){
     laRetriggerOperators();
     return LA_RUNNING;
 }
-int OPEXT_Panel(laOperator *a, int ExitCode){
+void OPEXT_Panel(laOperator *a, int ExitCode){
     memFree(a->CustomData);
-    return 0;
 }
 int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
     int ret=0;
@@ -2075,7 +2076,7 @@ void la_RegisterBuiltinOperators(){
     laCreateOperatorType("LA_file_dialog_up", "Up", "Select Upper Folder Level", OPCHK_IsFileBrowser, 0, 0, OPINV_FileBrowserUpLevel, 0, U'🢰', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_file_dialog_confirm", "Confirm", "Confirm selection", OPCHK_FileBrowserCanConfirm, 0, 0, OPINV_FileBrowserConfirm, OPMOD_FileBrowserConfirm, U'✔', LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     at = laCreateOperatorType("LA_file_dialog", "File Dialog", "Do File Operations", 0, 0, OPEXT_FileBrowser, OPINV_FileBrowser, OPMOD_FileBrowser, U'🗐', LA_ACTUATOR_SYSTEM);
-    pc = laDefineOperatorProps(at, 2);
+    pc = laDefineOperatorProps(at, 1);
     at->UiDefine = laui_FileBrowserFileList;
     _LA_PROP_FILE_BROWSER = pc;
 
