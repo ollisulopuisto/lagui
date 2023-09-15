@@ -2018,7 +2018,7 @@ void tnsui_ObjectHierachy(laUiList *uil, laPropPack *This, laPropPack *Extra, la
     laUiItem* r=laBeginRow(uil,cr,0,0);
     laShowItemFull(uil,cr,This,"name",0,0,0,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
     laEndRow(uil,r);
-    char* prop=context?"base.children":"children";
+    char* prop="base.children";
     laUiItem* b2=laOnConditionThat(uil,cl,laPropExpression(This,prop));{
         laUiItem* b=laOnConditionToggle(uil,cl,0,0,0,0,0);{ b->Flags|=LA_UI_FLAGS_NO_DECAL;
             b->State=LA_UI_ACTIVE;
@@ -2039,12 +2039,10 @@ void tnsui_WorldHierachy(laUiList *uil, laPropPack *This, laPropPack *Extra, laC
         laShowItemFull(gu,gc,0,"tns.world.root_objects",0,0,tnsui_ObjectHierachy,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
     }
 }
-void tnsui_DefaultObjectPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
+void tnsui_RootObjectMenuUi(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil);
-    char* prop=context?"base":"";
-    laUiItem* base=laShowInvisibleItem(uil,c,This,prop);
-    laShowItemFull(uil, c, &base->PP, "name",LA_WIDGET_STRING_PLAIN,0,0,0);
-    laShowItemFull(uil, c, &base->PP, "remove_root",0,0,0,0);
+    laShowItemFull(uil, c, This, "name",LA_WIDGET_STRING_PLAIN,0,0,0);
+    laShowItemFull(uil, c, This, "remove_root",0,0,0,0);
     laShowItemFull(uil, c, 0, "M_new_root",0,0,0,0);
 }
 

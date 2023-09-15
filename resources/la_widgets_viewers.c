@@ -27,7 +27,13 @@ extern tnsFontManager *FM;
 
 void la_SetCanvasOrtho(laCanvasExtra* e,int W, int H){
     real x2=(real)W*e->ZoomX/2,y2=(real)H*e->ZoomY/2;
-    tnsOrtho(e->PanX-x2,e->PanX+x2,e->PanY-y2,e->PanY+y2,100,-100);
+    tnsOrtho(e->PanX-x2,e->PanX+x2,e->PanY-y2,e->PanY+y2,-100,100);
+    tnsVector3d dir={0,0,-1}; tnsSetCameraViewDir(dir);
+}
+void la_SetCanvasOrthoFixed(laCanvasExtra* e,int W, int H){
+    real x2=(real)W/LA_RH/2,y2=(real)H/LA_RH/2;
+    tnsOrtho(-x2,+x2,-y2,+y2,-100,100);
+    tnsVector3d dir={0,0,-1}; tnsSetCameraViewDir(dir);
 }
 void la_BeginNVG(NVGcontext* vg,laCanvasExtra* e,int W,int H, int Is2D){
     nvgBeginFrame(vg,W,H,1);
@@ -38,6 +44,13 @@ void la_BeginNVG(NVGcontext* vg,laCanvasExtra* e,int W,int H, int Is2D){
         nvgTranslate(vg,W/2,H/2);
         nvgScale(vg,1,-1);
     }
+}
+void la_BeginNVGFixed(NVGcontext* vg,laCanvasExtra* e,int W,int H){
+    nvgBeginFrame(vg,W,H,1); nvgTranslate(vg,W/2,H/2); nvgScale(vg,LA_RH,LA_RH);
+}
+void la_BeginNVGDynamic(NVGcontext* vg,laCanvasExtra* e,int W,int H, int Is2D, int OverrideFixed){
+    if(OverrideFixed)la_BeginNVGFixed(vg,e,W,H);
+    else la_BeginNVG(vg,e,W,H,Is2D);
 }
 
 void la_RootObjectDrawFullscreenQuad(tnsOffscreen* DeferredOffScr,tnsCamera* c, real Aspect){
@@ -167,31 +180,45 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     tnsPushMatrix(); tnsPopMatrix(); //those are necessary when ui is the first in list;
 
     if(root){
+        tnsPushMatrix();
         if(!e->AsPlayer){
             tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1);
             tnsEvaluateObjectTree(root,0,0);
         }
 
-        la_BeginNVG(vg,e,W,H,ro->Is2D);
-        tnsDrawObjectTree(root,TNS_EVAL_LAYER_BACKDROP,&de,e->AsPlayer);
-        nvgEndFrame(vg); tnsRestoreFromNanoVG();
-        la_BeginNVG(vg,e,W,H,ro->Is2D);
+        for(int i=0;i<2;i++){
+            int Do2DInstance=(i==1)?TNS_EVAL_LAYER_SHOW_2D:0;
+            int Is2D=(i==1)?1:ro->Is2D;
+            if (Do2DInstance){
+                la_SetCanvasOrthoFixed(e,W,H); de.PointScale=1.0f/LA_RH; de.Is3D=0;
+                tnsResetViewMatrix(); tnsShaderApplyView(T->BindedShader,tnsGetViewMatrix());
+            }
+            la_BeginNVGDynamic(vg,e,W,H,Is2D,Do2DInstance);
+            tnsDrawObjectTree(root,TNS_EVAL_LAYER_BACKDROP|Do2DInstance,&de,e->AsPlayer);
+            nvgEndFrame(vg); tnsRestoreFromNanoVG();
+            la_BeginNVGDynamic(vg,e,W,H,Is2D,Do2DInstance);
 
-        glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
+            glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND);
 
-        tnsUseShader(T->immShader); tnsEnableShaderv(T->immShader); tnsUseNoTexture();
-        tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
-        tnsDrawObjectTree(root,TNS_EVAL_LAYER_SOLID,&de,e->AsPlayer);
-        
-        glLineWidth(7); 
-        tnsUniformUseOffset(T->immShader,-100);
-        glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        tnsDrawObjectTree(root,TNS_EVAL_LAYER_OUTLINE,0,e->AsPlayer);
-        glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        tnsUniformUseOffset(T->immShader,0);
-        glLineWidth(1);
-        glDisable(GL_POLYGON_OFFSET_LINE);
+            tnsUseShader(T->immShader); tnsEnableShaderv(T->immShader); tnsUseNoTexture();
+            tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0); tnsUseMultiplyColor(0);
+            tnsDrawObjectTree(root,TNS_EVAL_LAYER_SOLID|Do2DInstance,&de,e->AsPlayer);
+            
+            glLineWidth(7);  tnsUniformUseOffset(T->immShader,-100);
+            glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+            tnsDrawObjectTree(root,TNS_EVAL_LAYER_OUTLINE|Do2DInstance,0,e->AsPlayer);
+            glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+            glLineWidth(1); tnsUniformUseOffset(T->immShader,0);
+            glDisable(GL_POLYGON_OFFSET_LINE);
+
+            tnsEvaluateData* ed=e->AsPlayer?(&root->EvaluatedPlay):(&root->Evaluated);
+            if(!ed->Has2D){ break; }
+            nvgEndFrame(vg); tnsRestoreFromNanoVG();
+        }
+        tnsPopMatrix();
     }
+
+    if(!(ro && ro->Is2D)){ de.Is3D=1; tnsVector3d dir={0,0,0}; tnsSetCameraViewDir(dir); }
 
     if (e->ShowFloorGrid){
         tnsUseNoTexture();
@@ -205,11 +232,9 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
 
     if(root && (!e->AsPlayer)){
         glDisable(GL_DEPTH_TEST);
-        tnsDrawCursor(root);
-        glPointSize(8);
+        glPointSize(8); tnsDrawCursor(root);
         tnsDrawObjectOrigins(root,root->Active,0); tnsFlush();
-        glPointSize(1);
-        glEnable(GL_DEPTH_TEST);
+        glPointSize(1); glEnable(GL_DEPTH_TEST);
     }
 
     //laInvoke(0,"M_select",e,&ui->ExtraPP,0,0);

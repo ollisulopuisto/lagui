@@ -474,6 +474,7 @@ int tnsEnableShaderv(tnsShader *shader){
 
     if(s->iUseNormal) glUniform1i(s->iUseNormal,T->SetUseNormal);
     if(s->uViewPos) glUniform3fv(s->uViewPos,1,T->SetViewPos);
+    if(s->uViewDir) glUniform3fv(s->uViewDir,1,T->SetViewDir);
     if(s->iUseHalftone) glUniform1f(s->iUseHalftone,T->SetUseHalftone);
     if(s->iHalftoneSize) glUniform1f(s->iHalftoneSize,T->SetHalftoneSize);
     //if(s->iTextureMode) glUniform1i(s->iTextureMode,T->StateTextureMode);
@@ -3666,6 +3667,7 @@ void tnsApplyCameraView(int W, int H, tnsCamera *Camera, tnsMatrix44d out_option
     tnsInverse44d(inv, Camera->Base.GlobalTransform);
     tnsMultiply44d(result, mat, inv);
     memcpy(mat, result, sizeof(tnsMatrix44d));
+    tnsVector3d dir={0,0,0}; tnsSetCameraViewDir(dir);
 
     if (current_shader = T->CurrentShader){
         tnsShaderApplyView(current_shader, result);
@@ -3692,6 +3694,10 @@ void tnsApplyShadowCameraView(tnsLight *Light){
     if (current_shader = T->CurrentShader){
         tnsShaderApplyShadowMatrix(current_shader,mat);
     }
+}
+void tnsSetCameraViewDir(tnsVector3d dir){
+    tnsVectorSet3v(T->SetViewDir, dir);
+    if(T->BindedShader && T->BindedShader->uViewDir>-1){ glUniform3f(T->BindedShader->uViewDir,LA_COLOR3(dir)); }
 }
 
 void tnsApplyModelMatrix(tnsMatrix44d m){
@@ -3784,20 +3790,26 @@ void tnsPushEvaluateMatrixWith(tnsEvaluateData* ed, tnsMatrix44d mat){
     tnsMultiply44d(new, ed->MatArr[ed->NextMat-1], mat);
     ed->NextMat++;
 }
+void tnsPushEvaluate2DMatrixWith(tnsEvaluateData* ed, tnsMatrix44d mat){
+    arrEnsureLength(&ed->MatArr,ed->NextMat,&ed->MaxMat,sizeof(tnsMatrix44d)); if(ed->NextMat<1) return;
+    real* new=ed->MatArr[ed->NextMat]; tnsCopyMatrix44d(mat,new); ed->NextMat++;
+}
 void tnsPopEvaluateMatrix(tnsEvaluateData* ed){ ed->NextMat--; }
 void tnsEvaluateInstancerObject(tnsInstancer* o, tnsEvaluateData* ed){
     int origid=ed->OverrideID; ed->OverrideID = o->Base.SelectID;
     tnsEvaluateEmptyObject(o,ed);
     int origoutline=ed->FillOutline; ed->FillOutline=0;
-    if(o->Instance){
-        tnsObject* inst=o->Instance;
+    if(o->Instance){ int PrevState2D=ed->State2D;
+        tnsRootObject* inst=o->Instance; if(inst->Base.Type==TNS_OBJECT_ROOT&&inst->Is2D){ ed->State2D=1; }
         if(ed->SceneEvaluateMode){ inst=tnsEnsurePlayDuplicate(inst); }
         for(laListItemPointer* lip=ed->ParentStack.pFirst;lip;lip=lip->pNext){
             if(lip->p == inst || lip->p==o->Instance){ goto eval_inst_cleanup; }
         }
-        tnsPushEvaluateMatrixWith(ed,o->Base.GlobalTransform);
+        if(ed->State2D){ tnsPushEvaluate2DMatrixWith(ed,o->Base.GlobalTransform); }
+        else{ tnsPushEvaluateMatrixWith(ed,o->Base.GlobalTransform); }
         tnsEvaluateObjectTree(inst, ed, ed->SceneEvaluateMode);
         tnsPopEvaluateMatrix(ed);
+        ed->State2D=PrevState2D;
     }
 eval_inst_cleanup:
     ed->OverrideID=origid; ed->FillOutline=origoutline;
@@ -3967,7 +3979,7 @@ void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluate
     }else{ return; }
     ei->IsActive=IsActive; ei->MeshSelectionType=MeshSelectionType;
     ei->InstanceSelectionID=ed->OverrideID?ed->OverrideID:InstanceSelectionID;
-    ei->Draw=Draw; ei->Object=ob;
+    ei->Draw=Draw; ei->Object=ob; ei->DrawnIn2D=ed->State2D; if(ed->State2D){ ed->Has2D=1; }
     tnsMultiply44d(ei->Mat,ed->MatArr[ed->NextMat-1],ob->GlobalTransform);
 }
 void tnsFreeEvaluatedArray(tnsEvaluateData* ed){
@@ -4066,7 +4078,7 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int Evaluate
         if(!ed->Overlays) arrInitLength(&ed->Overlays,16,&ed->MaxOverlay,sizeof(tnsEvaluatedInstance));
         if(!ed->Selections) arrInitLength(&ed->Selections,16,&ed->MaxSelection,sizeof(tnsEvaluatedInstance));
         if(!ed->MatArr) arrInitLength(&ed->MatArr,8,&ed->MaxMat,sizeof(tnsMatrix44d));
-        tnsLoadIdentity44d(ed->MatArr[0]); ed->NextMat=1;
+        tnsLoadIdentity44d(ed->MatArr[0]); ed->NextMat=1; ed->Has2D=0;
     }
     tnsEvaluatedNode* CP,*CC;
     if(ed->SceneEvaluateMode){
@@ -4093,7 +4105,8 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int Evaluate
 }
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     tnsEvaluatedInstance* ei; int next=0;
-    int No2D=Layer&TNS_EVAL_LAYER_NO_2D; Layer&=(~TNS_EVAL_LAYER_NO_2D);
+    int No2D=Layer&TNS_EVAL_LAYER_NO_2D; int Do2D=Layer&TNS_EVAL_LAYER_SHOW_2D;
+    Layer&=(~(TNS_EVAL_LAYER_SHOW_2D|TNS_EVAL_LAYER_NO_2D));
     if(Layer==TNS_EVAL_LAYER_SOLID){ ei=ed->Commands; next=ed->NextCommand; }
     elif(Layer==TNS_EVAL_LAYER_BACKDROP){ ei=ed->Backdrop; next=ed->NextBackdrop; }
     elif(Layer==TNS_EVAL_LAYER_OUTLINE){ ei=ed->Outlines; next=ed->NextOutline; }
@@ -4102,6 +4115,7 @@ void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     else{ return; } if(!next){ return; }
     for(int i=0;i<next;i++){
         if(No2D && ei->Object->Type==TNS_OBJECT_SHAPE){ ei++; continue; }
+        if((Do2D && (!ei->DrawnIn2D)) || ((!Do2D) && ei->DrawnIn2D)){ ei++; continue; }
         tnsPushMatrix(); tnsApplyModelMatrix(ei->Mat);
         ei->Draw(ei,CustomData);
         tnsPopMatrix();
@@ -4111,12 +4125,12 @@ void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
 void tnsDrawObjectTree(tnsObject* from, int Layers,void* CustomData, int DrawRuntime){
     if(!from) return;
     tnsEvaluateData* ed=DrawRuntime?&from->EvaluatedPlay:&from->Evaluated;
-    if(!ed->Done) return;
-    if(Layers&TNS_EVAL_LAYER_BACKDROP){ tnsDrawLayer(ed,TNS_EVAL_LAYER_BACKDROP,CustomData); }
-    if(Layers&TNS_EVAL_LAYER_SOLID){ tnsDrawLayer(ed,TNS_EVAL_LAYER_SOLID,CustomData); }
-    if(Layers&TNS_EVAL_LAYER_OUTLINE){ tnsDrawLayer(ed,TNS_EVAL_LAYER_OUTLINE,CustomData);}
-    if(Layers&TNS_EVAL_LAYER_OVERLAY){ tnsDrawLayer(ed,TNS_EVAL_LAYER_OVERLAY,CustomData);}
-    if(Layers&TNS_EVAL_LAYER_SELECTION){ tnsDrawLayer(ed,TNS_EVAL_LAYER_SELECTION,CustomData); }
+    if(!ed->Done) return; int Do2D=Layers&TNS_EVAL_LAYER_SHOW_2D;
+    if(Layers&TNS_EVAL_LAYER_BACKDROP){ tnsDrawLayer(ed,TNS_EVAL_LAYER_BACKDROP|Do2D,CustomData); }
+    if(Layers&TNS_EVAL_LAYER_SOLID){ tnsDrawLayer(ed,TNS_EVAL_LAYER_SOLID|Do2D,CustomData); }
+    if(Layers&TNS_EVAL_LAYER_OUTLINE){ tnsDrawLayer(ed,TNS_EVAL_LAYER_OUTLINE|Do2D,CustomData);}
+    if(Layers&TNS_EVAL_LAYER_OVERLAY){ tnsDrawLayer(ed,TNS_EVAL_LAYER_OVERLAY|Do2D,CustomData);}
+    if(Layers&TNS_EVAL_LAYER_SELECTION){ tnsDrawLayer(ed,TNS_EVAL_LAYER_SELECTION|Do2D,CustomData); }
 }
 
 void tnsDrawSingleObjectOrigin(tnsObject* o){

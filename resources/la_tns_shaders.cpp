@@ -671,6 +671,7 @@ uniform float HCYGamma;
 
 uniform vec3 uObjectPos;
 uniform vec3 uViewPos;
+uniform vec3 uViewDir;
 in vec4 fColor;
 in vec2 fUV;
 flat in vec3 fNormal;
@@ -725,7 +726,9 @@ void main(){
 		color.a=HalftoneSingle(color.a,htsize,rad(7),0);
 		if(color.a==0) discard;
         float light_factor=dot(fNormal,vec3(0,0,1));
-        float view=dot(fNormal,fGPos-uViewPos);
+		vec3 vd=uViewDir;
+		if(length(uViewDir)<0.5){ vd=fGPos-uViewPos; }
+        float view=dot(fNormal,vd);
         float factor=abs(light_factor);
         if(light_factor*view>0){ factor=0; }
         color=vec4(color.rgb*mix(0.2,1.,factor),color.a);
@@ -759,6 +762,7 @@ uniform float HalftoneSize;
 
 uniform vec3 uObjectPos;
 uniform vec3 uViewPos;
+uniform vec3 uViewDir;
 in vec4 fColor;
 in vec2 fUV;
 flat in vec3 fNormal;
@@ -780,7 +784,9 @@ void main(){
 		color.a=HalftoneSingle(color.a,htsize,rad(7),0);
 		if(color.a==0) discard;
         float light_factor=dot(fNormal,vec3(0,0,1));
-        float view=dot(fNormal,fGPos-uViewPos);
+		vec3 vd=uViewDir;
+		if(len(uViewDir)<0.5){ vd=fGPos-uViewPos; }
+        float view=dot(fNormal,vd);
         float factor=abs(light_factor);
         if(light_factor*view>0){ factor=0; }
         color=vec4(color.rgb*mix(0.2,1.,factor),color.a);

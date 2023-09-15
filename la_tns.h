@@ -251,6 +251,7 @@ struct _tnsMain {
     real SetUseHalftone;
     real SetHalftoneSize;
     float SetViewPos[3];
+    float SetViewDir[3];
     
     tnsShader* StateShader;
 
@@ -458,6 +459,7 @@ NEED_STRUCTURE(tnsBatch)
 #define TNS_EVAL_LAYER_SELECTION (1<<3)
 #define TNS_EVAL_LAYER_NO_2D     (1<<4)
 #define TNS_EVAL_LAYER_BACKDROP  (1<<5)
+#define TNS_EVAL_LAYER_SHOW_2D   (1<<6)
 
 #define TNS_EVAL_MODE_INIT   (1<<0)
 #define TNS_EVAL_MODE_ALWAYS (1<<1)
@@ -486,6 +488,7 @@ STRUCTURE(tnsEvaluatedInstance){
     int IsActive;
     int MeshSelectionType;
     int InstanceSelectionID;
+    int DrawnIn2D;
     tnsDrawEvaluatedInstanceF Draw;
 };
 STRUCTURE(tnsEvaluateData){
@@ -495,6 +498,7 @@ STRUCTURE(tnsEvaluateData){
     int FillOutline;
     int FillSelectionID;
     int OverrideID;
+    int State2D,Has2D;
     laListHandle ParentStack;
     tnsEvaluatedInstance* Backdrop; int NextBackdrop, MaxBackdrop;
     tnsEvaluatedInstance* Commands; int NextCommand, MaxCommand;
@@ -1226,6 +1230,7 @@ void tnsGetCameraProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
 void tnsGetCameraViewProjection(tnsMatrix44d* mat, int w, int h, tnsCamera* Camera);
 void tnsApplyCameraView(int W, int H, tnsCamera *Camera, tnsMatrix44d out_optional_view, tnsMatrix44d out_optional_projection);
 void tnsApplyShadowCameraView(tnsLight *Light);
+void tnsSetCameraViewDir(tnsVector3d dir);
 
 void tnsApplyModelMatrix(tnsMatrix44d m);
 
