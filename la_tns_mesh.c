@@ -339,13 +339,15 @@ void tnsDrawMeshObjectOutline(tnsEvaluatedInstance* ei, void* unused){
     tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch, "body", color, 0);
 }
 void tnsDrawMeshObject(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de){
+    tnsMeshObject* mo=ei->Object;
+    if((!mo->totv) && (!mo->totmv)){ tnsDrawSingleObjectOrigin(mo); return; }
     tnsEnsureMeshBatch(ei->Object); tnsUseNormal(1);
     if(de->DisplayMode==LA_CANVAS_DISPLAY_MATERIAL){
-        if(!tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"mat",0,0)){
-            tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"body",0,0);
+        if(!tnsDrawBatch(mo->Batch,"mat",0,0)){
+            tnsDrawBatch(mo->Batch,"body",0,0);
         }
     }else{
-        tnsDrawBatch(((tnsMeshObject*)ei->Object)->Batch,"body",0,0);
+        tnsDrawBatch(mo->Batch,"body",0,0);
     }
     tnsUseNormal(0);
 }
@@ -793,6 +795,19 @@ int tnsMMeshSelectRingBandFrom(tnsMeshObject* mo, tnsMEdge* me, int ring_band, i
         else{ te->flags&=(~TNS_MESH_FLAG_SELECTED); te->vl->flags&=(~TNS_MESH_FLAG_SELECTED); te->vr->flags&=(~TNS_MESH_FLAG_SELECTED); }
     }
     while(lstPopPointer(&lst)); return 1;
+}
+void tnsMMeshSelectLinkedRecursive(tnsMeshObject* mo, tnsMVert* mv){
+    for(laListItemPointer* lip=mv->elink.pFirst;lip;lip=lip->pNext){ tnsMEdge* me=lip->p;
+        if(!(me->vl->flags&TNS_MESH_FLAG_SELECTED)){ me->vl->flags|=TNS_MESH_FLAG_SELECTED;tnsMMeshSelectLinkedRecursive(mo,me->vl); }
+        if(!(me->vr->flags&TNS_MESH_FLAG_SELECTED)){ me->vr->flags|=TNS_MESH_FLAG_SELECTED;tnsMMeshSelectLinkedRecursive(mo,me->vr); }
+    }
+}
+void tnsMMeshSelectLinked(tnsMeshObject* mo){
+    if((!mo) || (mo->Mode!=TNS_MESH_EDIT_MODE)){ return; }
+    for(tnsMVert* mv=mo->mv.pFirst;mv;mv=mv->Item.pNext){
+        if(mv->flags&TNS_MESH_FLAG_SELECTED){ tnsMMeshSelectLinkedRecursive(mo,mv); }
+    }
+    tnsMMeshEnsureSelectionFromVerts(mo);
 }
 
 void tnsMMeshReduceFaceEdge(tnsMeshObject* mo, tnsMFace* mf, tnsMEdge* me){
