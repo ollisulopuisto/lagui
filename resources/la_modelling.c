@@ -1929,11 +1929,19 @@ int OPINV_RemoveRootObject(laOperator *a, laEvent *e){
 
 int OPINV_NewMaterial(laOperator *a, laEvent *e){
     tnsMaterial* mat=tnsCreateMaterial("Material"); laNotifyUsers("tns.world.materials");
-    if(a->This && a->This->EndInstance && la_EnsureSubTarget(a->This->LastPs->p,a->This->EndInstance)==TNS_PC_OBJECT_MESH){
+    if(!a->This && a->This->EndInstance) return;
+    laPropContainer* pc=la_EnsureSubTarget(a->This->LastPs->p,a->This->EndInstance);
+    if(pc==TNS_PC_OBJECT_MESH){
         tnsMeshObject* mo=a->This->EndInstance; if(mo->CurrentMaterial){
             memAssignRef(mo->CurrentMaterial,&mo->CurrentMaterial->Material,mat);
             tnsInvalidateMeshBatch(mo);
             laRecordInstanceDifferences(mo,"tns_mesh_object"); laNotifyInstanceUsers(mo);
+        }
+    }elif(pc==TNS_PC_OBJECT_SHAPE){
+        tnsShapeObject* so=a->This->EndInstance; if(so->CurrentMaterial){
+            memAssignRef(so->CurrentMaterial,&so->CurrentMaterial->Material,mat);
+            tnsInvalidateMeshBatch(so);
+            laRecordInstanceDifferences(so,"tns_shape_object"); laNotifyInstanceUsers(so);
         }
     }
     laDetachedTrySet("material",mat);
@@ -1953,11 +1961,13 @@ int OPINV_RemoveMaterial(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 int OPCHK_NewMaterialSlot(laPropPack *This, laStringSplitor *ss){
-    if(This && This->EndInstance){ if(la_EnsureSubTarget(This->LastPs->p,This->EndInstance)==TNS_PC_OBJECT_MESH) return 1; } return 0;
+    if(This && This->EndInstance){ laPropContainer* pc=la_EnsureSubTarget(This->LastPs->p,This->EndInstance);
+        if(pc==TNS_PC_OBJECT_MESH||pc==TNS_PC_OBJECT_SHAPE) return 1;
+    } return 0;
 }
 int OPINV_NewMaterialSlot(laOperator *a, laEvent *e){
-    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; } tnsMeshObject* mo=a->This->EndInstance;
-    tnsNewMaterialSlot(mo); laNotifyInstanceUsers(mo);
+    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; } tnsObject* o=a->This->EndInstance;
+    tnsNewMaterialSlot(o); laNotifyInstanceUsers(o);
     laRecordDifferences(0,"tns.world.objects"); laPushDifferences("New material slot",0);
     return LA_FINISHED;
 }
@@ -1972,19 +1982,28 @@ int OPINV_RemoveMaterialSlot(laOperator *a, laEvent *e){
 }
 
 int OPCHK_AssignMaterialSlot(laPropPack *This, laStringSplitor *ss){
-    if(This && This->EndInstance){
-        if(la_EnsureSubTarget(This->LastPs->p,This->EndInstance)==TNS_PC_OBJECT_MESH){
+    if(This && This->EndInstance){ laPropContainer* pc=la_EnsureSubTarget(This->LastPs->p,This->EndInstance);
+        if(pc==TNS_PC_OBJECT_MESH){
             tnsMeshObject* mo=This->EndInstance; if(mo->Mode==TNS_MESH_EDIT_MODE && mo->CurrentMaterial) return 1;
+        }elif(pc==TNS_PC_OBJECT_SHAPE){
+            tnsShapeObject* so=This->EndInstance; if(so->Mode==TNS_MESH_EDIT_MODE && so->CurrentMaterial) return 1;
         }
     } return 0;
 }
 int OPINV_AssignMaterialSlot(laOperator *a, laEvent *e){
-    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; }
-    tnsMeshObject* mo=a->This->EndInstance; tnsMaterialSlot* ms=mo->CurrentMaterial;
-    if(mo->Mode!=TNS_MESH_EDIT_MODE || !ms) return LA_FINISHED;
-    tnsAssignMaterialSlot(mo,ms); tnsInvalidateMeshBatch(mo);
-    laNotifyInstanceUsers(mo); laNotifyUsers("tns.world");
-    laRecordInstanceDifferences(mo,"tns_mesh_object"); laPushDifferences("Assign material slot",0);
+    if(!a->This || !a->This->EndInstance){ return LA_FINISHED; } tnsObject* o=a->This->EndInstance;
+    laPropContainer* pc=la_EnsureSubTarget(a->This->LastPs->p,a->This->EndInstance);
+    if(pc==TNS_PC_OBJECT_MESH){ tnsMeshObject* mo=o;
+        tnsMaterialSlot* ms=mo->CurrentMaterial;
+        if(mo->Mode!=TNS_MESH_EDIT_MODE || !ms) return LA_FINISHED;
+        tnsAssignMaterialSlot(mo,ms); tnsInvalidateMeshBatch(mo); laRecordInstanceDifferences(mo,"tns_mesh_object");
+    }elif(pc==TNS_PC_OBJECT_SHAPE){ tnsShapeObject* so=o;
+        tnsMaterialSlot* ms=so->CurrentMaterial;
+        if(so->Mode!=TNS_MESH_EDIT_MODE || !ms) return LA_FINISHED;
+        tnsAssignMaterialSlot(so,ms); laRecordInstanceDifferences(so,"tns_shape_object");
+    }
+    laNotifyInstanceUsers(o); laNotifyUsers("tns.world");
+     laPushDifferences("Assign material slot",0);
     return LA_FINISHED;
 }
 int OPCHK_RefreshMaterialShader(laPropPack *This, laStringSplitor *ss){

@@ -4197,35 +4197,62 @@ void tnsRemoveMaterial(tnsMaterial* mat){
     laNodeRack* rr; while(rr=lstPopItem(&mat->Page->Racks)){ laDestroyRack(rr); }
     strSafeDestroy(&mat->Page->Name); memLeave(mat->Page);
     for(tnsObject* o=T->World->AllObjects.pFirst;o;o=o->Item.pNext){
-        if(o->Type!=TNS_OBJECT_MESH) continue; tnsMeshObject* mo=o;
-        for(tnsMaterialSlot* msi=mo->Materials.pFirst;msi;msi=msi->Item.pNext){
-            if(msi->Material==mat){ memAssignRef(msi,&msi->Material,0); }
+        if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
+            for(tnsMaterialSlot* msi=mo->Materials.pFirst;msi;msi=msi->Item.pNext){
+                if(msi->Material==mat){ memAssignRef(msi,&msi->Material,0); }
+            }
+        }elif(o->Type==TNS_OBJECT_SHAPE){ tnsShapeObject* so=o;
+            for(tnsMaterialSlot* msi=so->Materials.pFirst;msi;msi=msi->Item.pNext){
+                if(msi->Material==mat){ memAssignRef(msi,&msi->Material,0); }
+            }
         }
     }
     tnsRefreshMaterialLibraries();
     memLeave(mat);
 }
-tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo){
-    if(mo->Base.Type!=TNS_OBJECT_MESH) return 0; short nextid=0,found=1;
-    while(found){ found=0;
-        for(tnsMaterialSlot* msi=mo->Materials.pFirst;msi;msi=msi->Item.pNext){
-            if(nextid==msi->Index){ found=1; nextid++; continue; }
+tnsMaterialSlot* tnsNewMaterialSlot(tnsObject* o){
+    if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o; short nextid=0,found=1;
+        while(found){ found=0;
+            for(tnsMaterialSlot* msi=mo->Materials.pFirst;msi;msi=msi->Item.pNext){
+                if(nextid==msi->Index){ found=1; nextid++; continue; }
+            }
         }
+        tnsMaterialSlot* ms=memAcquire(sizeof(tnsMaterialSlot)); lstAppendItem(&mo->Materials,ms);
+        ms->Index=nextid; memAssignRef(ms,&ms->Parent,mo); memAssignRef(mo,&mo->CurrentMaterial,ms);
+        return ms;
+    }elif(o->Type==TNS_OBJECT_SHAPE){ tnsShapeObject* so=o; short nextid=0,found=1;
+        while(found){ found=0;
+            for(tnsMaterialSlot* msi=so->Materials.pFirst;msi;msi=msi->Item.pNext){
+                if(nextid==msi->Index){ found=1; nextid++; continue; }
+            }
+        }
+        tnsMaterialSlot* ms=memAcquire(sizeof(tnsMaterialSlot)); lstAppendItem(&so->Materials,ms);
+        ms->Index=nextid; memAssignRef(ms,&ms->Parent,so); memAssignRef(so,&so->CurrentMaterial,ms);
+        return ms;
     }
-    tnsMaterialSlot* ms=memAcquire(sizeof(tnsMaterialSlot)); lstAppendItem(&mo->Materials,ms);
-    ms->Index=nextid; memAssignRef(ms,&ms->Parent,mo); memAssignRef(mo,&mo->CurrentMaterial,ms);
-    return ms;
 }
-void tnsRemoveMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms){
-    if(mo->Base.Type!=TNS_OBJECT_MESH) return;
-    memAssignRef(mo,&mo->CurrentMaterial,ms->Item.pNext?ms->Item.pNext:ms->Item.pPrev);
-    lstRemoveItem(&mo->Materials,ms); memLeave(ms);
+void tnsRemoveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms){
+    if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
+        memAssignRef(mo,&mo->CurrentMaterial,ms->Item.pNext?ms->Item.pNext:ms->Item.pPrev);
+        lstRemoveItem(&mo->Materials,ms); memLeave(ms);
+    }elif(o->Type==TNS_OBJECT_SHAPE){ tnsShapeObject* so=o;
+        memAssignRef(so,&so->CurrentMaterial,ms->Item.pNext?ms->Item.pNext:ms->Item.pPrev);
+        lstRemoveItem(&so->Materials,ms); memLeave(ms);
+    }
 }
-void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms){
-    if(mo->Mode==TNS_MESH_OBJECT_MODE){
-        for(int i=0;i<mo->totf;i++){ mo->f[i].mat=ms->Index; }
-    }elif(mo->Mode==TNS_MESH_EDIT_MODE){
-        for(tnsMFace* f=mo->mf.pFirst;f;f=f->Item.pNext){ if(f->flags&TNS_MESH_FLAG_SELECTED) f->mat=ms->Index; }
+void tnsAssignMaterialSlot(tnsObject* o, tnsMaterialSlot* ms){
+    if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;
+        if(mo->Mode==TNS_MESH_OBJECT_MODE){
+            for(int i=0;i<mo->totf;i++){ mo->f[i].mat=ms->Index; }
+        }elif(mo->Mode==TNS_MESH_EDIT_MODE){
+            for(tnsMFace* f=mo->mf.pFirst;f;f=f->Item.pNext){ if(f->flags&TNS_MESH_FLAG_SELECTED) f->mat=ms->Index; }
+        }
+    }elif(o->Type==TNS_OBJECT_SHAPE){ tnsShapeObject* so=o;
+        if(so->Mode==TNS_MESH_OBJECT_MODE){
+            for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){ s->mat=ms->Index; }
+        }elif(so->Mode==TNS_MESH_EDIT_MODE){
+            for(tnsShape*s=so->Shapes.pFirst;s;s=s->Item.pNext){ if(tnsShapePointAnySelected(s)) s->mat=ms->Index; }
+        }
     }
 }
 

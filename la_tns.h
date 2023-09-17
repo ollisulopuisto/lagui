@@ -1277,9 +1277,9 @@ void tnsDrawWorld(int W, int H);
 
 tnsMaterial *tnsCreateMaterial(char *Name);
 tnsMaterial *tnsFindMaterial(char *name);
-tnsMaterialSlot* tnsNewMaterialSlot(tnsMeshObject* mo);
-void tnsRemoveMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
-void tnsAssignMaterialSlot(tnsMeshObject* mo, tnsMaterialSlot* ms);
+tnsMaterialSlot* tnsNewMaterialSlot(tnsObject* o);
+void tnsRemoveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
+void tnsAssignMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 
 void tnsRefreshMaterialLibraries();
 void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh);
