@@ -199,7 +199,7 @@ int tnsShapeExtrudeSelected(tnsShapeObject* so, int DupliOnly){
 
 void tnsShapeEnterEditMode(tnsShapeObject* so){
     if(so->Mode==TNS_MESH_EDIT_MODE) return;
-    so->Mode = TNS_MESH_EDIT_MODE;
+    so->Mode = TNS_MESH_EDIT_MODE; tnsShapeRefreshIndex(so);
     tnsInvalidateEvaluation(so);
 }
 void tnsShapeLeaveEditMode(tnsShapeObject* so){

@@ -3790,7 +3790,16 @@ void tnsPushEvaluateMatrixWith(tnsEvaluateData* ed, tnsMatrix44d mat){
     tnsMultiply44d(new, ed->MatArr[ed->NextMat-1], mat);
     ed->NextMat++;
 }
-void tnsPushEvaluate2DMatrixWith(tnsEvaluateData* ed, tnsMatrix44d mat){
+void tnsPushEvaluate2DMatrixWith(tnsEvaluateData* ed,tnsInstancer* o){
+    real* mat=o->Base.GlobalTransform; tnsMatrix44d tmat; int Hook=o->Hook;
+    if(Hook){ real X=0,Y=0;
+        if(Hook==TNS_INSTANCER_HOOK_TL||Hook==TNS_INSTANCER_HOOK_CL||Hook==TNS_INSTANCER_HOOK_BL){ X=-(real)ed->W/2/LA_RH; }
+        if(Hook==TNS_INSTANCER_HOOK_TR||Hook==TNS_INSTANCER_HOOK_CR||Hook==TNS_INSTANCER_HOOK_BR){ X=(real)ed->W/2/LA_RH; }
+        if(Hook==TNS_INSTANCER_HOOK_TL||Hook==TNS_INSTANCER_HOOK_TC||Hook==TNS_INSTANCER_HOOK_TR){ Y=(real)ed->H/2/LA_RH; }
+        if(Hook==TNS_INSTANCER_HOOK_BL||Hook==TNS_INSTANCER_HOOK_BC||Hook==TNS_INSTANCER_HOOK_BR){ Y=-(real)ed->H/2/LA_RH; }
+        X+=o->HookOffset[0]; Y+=o->HookOffset[1];
+        tnsMakeTranslationMatrix44d(tmat,X,Y,0); mat=tmat;
+    }
     arrEnsureLength(&ed->MatArr,ed->NextMat,&ed->MaxMat,sizeof(tnsMatrix44d)); if(ed->NextMat<1) return;
     real* new=ed->MatArr[ed->NextMat]; tnsCopyMatrix44d(mat,new); ed->NextMat++;
 }
@@ -3805,7 +3814,7 @@ void tnsEvaluateInstancerObject(tnsInstancer* o, tnsEvaluateData* ed){
         for(laListItemPointer* lip=ed->ParentStack.pFirst;lip;lip=lip->pNext){
             if(lip->p == inst || lip->p==o->Instance){ goto eval_inst_cleanup; }
         }
-        if(ed->State2D){ tnsPushEvaluate2DMatrixWith(ed,o->Base.GlobalTransform); }
+        if(ed->State2D){ tnsPushEvaluate2DMatrixWith(ed,o); }
         else{ tnsPushEvaluateMatrixWith(ed,o->Base.GlobalTransform); }
         tnsEvaluateObjectTree(inst, ed, ed->SceneEvaluateMode);
         tnsPopEvaluateMatrix(ed);
@@ -3990,17 +3999,17 @@ void tnsFreeEvaluatedArray(tnsEvaluateData* ed){
     arrFree(&ed->Overlays,&ed->MaxOverlay);
     arrFree(&ed->Selections,&ed->MaxSelection);
 }
-void tnsInvalidateEvaluation(tnsObject* o){
+void tnsInvalidateEvaluation(tnsObject* o){ if(!o) return;
     if(o->InRoot) o->InRoot->Evaluated.Done=0; else o->Evaluated.Done=0;
 }
 void tnsInvalidatePlayEvaluation(tnsObject* o){
     if(o->InRoot) o->InRoot->EvaluatedPlay.Done=0; else o->EvaluatedPlay.Done=0;
 }
-void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID){
+void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID, int W, int H){
     tnsEvaluateData* ed=&from->Evaluated; int set=0;
 #define SETARG(a)\
     if(ed->a==0 && a!=0){ set=1; } ed->a=a;
-    SETARG(Active); SETARG(FillOutline); SETARG(FillSelectionID);
+    SETARG(Active); SETARG(FillOutline); SETARG(FillSelectionID); SETARG(W); SETARG(H);
     if(set) ed->Done=0;
 }
 tnsEvaluatedNode* tnsAcquireEvaluateNode(tnsEvaluateData* ed){

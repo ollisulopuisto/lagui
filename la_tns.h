@@ -498,7 +498,7 @@ STRUCTURE(tnsEvaluateData){
     int FillOutline;
     int FillSelectionID;
     int OverrideID;
-    int State2D,Has2D;
+    int State2D,Has2D; int W,H;
     laListHandle ParentStack;
     tnsEvaluatedInstance* Backdrop; int NextBackdrop, MaxBackdrop;
     tnsEvaluatedInstance* Commands; int NextCommand, MaxCommand;
@@ -597,10 +597,22 @@ STRUCTURE(tnsRootObject){
     tnsObject* ActiveCamera;
 };
 
+#define TNS_INSTANCER_HOOK_TL 1
+#define TNS_INSTANCER_HOOK_TC 2
+#define TNS_INSTANCER_HOOK_TR 3
+#define TNS_INSTANCER_HOOK_CL 4
+#define TNS_INSTANCER_HOOK_CC 5
+#define TNS_INSTANCER_HOOK_CR 6
+#define TNS_INSTANCER_HOOK_BL 7
+#define TNS_INSTANCER_HOOK_BC 8
+#define TNS_INSTANCER_HOOK_BR 9
+
 STRUCTURE(tnsInstancer){
     tnsObject Base;
     
     tnsObject* Instance;
+
+    int Hook; real HookOffset[2];
 };
 
 STRUCTURE(tnsCamera){
@@ -1243,7 +1255,7 @@ void tnsInvalidateEvaluation(tnsObject* o);
 void tnsInvalidatePlayEvaluation(tnsObject* o);
 void tnsFreeEvaluatedArray(tnsEvaluateData* ed);
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed);
-void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID);
+void tnsSetObjectTreeEvaluationArgs(tnsObject* from, tnsObject* Active, int FillOutline, int FillSelectionID, int W, int H);
 void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int EvaluatePlay);
 void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
     int IsActive, int MeshSelectionType, int InstanceSelectionID);

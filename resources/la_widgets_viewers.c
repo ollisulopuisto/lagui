@@ -182,7 +182,7 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
     if(root){
         tnsPushMatrix();
         if(!e->AsPlayer){
-            tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1);
+            tnsSetObjectTreeEvaluationArgs(root,root->Active,1,1,W,H);
             tnsEvaluateObjectTree(root,0,0);
         }
 
