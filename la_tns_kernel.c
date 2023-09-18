@@ -4183,9 +4183,9 @@ void tnsDrawCursor(tnsObject* root){
 tnsMaterial *tnsCreateMaterial(char *Name){
     tnsMaterial *m; if(!Name || !Name[0]) return 0;
     m = memAcquireHyper(sizeof(tnsMaterial));
-    strSafeSet(&m->Name, Name); tnsVectorSet4(m->Color,0.8,0.8,0.8,1);
+    strSafeSet(&m->Name, Name); tnsVectorSet4(m->Color,0.8,0.8,0.8,1); tnsVectorSet4(m->Color2,0.8,0.8,0.8,1);
     m->Page=memAcquire(sizeof(laRackPage));
-    lstAppendItem(&T->World->Materials, m);
+    lstAppendItem(&T->World->Materials, m); tns_RefreshMaterial2D(m);
     return m;
 }
 tnsMaterial *tnsFindMaterial(char *name){

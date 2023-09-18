@@ -1823,6 +1823,22 @@ void tnsui_Material(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, l
         laShowItemFull(uil,cr,This,"color",LA_WIDGET_FLOAT_COLOR,0,0,0)->Flags|=LA_UI_FLAGS_COLORFUL;
         laShowItemFull(uil,cr,This,"colorful",LA_WIDGET_ENUM_HIGHLIGHT,0,0,0);
     }laEndCondition(uil,b2);
+
+    laShowSeparator(uil,c);
+    laShowItemFull(uil,c,This,"gradient_mode",0,0,0,0)->Flags|=LA_UI_FLAGS_EXPAND;
+    b1=laOnConditionThat(uil,c,laPropExpression(This,"gradient_mode"));{
+        laShowLabel(uil,cl,"End Color",0,0);
+        laShowItemFull(uil,cr,This,"color2",LA_WIDGET_FLOAT_COLOR,0,0,0)->Flags|=LA_UI_FLAGS_COLORFUL;
+        laShowLabel(uil,cl,"Center",0,0);
+        laShowItemFull(uil,cr,This,"gradient_center",0,0,0,0);
+        laShowLabel(uil,cl,"Size",0,0);
+        laShowItemFull(uil,cr,This,"gradient_size",0,0,0,0);
+        b2=laOnConditionThat(uil,c,laEqual(laPropExpression(This,"gradient_mode"),laIntExpression(TNS_GRADIENT_MODE_BOX)));{
+        laShowItemFull(uil,cr,This,"gradient_box_r",0,0,0,0);
+        laShowItemFull(uil,cr,This,"gradient_box_f",0,0,0,0);
+        }laEndCondition(uil,b2);
+    }laEndCondition(uil,b1);
+    
 }
 void tnsui_MaterialListItem(laUiList *uil, laPropPack *This, laPropPack *UNUSED_Extra, laColumn *UNUSED_Colums, int context){
     laColumn* c=laFirstColumn(uil); laUiItem* b,*b1;

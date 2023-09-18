@@ -19,6 +19,7 @@
 #pragma once
 
 #include "la_5.h"
+#include <nanovg.h>
 //#include "tinycthread.h"
 #include <float.h>
 
@@ -574,19 +575,24 @@ STRUCTURE(tnsMakeTransformNode){
 #define TNS_ID_TO_COLOR(color, i) \
     {color[0]=(real)((i & 0x000000FF)>>0)/255.0; color[1]=(real)((i & 0x0000FF00)>>8)/255.0; color[2]=(real)((i & 0x00FF0000)>>16)/255.0;}
 
+#define TNS_GRADIENT_MODE_LINEAR 1
+#define TNS_GRADIENT_MODE_BOX    2
+#define TNS_GRADIENT_MODE_RADIAL 3
+
 STRUCTURE(tnsMaterial){
     laListItem Item;
     laSafeString *Name;
-    real Color[4];
+    real Color[4], Color2[4];
     int Colorful;
     int AsLibrary;
     laRackPage* Page;
     tnsShader* Shader;
+    int GradientMode;
+    tnsVector2d GradientCenter;
+    tnsVector2d GradientSize;
+    real GradientBoxR,GradientBoxF;
+    NVGpaint Paint;
 };
-
-#define TNS_CAMERA_PERSPECTIVE 0
-#define TNS_CAMERA_ORTHO 1
-#define TNS_CAMERA_FISHEYE 2
 
 STRUCTURE(tnsRootObject){
     tnsObject Base;
@@ -1282,6 +1288,7 @@ tnsMaterialSlot* tnsNewMaterialSlot(tnsObject* o);
 void tnsRemoveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 void tnsAssignMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 
+void tns_RefreshMaterial2D(tnsMaterial* m);
 void tnsRefreshMaterialLibraries();
 void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh);
 
