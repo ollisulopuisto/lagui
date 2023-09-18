@@ -645,7 +645,7 @@ STRUCTURE(laDiffPost){
 NEED_STRUCTURE(laAction);
 STRUCTURE(laActionHolder){
     laListItem Item;
-    void* Instance; int ListHandleOffset;
+    void* Instance; int ActionOffset,PropOffset;
     laPropContainer* Container;
     laSafeString* Name;
     laSafeString* CategoryTitle;
@@ -660,7 +660,6 @@ STRUCTURE(laAnimation){
     laAction*    CurrentAction;
     laListHandle ActionHolders;
     laListHandle ActionHolderPaths;
-    laListHandle Props;
     real PlayHead;
     int PlayStatus;
     laTimeRecorder TimeOrigin;
@@ -668,7 +667,7 @@ STRUCTURE(laAnimation){
 STRUCTURE(laAction){
     laListItem Item;
     laSafeString* Name;
-    void* HolderInstance; laPropContainer* HolderContainer; // only for verification
+    void* HolderInstance; laActionHolder* Holder; // for verification
     laListHandle Channels;
     int FrameCount;
     real Length;
@@ -695,11 +694,11 @@ STRUCTURE(laActionKey){
     laListItem Item;
     int At,OriginaAt;
     int Selected;
-    uint64_t Data; // variable size depending on property;
+    int DataSize;
+    void* Data;
 };
 
-#define LA_ACTION_FRAME(aa)\
-    (aa->PlayHead*(real)aa->FrameCount)
+#define LA_ACTION_FRAME(aa) (((aa)->PlayHead+FLT_EPSILON)*(real)((aa)->FrameCount))
 
 /* Only little endian are supported right now */
 #define LA_UDF_IDENTIFIER "UDF_LE"
@@ -1028,6 +1027,10 @@ void laRedo();
 #define LA_ANIMATION_STATUS_PAUSED   0
 #define LA_ANIMATION_STATUS_PLAY_FWD 1
 #define LA_ANIMATION_STATUS_PLAY_REV 2
+
+int la_GetKeyablePropertyStorageSize(laProp* p);
+
+void la_AnimationEvaluateActions(int ClampOffsets);
 
 laAction* laAnimiationNewAction(laActionHolder* ah, char* Name);
 laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);

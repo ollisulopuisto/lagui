@@ -21,7 +21,6 @@
 extern LA MAIN;
 extern tnsMain* T;
 
-int la_GetKeyablePropertyStorageSize(laProp* p);
 void la_AnimationEvaluateActions(int ClampOffsets);
 void laget_AnimationActionHolderCategory(void* a_unused, laActionHolder* ah, char* copy, char** ptr);
 void laui_AnimationActionHolder(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context);
@@ -47,13 +46,16 @@ void laAnimationUpdateHolderList(){
 
     for(laActionHolderPath* ahp=MAIN.Animation->ActionHolderPaths.pFirst;ahp;ahp=ahp->Item.pNext){
         la_StepPropPack(&ahp->PP); laSubProp* pa=ahp->PP.LastPs->p; la_EnsureSubTarget(pa,0); laPropIterator pi={0};
-        int ListOffset=0; laSubProp* paa=la_PropLookup(&pa->Base.SubProp->Props,"__actions__");
-        if((!paa) || (!paa->ListHandleOffset)){ continue; } ListOffset=paa->ListHandleOffset;
+        int ListOffset=0,PropOffset=0;
+        laSubProp* paa=la_PropLookup(&pa->Base.SubProp->Props,"__actions__");
+        laSubProp* paap=la_PropLookup(&pa->Base.SubProp->Props,"__action_props__");
+        if((!paa) || (!paap) || (!paa->ListHandleOffset) || (!paap->ListHandleOffset)){ continue; }
+        ListOffset=paa->ListHandleOffset; PropOffset=paap->ListHandleOffset;
         void* inst=laGetInstance(ahp->PP.LastPs->p,ahp->PP.LastPs->UseInstance,&pi); int FirstIn=1;
         while(inst){
             ah=memAcquire(sizeof(laActionHolder));
             memAssignRef(ah,&ah->Instance,inst);
-            ah->ListHandleOffset=ListOffset;
+            ah->ActionOffset=ListOffset; ah->PropOffset=PropOffset;
             ah->Container=ahp->PP.LastPs->p->SubProp;
             char _id[64]="unamed", *id=_id;
             laTryGetInstanceIdentifier(inst,pa->Base.SubProp,_id,&id);
@@ -70,21 +72,20 @@ laAction* laAnimiationNewAction(laActionHolder* ah, char* Name){
     laAction* aa=memAcquire(sizeof(laAction));
     if(!Name || !Name[0]){ Name="New Action"; }
     strSafeSet(&aa->Name,Name);
-    aa->Length=2; aa->FrameCount=24; aa->HolderContainer=ah->Container;
+    aa->Length=2; aa->FrameCount=24; memAssignRef(aa,&aa->Holder,ah);
     memAssignRef(aa,&aa->HolderInstance,ah->Instance);
     memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,aa);
-    void* lh=((uint8_t*)ah->Instance)+ah->ListHandleOffset;
+    void* lh=((uint8_t*)ah->Instance)+ah->ActionOffset;
     lstAppendItem(lh,aa);
     laNotifyInstanceUsers(ah->Instance);
     laNotifyUsers("la.animation.current_action");
     return aa;
 }
-laActionProp* laAnimationEnsureProp(void* hyper1, laProp* p){
-    int DataSize=la_GetKeyablePropertyStorageSize(p); if(!DataSize) return 0;
-    for(laActionProp* ap=MAIN.Animation->Props.pFirst;ap;ap=ap->Item.pNext){
-        if(ap->For==hyper1 && ap->Prop==p){ return ap; }
-    }
-    laActionProp* ap = memAcquire(sizeof(laActionProp)); lstAppendItem(&MAIN.Animation->Props,ap);
+laActionProp* laAnimationEnsureProp(laAction* aa, void* hyper1, laProp* p){
+    int DataSize=la_GetKeyablePropertyStorageSize(p); if(!DataSize || !aa->HolderInstance || !aa->Holder) return 0;
+    laListHandle *pl=((uint8_t*)aa->HolderInstance)+aa->Holder->PropOffset;
+    for(laActionProp* ap=pl->pFirst;ap;ap=ap->Item.pNext){ if(ap->For==hyper1 && ap->Prop==p){ return ap; } }
+    laActionProp* ap = memAcquire(sizeof(laActionProp)); lstAppendItem(pl,ap);
     memAssignRef(ap,&ap->For,hyper1); ap->Prop=p;
     ap->DataSize = DataSize;
     char _name[128]={0}, *name=_name; laTryGetInstanceIdentifier(hyper1, p->Container,_name,&name);
@@ -92,10 +93,8 @@ laActionProp* laAnimationEnsureProp(void* hyper1, laProp* p){
     return ap;
 }
 laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p){
-    laActionProp* ap=laAnimationEnsureProp(hyper1,p); if(!ap) return 0; laActionChannel* ac;
-    for(ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
-        if(ac->AP==ap) return ac;
-    }
+    laActionProp* ap=laAnimationEnsureProp(aa, hyper1,p); if(!ap) return 0; laActionChannel* ac;
+    for(ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){ if(ac->AP==ap) return ac; }
     ac=memAcquire(sizeof(laActionChannel)); ac->AP=ap;
     lstAppendItem(&aa->Channels,ac); laNotifyUsers("la.animation.current_action.channels");
     return ac;
@@ -106,8 +105,8 @@ laActionChannel* laAnimationEnsureFrame(laActionChannel* ac, int frame){
         if(ak->At==frame){ akf=ak; break; } if(ak->At>frame){ beforeakf=ak; break; }
     }
     if(!akf){
-        akf=memAcquireSimple(sizeof(laActionKey)-sizeof(uint64_t)+ac->AP->DataSize);
-        akf->At=frame;
+        akf=memAcquireSimple(sizeof(laActionKey));
+        akf->At=frame; akf->Data=memAcquireSimple(ac->AP->DataSize); akf->DataSize=ac->AP->DataSize;
         if(beforeakf){ lstInsertItemBefore(&ac->Keys, akf, beforeakf); }
         else{ lstAppendItem(&ac->Keys, akf); }
     }
@@ -117,17 +116,17 @@ void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak){
     laPropPack PP={0}; laPropStep PS={0}; laActionProp* ap=ac->AP; if(!ap) return;
     PS.p=ap->Prop; PS.Type='.'; PS.UseInstance=ap->For; PP.LastPs=&PS; PP.EndInstance=ap->For;
     switch(ap->Prop->PropertyType){
-    case LA_PROP_INT: case LA_PROP_INT | LA_PROP_ARRAY:     laGetIntArray(&PP,(int*)&ak->Data); break;
-    case LA_PROP_FLOAT: case LA_PROP_FLOAT | LA_PROP_ARRAY: laGetFloatArray(&PP,(real*)&ak->Data); break;
-    case LA_PROP_ENUM: case LA_PROP_ENUM | LA_PROP_ARRAY:   laGetEnumArray(&PP,(laEnumItem**)&ak->Data); break;
+    case LA_PROP_INT: case LA_PROP_INT | LA_PROP_ARRAY:     laGetIntArray(&PP,(int*)ak->Data); break;
+    case LA_PROP_FLOAT: case LA_PROP_FLOAT | LA_PROP_ARRAY: laGetFloatArray(&PP,(real*)ak->Data); break;
+    case LA_PROP_ENUM: case LA_PROP_ENUM | LA_PROP_ARRAY:   laGetEnumArray(&PP,(laEnumItem**)ak->Data); break;
     case LA_PROP_SUB: case LA_PROP_OPERATOR: case LA_PROP_STRING: case LA_PROP_RAW: default: return;
     }
 }
 laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p, int* error){
     if(error) *error=0; if(!aa) return 0;
-    if(!aa->HolderInstance||!aa->HolderContainer){ if(error) *error=1; return 0; }
-    if(aa->HolderContainer->ActionHolderVerify){
-        if(!aa->HolderContainer->ActionHolderVerify(aa->HolderInstance,aa->HolderContainer,hyper1,p->Container)){
+    if(!aa->HolderInstance||!aa->Holder||!aa->Holder->Container){ if(error) *error=1; return 0; }
+    if(aa->Holder->Container->ActionHolderVerify){
+        if(!aa->Holder->Container->ActionHolderVerify(aa->HolderInstance,aa->Holder->Container,hyper1,p->Container)){
             if(error) *error=2; return 0;
         }
     }
@@ -173,7 +172,9 @@ int OPMOD_AnimationNewAction(laOperator *a, laEvent *e){
 
     if(a->ConfirmData->Mode == LA_CONFIRM_DATA){
         if (!np || !np->SelectedHolder){ if(np) memFree(np); return LA_CANCELED; }
-        laAnimiationNewAction(np->SelectedHolder,0); memFree(np);
+        laAnimiationNewAction(np->SelectedHolder,0);
+        laRecordInstanceDifferences(np->SelectedHolder->Instance,np->SelectedHolder->Container->Identifier);
+        laRecordDifferences(0,"la.animation"); laPushDifferences("New action",0); memFree(np);
         return LA_FINISHED;
     }
 
@@ -196,6 +197,50 @@ void laui_AnimationSelectAction(laUiList *uil, laPropPack *This, laPropPack *Ope
     }
 }
 
+void laAnimationRemoveFrame(laActionChannel* ac, laActionKey* ak){
+    ak->DataSize=0; memLeave(ak->Data); ak->Data=0;
+    lstRemoveItem(&ac->Keys,ak); memLeave(ak);
+}
+void laAnimationRemoveChannel(laAction* aa, laActionChannel* ac){
+    while(ac->Keys.pFirst){ laAnimationRemoveFrame(ac,ac->Keys.pFirst); }
+    lstRemoveItem(&aa->Channels,ac); memLeave(ac);
+}
+void laAnimationRemoveAction(laAction* aa){
+    while(aa->Channels.pFirst){ laAnimationRemoveChannel(aa,aa->Channels.pFirst); }
+    strSafeDestroy(&aa->Name);
+    if(aa=MAIN.Animation->CurrentAction){
+        if(aa->Item.pNext){ memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,aa->Item.pNext); }
+        else{ memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,aa->Item.pPrev); }
+    }
+    if(!aa->Holder || !aa->HolderInstance){ goto action_remove_clean; }
+    laListHandle* al=((uint8_t*)aa->HolderInstance)+aa->Holder->ActionOffset;
+    lstRemoveItem(al,aa);
+action_remove_clean:
+    memLeave(aa);
+}
+
+int OPCHK_AnimationRemoveAction(laPropPack *This, laStringSplitor *Instructions){
+    laPropContainer* pc; return LA_VERIFY_THIS_TYPE(This,pc,"la_animation_action");
+}
+int OPINV_AnimationRemoveAction(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return LA_CANCELED; }
+    laAction* aa=a->This->EndInstance;
+    char str[256]; sprintf(str,"Will remove action \"%s\".",SSTR(aa->Name));
+    laEnableYesNoPanel(a,0,"Remove?",str,e->x,e->y,200,e);
+    return LA_RUNNING;
+}
+int OPMOD_AnimationRemoveAction(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance){ return LA_CANCELED; }
+    laAction* aa=a->This->EndInstance;
+
+    if(a->ConfirmData && a->ConfirmData->Mode==LA_CONFIRM_OK){
+        laAnimationRemoveAction(aa); laNotifyUsers("la.animation");
+        laRecordInstanceDifferences(aa->HolderInstance,aa->Holder->Container->Identifier);
+        laRecordDifferences(0,"la.animation"); laPushDifferences("Remove action",0);
+    }
+
+    return LA_FINISHED;
+}
 
 int OPINV_AnimationPlayAction(laOperator *a, laEvent *e){
     char* str=strGetArgumentString(a->ExtraInstructionsP, "mode");
@@ -208,7 +253,7 @@ int OPINV_AnimationPlayAction(laOperator *a, laEvent *e){
 
 void la_AnimationActionSetOwnFrame(laAction* aa, int frame){
     if(!aa) return;
-    aa->Offset+=(aa->PlayHead-(real)frame/aa->FrameCount)*aa->Length-1e-4;
+    aa->Offset+=(aa->PlayHead-(real)frame/aa->FrameCount)*aa->Length;
     la_AnimationEvaluateActions(0);
     laNotifyUsers("la.animation.current_action");
 }
@@ -230,18 +275,21 @@ laActionChannel* laAnimationGetFrame(laActionChannel* ac, int frame){
 }
 
 void la_AnimationMarkPropReset(){
-    for(laActionProp* ap=MAIN.Animation->Props.pFirst;ap;ap=ap->Item.pNext){ ap->Reset=1; }
+    for(laActionHolder* ah=MAIN.Animation->ActionHolders.pFirst;ah;ah=ah->Item.pNext){
+        if(!ah->Instance){ continue; } laListHandle* lp=((uint8_t*)ah->Instance)+ah->PropOffset;
+        for(laActionProp* ap=lp->pFirst;ap;ap=ap->Item.pNext){ ap->Reset=1; }
+    }
 }
 void la_AnimationInterpolateKeys(laActionChannel* ac, laActionKey* ak1, laActionKey* ak2, real PlayHead_mul_Length, void** data){
     int* id1,*id2,*iret=(*data); real* fd1,*fd2,*fret=(*data);
-    if(!ak2){ *data=&ak1->Data; return; } laActionProp* ap=ac->AP; if(!ap) return;
+    if(!ak2){ *data=ak1->Data; return; } laActionProp* ap=ac->AP; if(!ap) return;
     int arrlen=ap->Prop->Len?ap->Prop->Len:1;
     real fac=tnsGetRatiod(ak1->At,ak2->At,PlayHead_mul_Length); TNS_CLAMP(fac,0,1);
     switch(ap->Prop->PropertyType){
     case LA_PROP_INT: case LA_PROP_INT|LA_PROP_ARRAY:
-        id1=&ak1->Data;id2=&ak2->Data; for(int i=0;i<arrlen;i++){ iret[i]=tnsLinearItp(id1[i],id2[i],fac); } break;
+        id1=ak1->Data;id2=ak2->Data; for(int i=0;i<arrlen;i++){ iret[i]=tnsLinearItp(id1[i],id2[i],fac); } break;
     case LA_PROP_FLOAT: case LA_PROP_FLOAT|LA_PROP_ARRAY:
-        fd1=&ak1->Data;fd2=&ak2->Data; for(int i=0;i<arrlen;i++){ fret[i]=tnsLinearItp(fd1[i],fd2[i],fac); } break;
+        fd1=ak1->Data;fd2=ak2->Data; for(int i=0;i<arrlen;i++){ fret[i]=tnsLinearItp(fd1[i],fd2[i],fac); } break;
     default:
         *data=ak1->Data; break;
     }
@@ -261,7 +309,7 @@ void la_AnimationSetPropValue(laActionProp* ap){
     }
 }
 void la_AnimationMixChannelValue(laActionChannel* ac, void* data, int MixMode, real Factor){
-    laActionProp* ap=ac->AP; if(!ap) return;  int* ip=&ap->Data,*ipd=data; real* fp=&ap->Data,*fpd=data;
+    laActionProp* ap=ac->AP; if(!ap) return;  int* ip=ap->Data,*ipd=data; real* fp=ap->Data,*fpd=data;
     int arrlen=ap->Prop->Len?ap->Prop->Len:1;
     switch(ap->Prop->PropertyType){
     case LA_PROP_INT:  case LA_PROP_INT|LA_PROP_ARRAY: for(int i=0;i<arrlen;i++){ 
@@ -292,16 +340,16 @@ void la_AnimationEvaluateActions(int ClampOffsets){
     la_AnimationMarkPropReset();
     for(laActionHolder* ah=MAIN.Animation->ActionHolders.pFirst;ah;ah=ah->Item.pNext){
         if(!ah->Instance) continue;
-        laListHandle* lh=((uint8_t*)ah->Instance)+ah->ListHandleOffset;
+        laListHandle* lh=((uint8_t*)ah->Instance)+ah->ActionOffset;
         for(laAction* aa=lh->pFirst;aa;aa=aa->Item.pNext){
             real preoffset=0,postoffset=aa->Offset/aa->Length;
-            if(ClampOffsets || (MAIN.Animation->PlayStatus!=LA_ANIMATION_STATUS_PAUSED) || (aa!=MAIN.Animation->CurrentAction)){
-                while(aa->Offset>aa->Length){ aa->Offset-=aa->Length; }
-                while(aa->Offset<-1e-6){ aa->Offset+=aa->Length; }
+            if(ClampOffsets || (MAIN.Animation->PlayStatus!=LA_ANIMATION_STATUS_PAUSED)){
+                while(aa->Offset>aa->Length*2){ aa->Offset-=aa->Length*2; }
+                while(aa->Offset<0){ aa->Offset+=aa->Length*2; }
                 preoffset=aa->Offset; postoffset=0;
             }
             real UseTime=MAIN.Animation->PlayHead-preoffset;
-            int repeats=UseTime/aa->Length;
+            int repeats=(real)(UseTime/aa->Length);
             real remaining=UseTime-repeats*aa->Length;
             while(remaining<0){ remaining+=aa->Length; }
             if(aa->PlayMode==LA_ANIMATION_PLAY_MODE_REPEAT){ aa->PlayHead=remaining/aa->Length-postoffset; }
@@ -312,8 +360,11 @@ void la_AnimationEvaluateActions(int ClampOffsets){
         }
     }
     
-    for(laActionProp* ap=MAIN.Animation->Props.pFirst;ap;ap=ap->Item.pNext){ if(ap->Reset){ continue; }
-        la_AnimationSetPropValue(ap);
+    for(laActionHolder* ah=MAIN.Animation->ActionHolders.pFirst;ah;ah=ah->Item.pNext){
+        if(!ah->Instance){ continue; } laListHandle* lp=((uint8_t*)ah->Instance)+ah->PropOffset;
+        for(laActionProp* ap=lp->pFirst;ap;ap=ap->Item.pNext){ if(ap->Reset){ continue; }
+            la_AnimationSetPropValue(ap);
+        }
     }
     if(any) laNotifyUsers("la.animation");
 }
@@ -596,9 +647,9 @@ void la_AnimationActionDrawCanvas(laBoxedTheme *bt, laAction *aa, laUiItem* ui){
         if(!aa){
             tnsDrawStringAuto("No action selected",laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->BP,0);
         }else{ int row=1;
-            tnsDrawStringAuto(aa->Name->Ptr,laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->BP,0);
+            tnsDrawStringAuto(SSTR(aa->Name),laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->BP,0);
             for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){ if(!ac->AP){ continue; }
-                tnsDrawStringAuto(ac->AP->CachedName->Ptr,laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->TP+row*LA_RH-ex->PanY,0);
+                tnsDrawStringAuto(SSTR(ac->AP->CachedName),laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->TP+row*LA_RH-ex->PanY,0);
                 row++;
             }
         }
@@ -647,6 +698,9 @@ void la_AnimationActionDrawOverlay(laUiItem *ui, int h){
     return;
 }
 
+void laui_AnimationActionMenu(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+
+}
 
 void la_RegisterAnimationResources(){
     laPropContainer *pc; laProp *p; laOperatorType *at; laEnumProp *ep;
@@ -657,6 +711,8 @@ void la_RegisterAnimationResources(){
         0, 0, laui_IdentifierOnly, -1, laget_AnimationFirstActionHolder, 0, laget_ListNext, 0, 0, laset_AnimationNewActionSetHolder,0,0);
     laSubGroupExtraFunctions(p,0,0,0,0,laget_AnimationActionHolderCategory);
     at->UiDefine=laui_AnimationNewAction;
+
+    at=laCreateOperatorType("LA_animation_remove_action", "Remove Action", "Remove this action",OPCHK_AnimationRemoveAction,0,0,OPINV_AnimationRemoveAction,OPMOD_AnimationRemoveAction,U'🞫',0);
 
     at=laCreateOperatorType("LA_animation_select_action", "Select Action", "Select an action",0,0,0,OPINV_AnimationSelectAction,OPMOD_FinishOnData,U'⯆',0);
     at->UiDefine=laui_AnimationSelectAction;

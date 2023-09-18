@@ -3601,6 +3601,7 @@ int tnsSizeOfObject(tnsObject* o){
     case TNS_OBJECT_MESH: return sizeof(tnsMeshObject);
     case TNS_OBJECT_CAMERA: return sizeof(tnsCamera);
     case TNS_OBJECT_LIGHT: return sizeof(tnsLight);
+    case TNS_OBJECT_SHAPE: return sizeof(tnsShapeObject);
     default: return sizeof(tnsObject);
     }
 }

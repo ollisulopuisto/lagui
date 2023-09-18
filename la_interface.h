@@ -2241,6 +2241,10 @@ laOperatorType *laCreateOperatorType(const char *ID, const char *Name, const cha
 
 laPropContainer* laDefineOperatorProps(laOperatorType* ot, int HyperLevel);
 
+#define LA_VERIFY_THIS_TYPE(this,pc,pc_identifier) \
+    ((this)&&(this)->EndInstance&& \
+    (this)->LastPs->p->PropertyType==LA_PROP_SUB&& \
+    ((pc)=la_EnsureSubTarget((this)->LastPs->p,(this)->EndInstance))&&strSame((pc)->Identifier,pc_identifier))
 
 laNodeOutSocket* laCreateOutSocket(void* NodeParentOptional, char* label, int DataType);
 laNodeInSocket* laCreateInSocket(char* label, int DataType);
@@ -2316,6 +2320,7 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
 void laui_DefaultMenuBar(laWindow *w);
 void laui_DefaultSubWindowMenuBar(laWindow *w);
 void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context);;
+void laui_PropOperatorUiDefine(laUiList *uil, laPropPack *This, laPropPack *Unused, laColumn *UNUSED, int context);
 
 int laCopyToClipboard(unsigned char * text);
 

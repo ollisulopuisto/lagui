@@ -2837,7 +2837,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
         ui->PP.EndInstance = uil->Instance;
         lx = e->x, ly = e->y;
         laLocalToWindow(a, a->ToPanel, &lx, &ly);
-        laEnablePropertyPanel(a->ToPanel, a, 0, 0, laui_IdentifierOnly, &ui->PP,
+        laEnablePropertyPanel(a->ToPanel, a, 0, 0, laui_PropOperatorUiDefine, &ui->PP,
                               lx, lx, ly, 0, 0, e);
       }
     }

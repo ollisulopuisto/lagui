@@ -670,6 +670,7 @@ void strSafePrintV(laSafeString **ss, char *Format, va_list arg);
 
 void strSafeDump();
 
+#define SSTR(str) (((str) && (str)->Ptr)?(str)->Ptr:"")
 
 void strBeginEdit(laStringEdit** se, char * FullStr);
 char* strGetEditString(laStringEdit *se, int SelectionOnly);

@@ -547,8 +547,6 @@ STRUCTURE(tnsObject){
 
     laRackPageCollection* Drivers; // rack
 
-    laListHandle Actions;
-
     tnsEvaluateData Evaluated; // runtime
     tnsEvaluateData EvaluatedPlay; int LuaCacheID;
     tnsObject* PlayDuplicate;
@@ -593,8 +591,11 @@ STRUCTURE(tnsMaterial){
 STRUCTURE(tnsRootObject){
     tnsObject Base;
 
-    int Is2D;
+    laListHandle Actions;
+    laListHandle ActionProps;
+
     tnsObject* ActiveCamera;
+    int Is2D;
 };
 
 #define TNS_INSTANCER_HOOK_TL 1
