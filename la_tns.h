@@ -591,7 +591,6 @@ STRUCTURE(tnsMaterial){
     tnsVector2d GradientCenter;
     tnsVector2d GradientSize;
     real GradientBoxR,GradientBoxF;
-    NVGpaint Paint;
 };
 
 STRUCTURE(tnsRootObject){
@@ -1288,7 +1287,7 @@ tnsMaterialSlot* tnsNewMaterialSlot(tnsObject* o);
 void tnsRemoveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 void tnsAssignMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 
-void tns_RefreshMaterial2D(tnsMaterial* m);
+NVGpaint tns_GetMaterial2D(tnsMaterial* m);
 void tnsRefreshMaterialLibraries();
 void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh);
 
