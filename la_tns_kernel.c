@@ -3484,6 +3484,8 @@ tnsObject *tnsCreateRootObject(char *name, int Use2D){
 
     o->Base.Drivers=memAcquire(sizeof(laRackPageCollection));
     o->Is2D=Use2D;
+    
+    laAnimationUpdateHolderList();
 
     return o;
 }
@@ -3505,11 +3507,17 @@ void tnsDestroyRootObject(tnsObject *root){
     }
     memLeave(root->Drivers); // root->Drivers=0; never reset address for single, see la_GiveDiffCommand()
 
+    tnsRootObject* ro=root; laAction* aa; laActionProp* ap;
+    while(aa=ro->Actions.pFirst){ laAnimationRemoveAction(aa); }
+    while(ap=lstPopItem(&ro->ActionProps)){ strSafeDestroy(&ap->CachedName); memLeave(ap); }
+
     lstRemoveItem(&w->RootObjects, root);
     tnsObject*co;
     while(co=lstPopPointerLeave(&root->ChildObjects)){ tnsDestroyObject(co); }
     strSafeDestroy(&root->Name);
     memLeave(root);
+
+    laAnimationUpdateHolderList();
 }
 void tnsDestroyObject(tnsObject *o){
     if(o->Type==TNS_OBJECT_ROOT){ tnsDestroyRootObject(o); return; }

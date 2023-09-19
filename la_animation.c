@@ -67,12 +67,18 @@ void laAnimationUpdateHolderList(){
     }
     laNotifyUsers("la.animation.action_holders"); 
 }
+laActionHolder* laFindAnimationHolder(void* inst,char* container){
+    for(laActionHolder*ah=MAIN.Animation->ActionHolders.pFirst;ah;ah=ah->Item.pNext){
+        if(ah->Instance==inst){ if(ah->Container&&strSame(ah->Container->Identifier,container)) return ah; }
+    }
+    return 0;
+}
 
 laAction* laAnimiationNewAction(laActionHolder* ah, char* Name){
     laAction* aa=memAcquire(sizeof(laAction));
     if(!Name || !Name[0]){ Name="New Action"; }
     strSafeSet(&aa->Name,Name);
-    aa->Length=2; aa->FrameCount=24; memAssignRef(aa,&aa->Holder,ah);
+    aa->Length=2; aa->FrameCount=24; aa->HolderContainer=ah->Container;
     memAssignRef(aa,&aa->HolderInstance,ah->Instance);
     memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,aa);
     void* lh=((uint8_t*)ah->Instance)+ah->ActionOffset;
@@ -82,8 +88,9 @@ laAction* laAnimiationNewAction(laActionHolder* ah, char* Name){
     return aa;
 }
 laActionProp* laAnimationEnsureProp(laAction* aa, void* hyper1, laProp* p){
-    int DataSize=la_GetKeyablePropertyStorageSize(p); if(!DataSize || !aa->HolderInstance || !aa->Holder) return 0;
-    laListHandle *pl=((uint8_t*)aa->HolderInstance)+aa->Holder->PropOffset;
+    int DataSize=la_GetKeyablePropertyStorageSize(p); if(!DataSize || !aa->HolderInstance || !aa->HolderContainer) return 0;
+    laSubProp* paap=la_PropLookup(&aa->HolderContainer->Props,"__action_props__"); if(!paap){ return 0; }
+    laListHandle *pl=((uint8_t*)aa->HolderInstance)+paap->ListHandleOffset;
     for(laActionProp* ap=pl->pFirst;ap;ap=ap->Item.pNext){ if(ap->For==hyper1 && ap->Prop==p){ return ap; } }
     laActionProp* ap = memAcquire(sizeof(laActionProp)); lstAppendItem(pl,ap);
     memAssignRef(ap,&ap->For,hyper1); ap->Prop=p;
@@ -124,9 +131,9 @@ void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak){
 }
 laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p, int* error){
     if(error) *error=0; if(!aa) return 0;
-    if(!aa->HolderInstance||!aa->Holder||!aa->Holder->Container){ if(error) *error=1; return 0; }
-    if(aa->Holder->Container->ActionHolderVerify){
-        if(!aa->Holder->Container->ActionHolderVerify(aa->HolderInstance,aa->Holder->Container,hyper1,p->Container)){
+    if(!aa->HolderInstance||!aa->HolderContainer){ if(error) *error=1; return 0; }
+    if(aa->HolderContainer->ActionHolderVerify){
+        if(!aa->HolderContainer->ActionHolderVerify(aa->HolderInstance,aa->HolderContainer,hyper1,p->Container)){
             if(error) *error=2; return 0;
         }
     }
@@ -212,8 +219,9 @@ void laAnimationRemoveAction(laAction* aa){
         if(aa->Item.pNext){ memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,aa->Item.pNext); }
         else{ memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,aa->Item.pPrev); }
     }
-    if(!aa->Holder || !aa->HolderInstance){ goto action_remove_clean; }
-    laListHandle* al=((uint8_t*)aa->HolderInstance)+aa->Holder->ActionOffset;
+    if(!aa->HolderContainer || !aa->HolderInstance){ goto action_remove_clean; }
+    laSubProp* paa=la_PropLookup(&aa->HolderContainer->Props,"__actions__"); if(!paa){ goto action_remove_clean; }
+    laListHandle* al=((uint8_t*)aa->HolderInstance)+paa->ListHandleOffset;
     lstRemoveItem(al,aa);
 action_remove_clean:
     memLeave(aa);
@@ -235,7 +243,7 @@ int OPMOD_AnimationRemoveAction(laOperator *a, laEvent *e){
 
     if(a->ConfirmData && a->ConfirmData->Mode==LA_CONFIRM_OK){
         laAnimationRemoveAction(aa); laNotifyUsers("la.animation");
-        laRecordInstanceDifferences(aa->HolderInstance,aa->Holder->Container->Identifier);
+        laRecordInstanceDifferences(aa->HolderInstance,aa->HolderContainer->Identifier);
         laRecordDifferences(0,"la.animation"); laPushDifferences("Remove action",0);
     }
 
@@ -449,11 +457,12 @@ void la_ActionMoveSelectedFrames(laAction* aa, int Delta){
     la_ActionEnsureFrameOrder(aa);
 }
 int la_ActionDeleteSelectedFrames(laAction* aa){
-    int any=0;
-    for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
+    int any=0; laActionChannel* NextAc;
+    for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=NextAc){ NextAc=ac->Item.pNext;
         laActionKey* NextAk; for(laActionKey* ak=ac->Keys.pFirst;ak;ak=NextAk){ NextAk=ak->Item.pNext;if(!ak->Selected) continue;
-            lstRemoveItem(&ac->Keys, ak); memLeave(ak); any=1;
+            laAnimationRemoveFrame(ac,ak); any=1;
         }
+        if(!ac->Keys.pFirst){ laAnimationRemoveChannel(aa,ac); any=1; }
     }
     return any;
 }

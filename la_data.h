@@ -667,7 +667,7 @@ STRUCTURE(laAnimation){
 STRUCTURE(laAction){
     laListItem Item;
     laSafeString* Name;
-    void* HolderInstance; laActionHolder* Holder; // for verification
+    void* HolderInstance; laPropContainer* HolderContainer; // for verification
     laListHandle Channels;
     int FrameCount;
     real Length;
@@ -1038,6 +1038,10 @@ laActionChannel* laAnimationEnsureFrame(laActionChannel* ac, int frame);
 void laAnimationStoreKeyValue(laActionChannel* ac, laActionKey* ak);
 laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p, int* error);
 
+void laAnimationRemoveFrame(laActionChannel* ac, laActionKey* ak);
+void laAnimationRemoveChannel(laAction* aa, laActionChannel* ac);
+void laAnimationRemoveAction(laAction* aa);
+
 void laAnimationSetPlayStatus(int PlayStatus);
 void laAnimationSetPlayHead(real time);
 
@@ -1045,3 +1049,5 @@ void la_AnimationPreFrame();
 void la_AnimationPostFrame();
 
 int laAnimationRegisterHolderPath(const char* Path);
+void laAnimationUpdateHolderList();
+
