@@ -18,9 +18,12 @@
 
 #pragma once
 
+#ifdef LA_USE_GLES
+#include <EGL/egl.h>
+#else
 #include <GL/glew.h>
-//#include <GL/glxew.h>
 #include <GL/gl.h>
+#endif
 
 #ifdef __linux__
 #include <X11/Xlib.h>
@@ -362,7 +365,12 @@ STRUCTURE(LA){
 #ifdef __linux__
     Window* win;
     XVisualInfo* xvi;
+#ifdef LA_USE_GLES
+    EGLConfig BestFBC;
+    EGLDisplay egl_dpy;
+#else
     GLXFBConfig BestFBC;
+#endif
     Colormap cmap;
     XIM im;
     XIC ic;
@@ -609,6 +617,9 @@ STRUCTURE(laWindow){
 
     SYSWINDOW* win;
     SYSGLCONTEXT glc;
+#ifdef LA_USE_GLES
+    EGLSurface egl_surf;
+#endif
     int GLDebugNeedsUpdate;
     GLuint vao;
     struct NVGcontext* nvg;

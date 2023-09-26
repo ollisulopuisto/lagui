@@ -116,29 +116,41 @@ void InitGLRenderEnviornment(){
     glEnable(GL_SCISSOR_TEST);
 };
 #ifdef __linux__
-void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win){
-    glXMakeContextCurrent(MAIN.dpy, win, win, context); T->CurrentContext=context; T->CurrentWindow=win;
-    tnsUnbindTexture(); tnsUseNoTexture();
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win, void* gles_surf){
+#ifdef LA_USE_GLES
+    eglMakeCurrent(MAIN.egl_dpy,gles_surf,gles_surf,context);
+    EGLSurface* surf=gles_surf; T->CurrentSurface=(*surf);
+#else
+    glXMakeContextCurrent(MAIN.dpy, win, win, context);
+#endif
+    T->CurrentContext=context; T->CurrentWindow=win; tnsUnbindTexture(); tnsUseNoTexture();
 };
 #endif
 #ifdef _WIN32
-void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSTEMDC hdc){
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSTEMDC hdc,void* unused){
     wglMakeCurrent(hdc, context); T->CurrentContext=context; T->CurrentDC=hdc;
     tnsUnbindTexture(); tnsUseNoTexture();
 };
 #endif
+#ifdef LA_USE_GLES
+void tnsContextMakeFBOCurrent(tnsOffscreen* off){
+    tnsContextMakeCurrent(off->FboContext,off->FboWindow,off->FboSurface);
+}
+void tnsContextMakeWindowCurrent(laWindow* w){
+    tnsContextMakeCurrent(w->glc,w->win,w->egl_surf);
+}
+#endif
 void tnsSwitchToCurrentWindowContext(laWindow* w){
-#ifdef __linux__
-    tnsContextMakeCurrent(w->glc,w->win);
-#endif
-#ifdef _WIN32
-    tnsContextMakeCurrent(w->glc,w->hdc);
-#endif
+    tnsContextMakeWindowCurrent(w);
 };
 
 void tnsDeleteContext(SYSGLCONTEXT glc){
 #ifdef __linux__
-    glXDestroyContext(MAIN.dpy,glc);
+    #ifdef LA_USE_GLES
+        eglDestroyContext(MAIN.egl_dpy,glc);
+    #else
+        glXDestroyContext(MAIN.dpy,glc);
+    #endif
 #endif
 #ifdef _WIN32
     wglDeleteContext(glc);
@@ -1825,11 +1837,15 @@ void tnsBindTexture(tnsTexture *t){
     if ((!t) || T->TexColor==t) return;
     if(t->GLTexType == GL_TEXTURE_2D){ tnsActiveTexture(GL_TEXTURE0); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
     elif(t->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){ tnsActiveTexture(GL_TEXTURE1); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
+#ifndef LA_USE_GLES
     elif(t->GLTexType == GL_RENDERBUFFER){ glBindRenderbufferEXT(GL_RENDERBUFFER, t->GLTexHandle); T->TexRenderbuffer = t;}
+#endif
     elif(t->GLTexType == GL_TEXTURE_3D){ tnsActiveTexture(GL_TEXTURE0); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor=t;}
 }
 void tnsUnbindTexture(){
+#ifndef LA_USE_GLES
     if(T->TexRenderbuffer){ if(T->TexRenderbuffer->GLTexType == GL_RENDERBUFFER){ glBindRenderbufferEXT(GL_RENDERBUFFER, 0); T->TexRenderbuffer=0;}}
+#endif
     if(T->TexColor){
         if(T->TexColor->GLTexType == GL_TEXTURE_2D){tnsActiveTexture(GL_TEXTURE0);}
         else if(T->TexColor->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){tnsActiveTexture(GL_TEXTURE1);}
@@ -1910,8 +1926,10 @@ void tnsDeleteTexture(tnsTexture *t){
     if (!t) return;
 
     if (t->GLTexType == GL_RENDERBUFFER){
+#ifndef LA_USE_GLES
         glBindRenderbufferEXT(GL_RENDERBUFFER, t->GLTexHandle);
         glDeleteRenderbuffersEXT(1, &t->GLTexHandle);
+#endif
     }else{
         //glBindTexture(t->GLTexType, 0);
         glDeleteTextures(1, &t->GLTexHandle);
@@ -2396,6 +2414,9 @@ const GLenum TNS_WINDOW_DRAWBUFFER_ARRAY[] = {GL_BACK};
 tnsOffscreen *tnsCreateOffscreenHandle(){
     if(!T->CurrentContext){ printf("tnsCreateOffscreenHandle() called without GL Context. Exiting"); exit(0); }
     tnsOffscreen *toff = CreateNew(tnsOffscreen); toff->FboContext=T->CurrentContext;
+#ifdef LA_USE_GLES
+    toff->FboSurface=T->CurrentSurface;
+#endif
 #ifdef _WIN32
     toff->FboDC=T->CurrentDC;
 #endif
@@ -2494,17 +2515,20 @@ tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h, int Multisample){
 void tnsRecreateFBO(tnsOffscreen *off){
     if(off->FboContext){
 #ifdef __linux__
-        SYSWINDOW sw=T->CurrentWindow; SYSGLCONTEXT sc=T->CurrentContext;
-        tnsContextMakeCurrent(off->FboContext,off->FboWindow);
+        SYSWINDOW sw=T->CurrentWindow; SYSGLCONTEXT sc=T->CurrentContext; void* gls;
+#ifdef LA_USE_GLES
+        gls=&T->CurrentSurface;
+#endif
+        tnsContextMakeCurrent(off->FboContext,off->FboWindow,off->FboSurface);
         glDeleteFramebuffers(1, &off->FboHandle);
-        tnsContextMakeCurrent(sc,sw);
+        tnsContextMakeCurrent(sc,sw,gls);
         off->FboContext=sc; off->FboWindow=sw;
 #endif
 #ifdef _WIN32
         SYSTEMDC sd=T->CurrentDC; SYSGLCONTEXT sc=T->CurrentContext;
-        tnsContextMakeCurrent(off->FboContext,off->FboDC);
+        tnsContextMakeCurrent(off->FboContext,off->FboDC,0);
         glDeleteFramebuffers(1, &off->FboHandle);
-        tnsContextMakeCurrent(sc,sd);
+        tnsContextMakeCurrent(sc,sd,0);
         off->FboContext=sc; off->FboDC=sd;
 #endif
     }
@@ -2570,14 +2594,6 @@ void tnsReadFromOffscreen(tnsOffscreen *toff){
     if (!toff) return;
     glBindFramebuffer(GL_READ_FRAMEBUFFER, toff->FboHandle);
 }
-void tnsPassColorBetweenOffscreens(tnsOffscreen *from, tnsOffscreen *to,
-                                   GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLenum FilterMode){
-    if (!from || !to) return;
-    glBlitFramebufferEXT(
-        srcX0, srcY0, srcX1, srcY1,
-        dstX0, dstY0, dstX1, dstY1,
-        GL_COLOR_BUFFER_BIT, FilterMode);
-}
 void tnsDrawToScreen(){
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     //glDrawBuffer(GL_BACK); printf("%d\n", glGetError());
@@ -2640,7 +2656,9 @@ int tnsInvalidateFontCache(){
         f->MonoAdvance=(real)f->ftfacemono->glyph->advance.x/64.0;
         if(glyph) FT_Done_Glyph(glyph);
     }
+#ifndef LA_USE_GLES
     if(glClearTexImage) glClearTexImage(f->TexBuffer.GLTexHandle, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+#endif
 }
 tnsFontSingleCharacter *tfntFetchCharTextureIDW(uint32_t ch, int UseMono);
 

@@ -197,6 +197,9 @@ struct _tnsMain {
 
     GLuint CurrentVAO;
     SYSGLCONTEXT CurrentContext;
+#ifdef LA_USE_GLES
+    EGLSurface CurrentSurface;
+#endif
 #ifdef _WIN32
     SYSTEMDC CurrentDC;
 #endif
@@ -328,6 +331,9 @@ struct _tnsOffscreen
 
     GLuint FboHandle;
     SYSGLCONTEXT FboContext;
+#ifdef LA_USE_GLES
+    EGLSurface FboSurface;
+#endif
 #ifdef _WIN32
     SYSTEMDC FboDC;
 #endif
@@ -1295,12 +1301,14 @@ void tnsClearAll();
 void tnsClearColorv(real *rgba);
 void tnsClearColor(real r, real g, real b, real a);
 #ifdef __linux__
-void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win);
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win,void* gles_surf);
 #endif
 #ifdef _WIN32
-void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSTEMDC hdc);
+void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSTEMDC hdc,void* unused);
 #endif
 NEED_STRUCTURE(laWindow)
+void tnsContextMakeFBOCurrent(tnsOffscreen* off);
+void tnsContextMakeWindowCurrent(laWindow* w);
 void tnsSwitchToCurrentWindowContext(laWindow* w);
 void tnsDeleteContext(SYSGLCONTEXT glc);
 void tnsBindVertexArray(GLuint vao);
@@ -1373,8 +1381,6 @@ void tnsDrawToExtraNormalAttachment(tnsOffscreen *toff);
 void tnsDrawToAllExtraAttachments(tnsOffscreen *toff);
 void tnsDrawToOffscreenOnlyBind(tnsOffscreen *toff, int HowMany, GLuint *AttachmentArray);
 void tnsReadFromOffscreen(tnsOffscreen *toff);
-void tnsPassColorBetweenOffscreens(tnsOffscreen *from, tnsOffscreen *to,
-                                   GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLenum FilterMode);
 
 void tnsDrawToScreen();
 

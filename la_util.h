@@ -23,9 +23,13 @@
 
 #include <time.h>
 
-#include "GL/glew.h"
+#ifdef LA_USE_GLES
+#include <EGL/egl.h>
+#else
+#include <GL/glew.h>
+#include <GL/gl.h>
+#endif
 
-#include "GL/gl.h"
 #include "ft2build.h"
 #include "freetype/freetype.h"
 #include "la_icon.h"
@@ -38,7 +42,11 @@
 #include <errno.h>
 #include <wchar.h>
 #define SYSWINDOW Window
-#define SYSGLCONTEXT GLXContext
+#ifdef LA_USE_GLES
+	#define SYSGLCONTEXT EGLContext
+#else
+	#define SYSGLCONTEXT GLXContext
+#endif
 #define SYSTEMDC DC
 #define SYSTEMRC RC
 #define SYSTEMDISPLAY Display
