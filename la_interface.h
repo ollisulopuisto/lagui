@@ -20,6 +20,7 @@
 
 #ifdef LA_USE_GLES
 #include <EGL/egl.h>
+#include <GL/gl.h>
 #else
 #include <GL/glew.h>
 #include <GL/gl.h>

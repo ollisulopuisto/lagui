@@ -119,7 +119,7 @@ void InitGLRenderEnviornment(){
 void tnsContextMakeCurrent(SYSGLCONTEXT context, SYSWINDOW win, void* gles_surf){
 #ifdef LA_USE_GLES
     eglMakeCurrent(MAIN.egl_dpy,gles_surf,gles_surf,context);
-    EGLSurface* surf=gles_surf; T->CurrentSurface=(*surf);
+    if(gles_surf){ EGLSurface* surf=gles_surf; T->CurrentSurface=(*surf); }else{ T->CurrentSurface=0; }
 #else
     glXMakeContextCurrent(MAIN.dpy, win, win, context);
 #endif
@@ -138,6 +138,13 @@ void tnsContextMakeFBOCurrent(tnsOffscreen* off){
 }
 void tnsContextMakeWindowCurrent(laWindow* w){
     tnsContextMakeCurrent(w->glc,w->win,w->egl_surf);
+}
+#else
+void tnsContextMakeFBOCurrent(tnsOffscreen* off){
+    tnsContextMakeCurrent(off->FboContext,off->FboWindow,0);
+}
+void tnsContextMakeWindowCurrent(laWindow* w){
+    tnsContextMakeCurrent(w->glc,w->win,0);
 }
 #endif
 void tnsSwitchToCurrentWindowContext(laWindow* w){
@@ -294,7 +301,7 @@ void tnsShaderApplyProjection(tnsShader *tns, tnsMatrix44d m){
     tnsMatrix44f mf;
     if (T->BindedShader != tns){ glUseProgram(tns->glProgramID); T->BindedShader = tns; }
     tnsConvert44df(m, mf);
-    glUniformMatrix4fv(tns->iProjection, 1, 0, mf);
+    if(tns->iProjection>-1) glUniformMatrix4fv(tns->iProjection, 1, 0, mf);
 }
 void tnsShaderApplyProjectionInverse(tnsShader *tns, tnsMatrix44d m){
     tnsMatrix44f mf;
@@ -302,19 +309,19 @@ void tnsShaderApplyProjectionInverse(tnsShader *tns, tnsMatrix44d m){
     if (T->BindedShader != tns){ glUseProgram(tns->glProgramID); T->BindedShader = tns; }
     tnsInverse44d(i, m);
     tnsConvert44df(i, mf);
-    glUniformMatrix4fv(tns->iProjectionInverse, 1, 0, mf);
+    if(tns->iProjectionInverse>-1) glUniformMatrix4fv(tns->iProjectionInverse, 1, 0, mf);
 }
 void tnsShaderApplyModel(tnsShader *tns, tnsMatrix44d m){
     tnsMatrix44f mf;
     if (T->BindedShader != tns){ glUseProgram(tns->glProgramID); T->BindedShader = tns; }
     tnsConvert44df(m, mf);
-    glUniformMatrix4fv(tns->iModel, 1, 0, mf);
+    if(tns->iModel>-1) glUniformMatrix4fv(tns->iModel, 1, 0, mf);
 }
 void tnsShaderApplyView(tnsShader *tns, tnsMatrix44d m){
     tnsMatrix44f mf;
     if (T->BindedShader != tns){ glUseProgram(tns->glProgramID); T->BindedShader = tns; }
     tnsConvert44df(m, mf);
-    glUniformMatrix4fv(tns->iView, 1, 0, mf);
+    if(tns->iView>-1) glUniformMatrix4fv(tns->iView, 1, 0, mf);
 }
 void tnsShaderApplyNormalScaler(tnsShader *tns, tnsMatrix44d m){
     tnsMatrix44f mf;
@@ -341,7 +348,7 @@ char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material){
 }
 int tnsNewVertexShader(char *Content){
     int status = 0;
-    char error[1024];
+    char error[8192]={0};
     GLuint VertexShaderObject;
     tnsShader *s = 0;
 
@@ -365,7 +372,7 @@ int tnsNewVertexShader(char *Content){
 }
 int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material){
     int status = 0;
-    char error[1024];
+    char error[8192]={0};
     GLuint FragmentShaderObject;
     tnsShader *s = 0;
 
@@ -392,7 +399,7 @@ int tnsNewFragmentShader(char *Content){
 }
 int tnsNewGeometryShader(char *Content){
     int status = 0;
-    char error[1024];
+    char error[8192]={0};
     GLuint GeometryShaderObject;
     tnsShader *s = 0;
 
@@ -421,7 +428,7 @@ tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int Geo
     int gso = GeometryShaderID;
     tnsShader *tns = 0;
     int status = 0;
-    char error[1024];
+    char error[8192];
 
     if (!vso || !fso) return 0;
 
@@ -484,11 +491,11 @@ int tnsEnableShaderv(tnsShader *shader){
     tnsShaderApplyView(s, tmsi->view);
     tnsShaderApplyModel(s, tmsi->model); tnsUseShader(s);
 
-    if(s->iUseNormal) glUniform1i(s->iUseNormal,T->SetUseNormal);
-    if(s->uViewPos) glUniform3fv(s->uViewPos,1,T->SetViewPos);
-    if(s->uViewDir) glUniform3fv(s->uViewDir,1,T->SetViewDir);
-    if(s->iUseHalftone) glUniform1f(s->iUseHalftone,T->SetUseHalftone);
-    if(s->iHalftoneSize) glUniform1f(s->iHalftoneSize,T->SetHalftoneSize);
+    if(s->iUseNormal>-1) glUniform1i(s->iUseNormal,T->SetUseNormal);
+    if(s->uViewPos>-1) glUniform3fv(s->uViewPos,1,T->SetViewPos);
+    if(s->uViewDir>-1) glUniform3fv(s->uViewDir,1,T->SetViewDir);
+    if(s->iUseHalftone>-1) glUniform1f(s->iUseHalftone,T->SetUseHalftone);
+    if(s->iHalftoneSize>-1) glUniform1f(s->iHalftoneSize,T->SetHalftoneSize);
     //if(s->iTextureMode) glUniform1i(s->iTextureMode,T->StateTextureMode);
     //if(cs->iSampleAmount) glUniform1i(cs->iSampleAmount);
     
@@ -1715,7 +1722,8 @@ void tnsConfigure2DTexture(tnsTexture *t){
     }else{
         int isDepth=t->GLTexBitsType==GL_DEPTH_COMPONENT||t->GLTexBitsType==GL_DEPTH_COMPONENT16||
             t->GLTexBitsType==GL_DEPTH_COMPONENT24||t->GLTexBitsType==GL_DEPTH_COMPONENT32F;
-        int format=isDepth?GL_DEPTH_COMPONENT:GL_RGBA; int type=GL_UNSIGNED_BYTE;
+        int format=isDepth?GL_DEPTH_COMPONENT:(t->GLTexBitsType==GL_R8?GL_RED:(t->GLTexBitsType==GL_RG8?GL_RG:(t->GLTexBitsType==GL_RGB8?GL_RGB:GL_RGBA)));
+        int type=GL_UNSIGNED_BYTE;
         if(t->GLTexBitsType==GL_DEPTH_STENCIL){ format=GL_DEPTH_STENCIL; type=GL_UNSIGNED_INT_24_8_EXT; }
         if(t->Multisample) glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, t->Multisample, t->GLTexBitsType, t->Width, t->Height, GL_TRUE);
         else{ glTexImage2D(GL_TEXTURE_2D, 0, t->GLTexBitsType, t->Width, t->Height, 0, format, type, 0);
@@ -1947,16 +1955,16 @@ int tnsTextureMemorySize(tnsTexture *t, int Mem){
 
     switch (t->GLTexBitsType){
     default:
-    case GL_RED:
+    case GL_R8:
         ElemSize = sizeof(char) * 1;
         break;
-    case GL_RG:
+    case GL_RG8:
         ElemSize = sizeof(char) * 2;
         break;
-    case GL_RGB:
+    case GL_RGB8:
         ElemSize = sizeof(char) * 3;
         break;
-    case GL_RGBA:
+    case GL_RGBA8:
         ElemSize = sizeof(char) * 4;
         break;
     case GL_RGBA32F:
@@ -2515,18 +2523,18 @@ tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h, int Multisample){
 void tnsRecreateFBO(tnsOffscreen *off){
     if(off->FboContext){
 #ifdef __linux__
-        SYSWINDOW sw=T->CurrentWindow; SYSGLCONTEXT sc=T->CurrentContext; void* gls;
+        SYSWINDOW sw=T->CurrentWindow; SYSGLCONTEXT sc=T->CurrentContext; void* gls=0;
 #ifdef LA_USE_GLES
         gls=&T->CurrentSurface;
 #endif
-        tnsContextMakeCurrent(off->FboContext,off->FboWindow,off->FboSurface);
+        tnsContextMakeFBOCurrent(off);
         glDeleteFramebuffers(1, &off->FboHandle);
         tnsContextMakeCurrent(sc,sw,gls);
         off->FboContext=sc; off->FboWindow=sw;
 #endif
 #ifdef _WIN32
         SYSTEMDC sd=T->CurrentDC; SYSGLCONTEXT sc=T->CurrentContext;
-        tnsContextMakeCurrent(off->FboContext,off->FboDC,0);
+        tnsContextMakeFBOCurrent(off);
         glDeleteFramebuffers(1, &off->FboHandle);
         tnsContextMakeCurrent(sc,sd,0);
         off->FboContext=sc; off->FboDC=sd;
@@ -2672,7 +2680,7 @@ const char* TNS_FONT_LOAD_OPTIONS[9]={"","fonts/","lagui/fonts/","../","../fonts
 const char* TNS_FONT_LOAD_OPTIONS_FROM_HOME[2]={".local/share/fonts/lagui/",".local/share/fonts/"};
 
 int tnsLoadSystemFontMono(char* from, char* mono){
-    char buf[1024]; if(!FM->UsingFont || !mono || !mono[0]) return 0;
+    char buf[8192]; if(!FM->UsingFont || !mono || !mono[0]) return 0;
     tnsFont *f=FM->UsingFont;
     int GenHeight=LA_RH*MAIN.FontSize;
 
@@ -2703,14 +2711,14 @@ int tnsLoadSystemFontMono(char* from, char* mono){
     return 0;
 };
 int tnsLoadSystemFont(char* from, char* name){
-    char buf[1024];
+    char buf[8192];
 
     tnsFont *f=FM->UsingFont; if(!f){
         f = CreateNew(tnsFont);
         f->characters=calloc(1, sizeof(tnsFontSingleCharacter*)*TNS_UNICODE_COUNT);
         f->monocharacters=calloc(1, sizeof(tnsFontSingleCharacter*)*TNS_MONO_COUNT);
         f->height = LA_RH*(MAIN.FontSize/2.0f+0.5f);
-        tnsInit2DTexture(&f->TexBuffer, GL_RED, FM->BufferWidth, FM->BufferWidth, 0);
+        tnsInit2DTexture(&f->TexBuffer, GL_R8, FM->BufferWidth, FM->BufferWidth, 0);
         lstAppendItem(&FM->Fonts, f); FM->UsingFont=f;
         if (FT_Init_FreeType(&f->ftlib)) SEND_PANIC_ERROR("Freetype Init Failed!");
         logPrintNew("Loading fonts...\n");
@@ -4902,14 +4910,15 @@ void tnsDrawFloor(real* CamPosition, real Far, int *ShowAxis){
     real spanl=1e-3,spanh=1e-3;
     while((spanl*10)<spanstart){ spanl*=10; } spanh=spanl;
     while((spanh*10)<Far){ spanh*=10; }
+    float usefar=Far;
 
     tnsFlush();
 
     glEnable(GL_BLEND); glDepthMask(GL_FALSE); glEnable(GL_DEPTH_TEST);
     tnsUseShader(T->FloorShader);
     tnsEnableShaderv(T->FloorShader);
-    glUniform3f(T->FloorShader->uViewPos,LA_COLOR3(CamPosition));
-    glUniform1f(T->FloorShader->uFar,Far);
+    //glUniform3f(T->FloorShader->uViewPos,1,1,1);
+    usefar=Far; glUniform1fv(T->FloorShader->uFar,1,&usefar);
     
     real sp=spanh;
     while(sp>=spanl){
@@ -4921,7 +4930,7 @@ void tnsDrawFloor(real* CamPosition, real Far, int *ShowAxis){
         tnsFlush();
         Far/=3; if(Far<height) break;
         dist=sqrt(fabs(Far*Far-height*height)); sp/=10;
-        glUniform1f(T->FloorShader->uFar,Far);
+    usefar=Far; glUniform1fv(T->FloorShader->uFar,1,&usefar);
     }
 
     //for (i; i < Lim; i++){
@@ -4938,7 +4947,7 @@ void tnsDrawFloor(real* CamPosition, real Far, int *ShowAxis){
 
     //tnsPackAs(GL_LINES);
 
-    glUniform1f(T->FloorShader->uFar,OrigFar);
+    usefar=OrigFar; glUniform1fv(T->FloorShader->uFar,1,&usefar);
 
     if (ShowAxis[0]){ tnsColor4d(1, 0, 0, 1);
         tnsVertex3d(-OrigFar, 0, 0); tnsVertex3d(OrigFar, 0, 0);

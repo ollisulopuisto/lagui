@@ -239,7 +239,9 @@ SYSWINDOW la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncTo
 void la_DestroySystemWindowX11(laWindow* w) {
     tnsContextMakeCurrent(0,0,0);
     tnsDeleteContext(w->glc);
+#ifdef LA_USE_GLES
     eglDestroySurface(MAIN.egl_dpy, w->egl_surf);
+#endif
     XDestroyWindow(MAIN.dpy, w->win);
 };
 #endif //linux
@@ -930,6 +932,8 @@ int laGetReadyWith(laInitArguments* ia){
     if (!MAIN.glc) {
         printf("Error: eglCreateContext failed\n"); exit(1);
     }
+
+    eglMakeCurrent(MAIN.egl_dpy,EGL_NO_SURFACE,EGL_NO_SURFACE,MAIN.glc);
 
 #else
 
@@ -7529,11 +7533,6 @@ void laMainLoop(){
     while (1){
         laRecordTime(&FrameStartTime);
 
-        if(MAIN.GLDebugNeedsUpdate){
-            tnsContextMakeWindowCurrent(w);
-            la_SetCurrentGLContextDebug(); MAIN.GLDebugNeedsUpdate=0;
-        }
-
         la_PreFrame();
 
         if(!la_ProcessSysMessage()){ return; }
@@ -7552,6 +7551,9 @@ void laMainLoop(){
 
         for(w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
             tnsSwitchToCurrentWindowContext(w); la_SetupWindowGLStates(w);
+            if(MAIN.GLDebugNeedsUpdate){
+                la_SetCurrentGLContextDebug();
+            }
             la_DrawWindow(w);
         }
         for(w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
@@ -7567,6 +7569,7 @@ void laMainLoop(){
             SwapBuffers(w->hdc);
 #endif
         }
+        MAIN.GLDebugNeedsUpdate=0;
 
         la_PostFrame();
 
