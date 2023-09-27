@@ -1652,10 +1652,16 @@ void la_MultiStringInit(laUiItem *ui){
     e->HeightCoeff = 10;
 }
 void la_ImageUiInit(laUiItem *ui){
-    tnsImage* im=ui->Extra; tnsUseImage(im);
+    tnsImage* im=ui->Extra;
+#ifdef LA_WITH_PNG
+    tnsUseImage(im);
+#endif
 }
 void la_ImageUiDestroy(laUiItem *ui){
-    tnsImage* im=ui->Extra; tnsStopUsingImage(im);
+    tnsImage* im=ui->Extra;
+#ifdef LA_WITH_PNG
+    tnsStopUsingImage(im);
+#endif
 }
 
 void la_RegisterUiTypesBasic(){

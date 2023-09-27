@@ -26,6 +26,11 @@
 #ifdef LA_USE_GLES
 #include <EGL/egl.h>
 #include <GL/gl.h>
+	#ifdef LA_ANDROID
+	#include <android/window.h>             // Required for: AWINDOW_FLAG_FULLSCREEN definition and others
+    #include <android_native_app_glue.h>    // Required for: android_app struct and activity management
+    #include <jni.h>                        // Required for: JNIEnv and JavaVM [Used in OpenURL()]
+	#endif
 #else
 #include <GL/glew.h>
 #include <GL/gl.h>
@@ -65,14 +70,32 @@
 #define SYSLOCK CRITICAL_SECTION
 #endif
 
+#ifdef LA_WITH_LUAJIT
+
 #define luajit_c
 #include "lua.h"
 #include "lauxlib.h"
 #include "lualib.h"
 #include "luajit.h"
 
-
 void tnsLuaInit(lua_State* L);
+
+void la_luaPrintStatus(lua_State *L);
+void la_luaLoadLibs(lua_State *L);
+void la_luaDumpStack(lua_State *L);
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+
+extern const char* LA_LUA_LIB_COMMON;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* luajit */
+
 
 #define NEED_STRUCTURE(a) \
 typedef struct _##a a;
@@ -731,18 +754,4 @@ void laSpinDestroy(SYSLOCK * lock);
 void laSpinLock(SYSLOCK* lock);
 void laSpinUnlock(SYSLOCK* lock);
 
-void la_luaPrintStatus(lua_State *L);
-void la_luaLoadLibs(lua_State *L);
-void la_luaDumpStack(lua_State *L);
-
 int terLoadLine(char* buf, int firstline);
-
-#ifdef __cplusplus
-extern "C"{
-#endif
-
-extern const char* LA_LUA_LIB_COMMON;
-
-#ifdef __cplusplus
-}
-#endif

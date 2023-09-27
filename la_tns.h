@@ -514,7 +514,9 @@ STRUCTURE(tnsEvaluateData){
     tnsEvaluatedInstance* Selections; int NextSelection, MaxSelection;
     tnsMatrix44d* MatArr; int NextMat, MaxMat;
     tnsEvaluatedScene* Scene;
+#ifdef LA_WITH_LUAJIT
     lua_State* L;
+#endif
 };
 
 NEED_STRUCTURE(laRackPageCollection);

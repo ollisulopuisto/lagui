@@ -15,14 +15,24 @@ if(${LAGUI_USE_GLES})
     add_definitions(-DLA_USE_GLES)
 endif()
 
-
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR})
 
 find_package(OpenGL REQUIRED)
 find_package(X11 REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
-find_package(LuaJIT REQUIRED)
+find_package(LuaJIT)
+find_package(PNG)
+
+SET(LAGUI_USE_LUAJIT true CACHE BOOL "Whether to use LuaJIT in LaGUI")
+if(${LuaJIT_FOUND} AND ${LAGUI_USE_LUAJIT})
+    add_definitions(-DLA_WITH_LUAJIT)
+endif()
+
+SET(LAGUI_USE_PNG true CACHE BOOL "Whether to use PNG in LaGUI")
+if(${PNG_FOUND} AND ${LAGUI_USE_PNG})
+    add_definitions(-DLA_WITH_PNG)
+endif()
 
 set(CMAKE_THREAD_PREFER_PTHREAD ON)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
@@ -46,9 +56,15 @@ include_directories(
 	${GLEW_INCLUDE_PATH}
 	${GLM_INCLUDE_PATH}
 	${FREETYPE_INCLUDE_DIRS}
-    ${LUA_INCLUDE_DIR}
     lagui
 )
+
+if(${LuaJIT_FOUND})
+    include_directories(${LUA_INCLUDE_DIR})
+endif()
+if(${PNG_FOUND})
+    include_directories(${LUA_INCLUDE_DIR})
+endif()
 
 if(WIN32)
 list(APPEND SOURCE_FILES ./wintab/wintab_utils.c)

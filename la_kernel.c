@@ -1133,12 +1133,14 @@ int laGetReadyWith(laInitArguments* ia){
     MAIN.Animation=memAcquire(sizeof(laAnimation));
     MAIN.Audio=memAcquire(sizeof(laAudio));
 
+#ifdef LA_WITH_LUAJIT
     // starting lua
     logPrint("Starting luajit...\n");
     MAIN.L = lua_open();
     la_luaLoadLibs(MAIN.L);
     la_luaPrintStatus(MAIN.L);
     tnsLuaInit(MAIN.L);
+#endif
     
     //interactions:
     MAIN.TopFramerate = 60;
@@ -1274,7 +1276,9 @@ void laShutoff(int SavePrefereces){
     hshFree(&MAIN.DBInstMemLeft);
     memNoLonger();
 
+#ifdef LA_WITH_LUAJIT
     lua_close(MAIN.L);
+#endif
 
     printf("LaGUI has cleaned up.\n");
 }
@@ -7589,3 +7593,28 @@ void laMainLoop(){
         la_AnimationPostFrame();
     }
 }
+
+#ifdef LA_ANDROID
+
+void android_main(struct android_app *app){
+    char arg0[] = "lagui";     // NOTE: argv[] are mutable
+    CORE.Android.app = app;
+    // NOTE: Return from main is ignored
+    (void)main(1, (char *[]) { arg0, NULL });
+    // Request to end the native activity
+    ANativeActivity_finish(app->activity);
+    // Android ALooper_pollAll() variables
+    int pollResult = 0;
+    int pollEvents = 0;
+    // Waiting for application events before complete finishing
+    while (!app->destroyRequested)
+    {
+        while ((pollResult = ALooper_pollAll(0, NULL, &pollEvents, (void **)&CORE.Android.source)) >= 0)
+        {
+            if (CORE.Android.source != NULL) CORE.Android.source->process(app, CORE.Android.source);
+        }
+    }
+}
+
+#endif //android
+

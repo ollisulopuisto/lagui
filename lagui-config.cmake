@@ -22,13 +22,22 @@ find_package(OpenGL REQUIRED)
 find_package(X11 REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
-find_package(PNG REQUIRED)
-find_package(LuaJIT REQUIRED)
+find_package(PNG)
+find_package(LuaJIT)
 
 set(CMAKE_THREAD_PREFER_PTHREAD ON)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 
+SET(LAGUI_USE_LUAJIT true CACHE BOOL "Whether to use LuaJIT in LaGUI")
+if(${LuaJIT_FOUND} AND ${LAGUI_USE_LUAJIT})
+    add_definitions(-DLA_WITH_LUAJIT)
+endif()
+
+SET(LAGUI_USE_PNG true CACHE BOOL "Whether to use LuaJIT in LaGUI")
+if(${PNG_FOUND} AND ${LAGUI_USE_PNG})
+    add_definitions(-DLA_WITH_PNG)
+endif()
 
 if (CMAKE_SYSTEM_NAME MATCHES "Linux")
     set(LAGUI_SHARED_LIBS
@@ -39,7 +48,6 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${FREETYPE_LIBRARIES}
         ${X11_Xfixes_LIB}
         ${X11_Xrandr_LIB}
-        ${PNG_LIBRARY}
         m X11 Xi Xcursor
         ${CMAKE_DL_LIBS}
         Threads::Threads
@@ -53,17 +61,22 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${GLEW_INCLUDE_PATH}
         ${FREETYPE_INCLUDE_DIRS}
         ${LAGUI_INCLUDE_DIRS}
-        ${LUA_INCLUDE_DIR}
         CACHE INTERNAL "Include dirs of LaGUI and dependencies"
     )
+    if(${LuaJIT_FOUND})
+        list(APPEND ${LAGUI_SHARED_LIBS} ${LUA_LIBRARY})
+        list(APPEND ${LAGUI_INCLUDE_DIRS_ALL} ${LUA_INCLUDE_DIR})
+    endif()
+    if(${PNG_FOUND})
+        list(APPEND ${LAGUI_SHARED_LIBS} ${PNG_LIBRARY})
+        list(APPEND ${LAGUI_INCLUDE_DIRS_ALL} ${PNG_INCLUDE_DIR})
+    endif()
 elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
     set(LAGUI_SHARED_LIBS
         ${GLEW_LIBRARIES}
         ${OPENGL_LIBRARY}
         ${FREETYPE_LIBRARIES}
-        ${PNG_LIBRARY}
         ${CMAKE_DL_LIBS}
-        ${LUA_LIBRARY}
         Threads::Threads
         lagui shlwapi
         CACHE INTERNAL "LaGUI shared libs"
@@ -73,9 +86,16 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${GLEW_INCLUDE_PATH}
         ${FREETYPE_INCLUDE_DIRS}
         ${LAGUI_INCLUDE_DIRS}
-        ${LUA_INCLUDE_DIR}
         CACHE INTERNAL "Include dirs of LaGUI and dependencies"
     )
+    if(${LuaJIT_FOUND})
+        list(APPEND ${LAGUI_SHARED_LIBS} ${LUA_LIBRARY})
+        list(APPEND ${LAGUI_INCLUDE_DIRS_ALL} ${LUA_INCLUDE_DIR})
+    endif()
+    if(${PNG_FOUND})
+        list(APPEND ${LAGUI_SHARED_LIBS} ${PNG_LIBRARY})
+        list(APPEND ${LAGUI_INCLUDE_DIRS_ALL} ${PNG_INCLUDE_DIR})
+    endif()
 endif()
 
 # Build Types

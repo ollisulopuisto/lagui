@@ -314,7 +314,9 @@ STRUCTURE(LA){
     int TerminalIncomplete;
     int IsTerminalEnter;
 
+#ifdef LA_WITH_LUAJIT
     lua_State *L;
+#endif
 
     laListHandle Controllers; int NextControllerID;
 

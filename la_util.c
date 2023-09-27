@@ -2231,6 +2231,8 @@ void laSpinUnlock(SYSLOCK* lock) {
 
 //======================================= lua utils
 
+#ifdef LA_WITH_LUAJIT
+
 static const char *progname = LUA_PROGNAME;
 
 static int la_luaTraceback(lua_State *L){
@@ -2369,3 +2371,8 @@ void la_luaDumpStack(lua_State *L){
         }
     }
 }
+#else //luajit
+int terLoadLine(char* buf, int firstline){
+    logPrint(buf); return 0;
+}
+#endif //luajit

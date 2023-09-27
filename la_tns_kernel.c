@@ -20,7 +20,10 @@
 
 #include <math.h>
 #include "freetype/ftadvanc.h"
+
+#ifdef LA_WITH_PNG
 #include <png.h>
+#endif
 
 #define HF 0.5
 
@@ -1980,6 +1983,8 @@ int tnsTextureMemorySize(tnsTexture *t, int Mem){
     return t->Width * t->Height * ElemSize;
 }
 
+#ifdef LA_WITH_PNG
+
 tnsImage* tnsNewImage(void* MemPNG){
     tnsImage* im=memAcquire(sizeof(tnsImage));
     im->MemPNG=MemPNG; return im;
@@ -2041,6 +2046,8 @@ void tnsStopUsingImage(tnsImage* im){
     im->UserCount--;
     if(im->UserCount<=0){ im->UserCount=0; tnsDeleteTexture(im->Texture); im->Texture=0; }
 }
+
+#endif //png
 
 //====================================================[NEW RENDER KERNEL]
 //=================[Immediate-style api]
@@ -3859,8 +3866,10 @@ eval_inst_cleanup:
     ed->OverrideID=origid; ed->FillOutline=origoutline;
 }
 
+#ifdef LA_WITH_LUAJIT
 void tnsLuaEnsureNode(lua_State* L,int index,tnsObject* o);
 void tnsLuaRunNode(lua_State* L, tnsEvaluatedNode* en, char* func, tnsObject* root);
+#endif
 void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
     tnsEvaluatedNode* CP,*CC;
     if(ed->SceneEvaluateMode){
@@ -3870,8 +3879,10 @@ void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
             ed->Scene->CurrentParent=ed->Scene->CurrentChild; ed->Scene->CurrentChild=ed->Scene->CurrentParent->Children.pFirst;
         }
         if(o->Type==TNS_OBJECT_ROOT){ tnsEvaluatedNode* en=ed->Scene->CurrentChild;
+#ifdef LA_WITH_LUAJIT
             tnsLuaEnsureNode(ed->L,en->LuaID,o);
             tnsLuaRunNode(ed->L,en,"run",o);
+#endif
         }
     }
     if (!o->Show) return;
@@ -3906,7 +3917,9 @@ void tnsFreeEvaluatedScene(tnsEvaluateData* ed){
     if(!ed->Scene) return;
     if(ed->Scene->Root) tnsFreeEvaluatedNode(ed->Scene->Root);
     logPrintNew("Shutting down Lua for the evaluated scene.\n");
+#ifdef LA_WITH_LUAJIT
     lua_close(ed->L);
+#endif
     memFree(ed->Scene); ed->Scene=0;
 }
 void tnsClearPlayState(tnsObject* o){
@@ -3935,6 +3948,8 @@ void tnsFreePlayDuplicate(tnsObject* o){
     memFree(o->PlayDuplicate);
     o->PlayDuplicate=0;
 }
+
+#ifdef LA_WITH_LUAJIT
 
 void tnsLuaSetObject(lua_State* L, tnsObject*o){
     lua_getglobal(L,"ffi"); lua_getfield(L,-1,"cast"); lua_pushstring(L,"struct tnsObject *"); lua_pushlightuserdata(L,o);
@@ -4002,6 +4017,8 @@ void tnsLuaRunNode(lua_State* L, tnsEvaluatedNode* en, char* func, tnsObject* ro
     }
     lua_pop(L,3);
 }
+
+#endif //luajit
 void tnsAddEvaluatedInstance(tnsEvaluateData* ed, tnsObject* ob, tnsDrawEvaluatedInstanceF Draw, int Layer, 
     int IsActive, int MeshSelectionType, int InstanceSelectionID){
     tnsEvaluatedInstance* ei;
@@ -4073,7 +4090,10 @@ void tnsEvaluateEndNode(tnsEvaluateData* ed, tnsEvaluatedNode* en){
     tnsEvaluatedNode* sen;
     while(sen=lstPopItem(&en->Children)){ tnsEvaluateEndNode(ed,sen); }
     int luaid=en->LuaID; memset(en,0,sizeof(tnsEvaluatedNode)); //memFree(sen);
-    en->LuaID=luaid; if(en->LuaID!=0) tnsLuaRemoveNode(ed->L,en->LuaID);
+    en->LuaID=luaid;
+#ifdef LA_WITH_LUAJIT
+    if(en->LuaID!=0) tnsLuaRemoveNode(ed->L,en->LuaID);
+#endif
     lstAppendItem(&ed->Scene->WastedEvaluateNodes,en);
 }
 void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob){
@@ -4090,9 +4110,13 @@ void tnsEvaluateSyncNode(tnsEvaluateData* ed, tnsObject* ob){
 void tnsEnsureEvaluatedScene(tnsEvaluateData* ed, tnsObject* root){
     if(!ed->Scene){
         ed->Scene=memAcquire(sizeof(tnsEvaluatedScene));
+#ifdef LA_WITH_LUAJIT
         logPrintNew("Starting Lua for evaluated scene.\n");
         ed->L = lua_open(); la_luaLoadLibs(ed->L);
         la_luaPrintStatus(ed->L); tnsLuaInit(ed->L);
+#else
+        logPrintNew("Starting evaluated scene without lua.\n");
+#endif
     } 
     if(!ed->Scene->Root){ 
         ed->Scene->Root=tnsAcquireEvaluateNode(ed);
