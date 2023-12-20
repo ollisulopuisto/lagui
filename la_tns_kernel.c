@@ -144,7 +144,7 @@ void tnsContextMakeWindowCurrent(laWindow* w){
 }
 #else
 void tnsContextMakeFBOCurrent(tnsOffscreen* off){
-    tnsContextMakeCurrent(off->FboContext,off->FboWindow,0);
+    tnsContextMakeCurrent(off->FboContext,off->FboDC,0);
 }
 void tnsContextMakeWindowCurrent(laWindow* w){
     tnsContextMakeCurrent(w->glc,w->win,0);
