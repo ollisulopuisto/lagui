@@ -80,7 +80,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${FREETYPE_LIBRARIES}
         ${CMAKE_DL_LIBS}
         Threads::Threads
-        lagui shlwapi
+        lagui shlwapi Shcore
         CACHE INTERNAL "LaGUI shared libs"
     )
     set(LAGUI_INCLUDE_DIRS_ALL
