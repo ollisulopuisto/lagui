@@ -55,5 +55,6 @@
 #include <sys/stat.h>
 #include <time.h>
 
+#define NANOVG_GL3
 #include "nanovg.h"
 #include "nanovg_gl.h"
