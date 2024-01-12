@@ -582,10 +582,10 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
                 muil = laMakeMenuPage(uil, c, "⯆");{ mc = laFirstColumn(muil);
                     laUiItem*b,*ui;
                     b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"γ",0,0);
-                    ui=laShowItem(muil, mc, 0, "la.windows.composing_gamma"); ui->Expand=1;
+                    ui=laShowItemFull(muil, mc, 0, "la.windows.composing_gamma",0,"text=Gamma",0,0); ui->Expand=1;
                     laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
                     b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"◩",0,0);
-                    ui=laShowItem(muil, mc, 0, "la.windows.composing_blackpoint"); ui->Expand=1;
+                    ui=laShowItemFull(muil, mc, 0, "la.windows.composing_blackpoint",0,"text=Blackpoint",0,0); ui->Expand=1;
                     laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
                 }
             }laEndCondition(uil, cmp);
