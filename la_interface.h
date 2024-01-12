@@ -1772,6 +1772,17 @@ STRUCTURE(laSynthNodeOutput){
     laNodeInSocket* In;
 };
 
+STRUCTURE(laSynthNodeEnvelope){
+    laBaseNode Base;
+    laNodeInSocket* Trigger; int bTrigger; int Triggered;
+    laNodeInSocket* Attack; real rAttack;
+    laNodeInSocket* Delay; real rDelay;
+    laNodeInSocket* Sustain; real rSustain;
+    laNodeInSocket* Release; real rRelease;
+    laNodeOutSocket* Out; real* OutSamples;
+    real Time,ReleaseTime,AtLevel;
+};
+
 #include "miniaudio.h"
 
 STRUCTURE(laAudioDevice){
