@@ -1783,6 +1783,15 @@ STRUCTURE(laSynthNodeEnvelope){
     real Time,ReleaseTime,AtLevel;
 };
 
+STRUCTURE(laSynthNodeQuantize){
+    laBaseNode Base;
+    laNodeInSocket* In;
+    laNodeOutSocket* Out;
+    real* OutSamples;
+    int EnabledBits[12];
+};
+
+
 #include "miniaudio.h"
 
 STRUCTURE(laAudioDevice){
