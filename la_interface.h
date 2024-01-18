@@ -200,7 +200,7 @@ STRUCTURE(laEvent){
     int p1, p2;
     uint32_t Input;
 
-    int GoodPressure,IsEraser;
+    int GoodPressure,IsEraser,HasTwist;
     real Pressure,Orientation,Deviation,Twist;
 
     void *Localized;
@@ -382,7 +382,7 @@ STRUCTURE(LA){
     int InkOrWinTab;
     int WacomDeviceStylus; real StylusPressure, StylusOrientation, StylusDeviation, StylusMaxPressure;
     int WacomDeviceEraser; real EraserPressure, EraserOrientation, EraserDeviation, EraserMaxPressure;
-    real StylusTwist;
+    int StylusHasTwist; real StylusTwist;
     int PointerIsEraser,IsPen;
     int evLastX,evLastY;
 
