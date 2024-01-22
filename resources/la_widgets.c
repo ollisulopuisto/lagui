@@ -605,7 +605,7 @@ void la_IntDraw(laUiItem *ui, int h){
         }
 
         if(IsKnob && !ui->Extra->Edit){
-            real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=(real)(_B-_U)/2.0f;
+            real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=TNS_MIN2((_B-_U)/2.0f,(_R-_L)/2.0f);
             tnsUseNoTexture();
             real verts[52];//24*2+ctr+overlap
             tnsMakeCircle2d(&verts[2],24,ctrx,ctry,radius,0);
@@ -719,7 +719,7 @@ void la_FloatDraw(laUiItem *ui, int h){
         }
 
         if(IsKnob && !ui->Extra->Edit){
-            real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=(real)(_B-_U)/2.0f;
+            real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=TNS_MIN2((_B-_U)/2.0f,(_R-_L)/2.0f);
             tnsUseNoTexture();
             real verts[52];//24*2+ctr+overlap
             tnsMakeCircle2d(&verts[2],24,ctrx,ctry,radius,0);
@@ -1553,6 +1553,50 @@ void la_ValueMeterDraw(laUiItem *ui, int h){
         }
     }
 
+    int trisize=LA_RH/3.0f;
+    for(laCompoundPP* CPP=ui->CompoundPPs.pFirst;CPP;CPP=CPP->Item.pNext){
+        IsInt=(CPP->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
+        Len = laGetArrayLength(&CPP->PP);
+        laGetPrefixP(&CPP->PP, prefix);
+        if(IsInt){
+            laGetIntArray(&CPP->PP, DataI); for(int i=0;i<Len;i++){ Data[i]=DataI[i]; }
+            laGetIntRange(&CPP->PP, &Imin, &Imax); min=Imin; max=Imax;
+        }else{
+            laGetFloatArray(&CPP->PP, Data);
+            laGetFloatRange(&CPP->PP,&min,&max);
+        }
+        if(CPP->Slot <= LA_SLOT_MARKER_4){
+            for (i = 0; i < Len; i++){
+                int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
+                if(IsVertical){
+                    Seg = (real)(ui->R-ui->L)/Len;
+                    _L = ui->L + i * Seg; _R=ui->L + (i+1) * Seg;
+                }else{
+                    Seg = (real)(ui->B-ui->U)/Len;
+                    _U = ui->U + i * Seg; _B=_U+Seg;
+                }
+                int R1=_R,U1=_U;
+                if(IsVertical){ U1 = (real)(max - Data[i]) / (real)(max - min) * (real)(_B-_U) + _U; }
+                else{ R1 = (real)(Data[i] - min) / (real)(max - min) * (real)(_R-_L) + _L; }
+                
+                tnsUseNoTexture();
+                tnsColor4dv(laAccentColor(LA_BT_TEXT));
+                if(IsVertical){ tnsVertex2d(_L, U1); tnsVertex2d(R1, U1); }
+                else{ tnsVertex2d(R1, U1); tnsVertex2d(R1, _B); }
+                tnsPackAs(GL_LINES);
+                if(IsVertical){
+                    if(! CPP->Slot % 2){ tnsVertex2d(_L, U1+trisize); tnsVertex2d(_L+trisize, U1); tnsVertex2d(_L, U1-trisize); }
+                    else{ tnsVertex2d(_R, U1+trisize); tnsVertex2d(_R-trisize, U1); tnsVertex2d(_R, U1-trisize); }
+                }
+                else{
+                    if(! CPP->Slot % 2){ tnsVertex2d(R1-trisize, _B); tnsVertex2d(R1, _B-trisize); tnsVertex2d(R1+trisize, _B); }
+                    else{ tnsVertex2d(R1-trisize, U1); tnsVertex2d(R1, U1+trisize); tnsVertex2d(R1+trisize, U1); }
+                }
+                tnsPackAs(GL_TRIANGLES);
+            }
+        }
+    }
+
     tnsFlush();
 }
 void la_ValueMeter2DDraw(laUiItem *ui, int h){
@@ -2061,6 +2105,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
         int dist=abs(e->x - uit->LastX + uit->LastY - e->y);
         if (dist > MAIN.ValuatorThreshold || uit->Dragging){
             int min,max,Ranged = laGetIntRange(&ui->PP, &min, &max); real step=ip->Step; if(Ranged&&!IsKnob){ step=(real)(max-min)/(ui->R-ui->L); }
+            if(Ranged){ TNS_CLAMP(step,(max-min)/500,INT_MAX); }
             //laGetIntArray(&ui->PP, &TmpArr);
             //uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
             int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; } if(!uit->Dragging) delta=delta>0?1:-1;
@@ -2184,6 +2229,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
         int dist=abs(e->x - uit->LastX - e->y + uit->LastY);
         if (dist > MAIN.ValuatorThreshold || uit->Dragging){
             real min,max; int Ranged = laGetFloatRange(&ui->PP, &min, &max); real step=fp->Step; if(Ranged&&!IsKnob){ step=(max-min)/(ui->R-ui->L); }
+            if(Ranged){ TNS_CLAMP(step,(max-min)/500,INT_MAX); }
             laGetFloatArray(&ui->PP, &TmpArr);
             uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
             int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; }  if(!uit->Dragging) delta=delta>0?1:-1;

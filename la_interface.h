@@ -1029,6 +1029,11 @@ STRUCTURE(laUiTemplate){
     laKeyMapper KeyMap;
 };
 
+#define LA_SLOT_MARKER_1 0
+#define LA_SLOT_MARKER_2 1
+#define LA_SLOT_MARKER_3 2
+#define LA_SLOT_MARKER_4 3
+
 STRUCTURE(laCompoundPP){
     laListItem Item;
     int Slot;
@@ -2213,6 +2218,7 @@ void laDefault3DViewOverlay(laUiItem *ui);
 void laDefault2DViewOverlayRight(laUiItem *ui);
 laUiItem *laShowColumnAdjuster(laUiList *uil, laColumn *c);
 laUiItem *laShowSymbol(laUiList *uil, laColumn *c, int SymbolID, int Height);
+laPropPack* laShowCompoundValue(laUiItem* ui, int slot, laPropPack *Base, const char *Path);
 laUiItem *laBeginRow(laUiList *uil, laColumn *c, int Expand, int Even);
 laUiItem *laEndRow(laUiList *uil, laUiItem* Begin);
 laUiItem *laMakeGroup(laUiList *uil, laColumn *c, const char *Name, laWidget* Widget);
