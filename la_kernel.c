@@ -4226,6 +4226,20 @@ laUiItem *laShowSymbol(laUiList *uil, laColumn *c, int SymbolID, int Height){
 
     return ui;
 }
+laPropPack* laShowCompoundValue(laUiItem* ui, int slot, laPropPack *Base, const char *Path){
+    laPropPack PP={0}; int result;
+    if (Path){
+        result = la_GetPropFromPath(&PP, Base, Path, 0);
+        if (!result){ return 0; }
+        if (Base){ PP.RawThis = Base; }
+    }else if (Base){
+        PP.LastPs = Base->LastPs; PP.RawThis = Base; //HACK! Not Unified For Prop Access!!!<<<----------??????????
+    }
+    laCompoundPP* CPP = memAcquire(sizeof(laCompoundPP));
+    CPP->Slot = slot; memcpy(&CPP->PP, &PP, sizeof(laPropPack));
+    lstAppendItem(&ui->CompoundPPs,CPP);
+    return &CPP->PP;
+}
 
 laUiItem *laBeginRow(laUiList *uil, laColumn *c, int Expand, int Even){
     laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
@@ -4881,6 +4895,10 @@ void la_DestroyUiItem(laUiItem *ui, int RemoveUsers){
     //    { /*la_StopUsingPropPack(&ui->PP);*/ }
         //laStopUsingDataBlock(ui->PP.LastPs->UseInstance,ui->PP.LastPs->p,MAIN.PropMatcherContextP);
     la_FreePropStepCache(ui->PP.Go); //-------[Up Here], instance already been freed.XXXXXXXXXXXX!!!!!!!!!!1
+
+    if (ui->CompoundPPs.pFirst){laCompoundPP* CPP;
+        while(CPP = lstPopItem(&ui->CompoundPPs)){ la_FreePropStepCache(CPP->PP.Go); memFree(CPP); }
+    }
     if (ui->Type->Destroy) ui->Type->Destroy(ui);
     memFree(ui);
 }
@@ -5204,6 +5222,11 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
 
         if (ui->PP.LastPs){ la_StepPropPack(&ui->PP); }
         la_UsePropPack(&ui->PP, 0);
+        if (ui->CompoundPPs.pFirst){
+            for(laCompoundPP* CPP=ui->CompoundPPs.pFirst;CPP;CPP=CPP->Item.pNext){
+                la_StepPropPack(&CPP->PP); la_UsePropPack(&CPP->PP, 0);
+            }
+        }
 
         if(ui->Type==&_LA_UI_INVISIBLE){ ui=ui->Item.pNext; continue; }
 

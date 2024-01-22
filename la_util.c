@@ -151,6 +151,70 @@ int nutSameAddress(void *l, void *r){
     return (l == r);
 }
 
+barray_t *barray_init(size_t num_bits)
+{
+    size_t num_longs = BITS_TO_LONGS(num_bits);
+    barray_t *barray = malloc(sizeof(unsigned long) * num_longs + sizeof(barray_t));
+    barray->num_bits = num_bits;
+    barray->num_longs = num_longs;
+    return barray;
+}
+void barray_free(barray_t *barray)
+{
+    free(barray);
+}
+unsigned long *barray_data(barray_t *barray)
+{
+    return barray->data;
+}
+size_t barray_count_set(barray_t *barray)
+{
+    size_t count = 0;
+    for (int i = 0; i < barray->num_longs; i++)
+        count += __builtin_popcountl(barray->data[i]);
+    return count;
+}
+void barray_set(barray_t *barray, bit_t bit)
+{
+    if (bit >= barray->num_bits)
+        return;
+
+    int index = bit / BITS_PER_LONG;
+    int shift = bit % BITS_PER_LONG;
+
+    barray->data[index] |= (1 << shift);
+}
+void barray_clear(barray_t *barray, bit_t bit)
+{
+    if (bit >= barray->num_bits)
+        return;
+
+    int index = bit / BITS_PER_LONG;
+    int shift = bit % BITS_PER_LONG;
+
+    barray->data[index] &= ~(1 << shift);
+}
+bool barray_is_set(barray_t *barray, bit_t bit)
+{
+    if (bit >= barray->num_bits)
+        return false;
+
+    int index = bit / BITS_PER_LONG;
+    int shift = bit % BITS_PER_LONG;
+    return (barray->data[index] & (1 << shift)) != 0;
+}
+void barray_foreach_set(barray_t *barray, barray_callback_t callback, void *arg)
+{
+    for (int i = 0; i < barray->num_longs; i++)
+    {
+        unsigned long bits = barray->data[i];
+        while (bits != 0)
+        {
+            callback(i * BITS_PER_LONG + __builtin_ctzl(bits), arg);
+            bits ^= (bits & -bits);
+        }
+    }    
+}
 //===================================================================[list]
 
 void* arrElement(void* head, int i, int size){

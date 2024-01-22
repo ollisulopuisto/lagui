@@ -1029,6 +1029,12 @@ STRUCTURE(laUiTemplate){
     laKeyMapper KeyMap;
 };
 
+STRUCTURE(laCompoundPP){
+    laListItem Item;
+    int Slot;
+    laPropPack PP;
+};
+
 STRUCTURE(laUiItem){
     laListItem Item;
 
@@ -1045,6 +1051,7 @@ STRUCTURE(laUiItem){
     short Expand;
     short SymbolID;
     laPropPack PP;
+    laListHandle CompoundPPs;
     laSafeString *Display;
     laSafeString *ExtraInstructions;
 
@@ -1410,6 +1417,12 @@ STRUCTURE(laController){
     int NumButtons; int NumAxes; int UserAssignedID; int Error;
     int InternalType; // used to identify models and use specific props.
     int AxisValues[LA_JS_MAX_AXES];
+    int AxisMaxes[LA_JS_MAX_AXES]; // original max scaled to 32767;
+    int AxisMins[LA_JS_MAX_AXES];
+    int AxisLimitMaxes[LA_JS_MAX_AXES]; // calibrated max;
+    int AxisLimitMins[LA_JS_MAX_AXES];
+    int AxisCenterMaxes[LA_JS_MAX_AXES]; // calibrated center;
+    int AxisCenterMins[LA_JS_MAX_AXES];
     char ButtonValues[LA_JS_MAX_BUTTONS];
 };
 

@@ -739,6 +739,31 @@ char * transLate(char * Target);
 void transState(void* UNUSED, int val);
 void transInitTranslation_zh_cn();
 
+#include <stdlib.h>
+#include <stdbool.h>
+
+typedef struct barray barray_t;
+typedef unsigned bit_t;
+
+barray_t *barray_init(size_t num_bits);
+void barray_free(barray_t *barray);
+unsigned long *barray_data(barray_t *barray);
+size_t barray_count_set(barray_t *barray);
+void barray_set(barray_t *barray, bit_t bit);
+void barray_clear(barray_t *barray, bit_t bit);
+bool barray_is_set(barray_t *barray, bit_t bit);
+typedef void (*barray_callback_t)(bit_t bit, void *arg);
+void barray_foreach_set(barray_t *barray, barray_callback_t callback, void *arg);
+
+#define BITS_PER_LONG        (sizeof(unsigned long) * 8)
+#define BITS_TO_LONGS(n)     (((n) + BITS_PER_LONG - 1) / BITS_PER_LONG)
+
+struct barray
+{
+    size_t num_bits;
+    size_t num_longs;
+    unsigned long data[0];
+};
 
 void laOpenInternetLink(char* url);
 
