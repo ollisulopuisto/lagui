@@ -2627,6 +2627,7 @@ tnsFontManager *FM;
 void tnsSetuptnsFontManager(){
     FM = CreateNew(tnsFontManager);
     FM->BufferWidth = TNS_FONT_BUFFER_W_DEFAULT;
+    FM->L = INT_MIN; FM->R = INT_MAX; FM->B = INT_MAX; FM->U = INT_MIN;
 };
 void tnsQuitFontManager(){
     tnsInvalidateFontCache();
@@ -2880,6 +2881,17 @@ int CMP_NAME_IsThisFont(tnsFont *enumed, char *name){
     return (!strcmp(enumed->fontName, name));
 };
 
+void tnsPushStringClip(int L, int R, int U, int B){
+    tnsStringClip *sc=memAcquire(sizeof(tnsStringClip)); lstPushItem(&FM->StringClips, sc);
+    sc->L=FM->L; sc->R=FM->R; sc->U=FM->U; sc->B=FM->B;
+    FM->L=L; FM->R=R; FM->U=U; FM->B=B;
+}
+void tnsPopStringClip(){
+    tnsStringClip *sc=lstPopItem(&FM->StringClips);
+    if(!sc){ FM->L = INT_MIN; FM->R = INT_MAX; FM->B = INT_MAX; FM->U = INT_MIN; }
+    FM->L=sc->L; FM->R=sc->R; FM->U=sc->U; FM->B=sc->B;
+};
+
 int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono){
     if((!MAIN.CurrentWindow)||(!MAIN.CurrentWindow->win)) return 0;
     real sx = 0; int sy = FM->UsingFont->height; real MA=FM->UsingFont->MonoAdvance;
@@ -3017,6 +3029,31 @@ void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, i
     }
     if(any){ tnsColor4dv(Color); tnsPackAs(GL_LINES); }
 }
+
+    //arr[0] = x1;
+    //arr[1] = y1;
+    //arr[2] = x2;
+    //arr[3] = y2;
+
+    //arr[4] = x3;
+    //arr[5] = y3;
+    //arr[6] = x2;
+    //arr[7] = y2;
+    
+    //arr[8] = x3;
+    //arr[9] = y3;
+    //arr[10] = x4;
+    //arr[11] = y4;
+int tns_ClipCharacterT2D(real* v, real* t){
+    real l=v[0]; if(l>FM->R) return 0; real r=v[4]; if(r<FM->L) return 0;
+    real u=v[1]; if(u>FM->B) return 0; real b=v[3]; if(b<FM->U) return 0;
+    real tl=t[0],tr=t[4],tu=t[1],tb=t[3];
+    if(l<FM->L){ real p=((real)FM->L-l)/(r-l); t[0]+=p*(tr-tl); t[6]=t[2]=t[0]; v[6]=v[2]=v[0]=FM->L; }
+    if(r>FM->R){ real p=(r-(real)FM->R)/(r-l); t[4]-=p*(tr-tl); t[8]=t[10]=t[4]; v[8]=v[10]=v[4]=FM->R; }
+    if(u<FM->U){ real p=((real)FM->U-u)/(b-u); t[1]+=p*(tb-tu); t[5]=t[9]=t[1]; v[5]=v[9]=v[1]=FM->U; }
+    if(b>FM->B){ real p=(b-(real)FM->B)/(b-u); t[3]-=p*(tb-tu); t[7]=t[11]=t[3]; v[7]=v[11]=v[3]=FM->B; }
+    return 1;
+}
 void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags){
     if(Flags&(LA_TEXT_LCD_16|LA_TEXT_LCD_7)){
         tnsDrawStringLCD(content,contentU,Color,L,R,T,Flags,1.0); return;
@@ -3075,14 +3112,15 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
                           cx, +cy,
                           cx + fsc->width, +cy - fsc->height,
                           cx + fsc->width, +cy);
-
-        tnsUseMaskTexture(&f->TexBuffer);
-        tnsVertexArray2d(VertArr, 6);
-        tnsTexCoordArray2d(TexCoord, 6);
-        any=1;
+        
+        if(tns_ClipCharacterT2D(VertArr,TexCoord)){
+            tnsUseMaskTexture(&f->TexBuffer);
+            tnsVertexArray2d(VertArr, 6);
+            tnsTexCoordArray2d(TexCoord, 6);
+            any=1;
+        }
 
         sx += dx;
-        
         if(BreakNow){ break; }
     }
     if(any) tnsPackAs(GL_TRIANGLES);

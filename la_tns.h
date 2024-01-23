@@ -414,6 +414,12 @@ struct _tnsFont
     int CurrentY;
 };
 
+typedef struct _tnsStringClip tnsStringClip;
+struct _tnsStringClip{
+    laListItem Item;
+    int L,R,U,B;
+};
+
 typedef struct _tnsFontManager tnsFontManager;
 struct _tnsFontManager
 {
@@ -425,6 +431,9 @@ struct _tnsFontManager
     int BufferWidth;
 
     unsigned LastDlst;
+
+    laListHandle StringClips;
+    int L,R,U,B;
 };
 
 typedef struct _tnsFontBoundBox tnsFontBoundBox;
@@ -1392,6 +1401,9 @@ int tnsUseFont(char *name);
 int laStopFontService();
 
 void tfntResizeFontTexture(tnsFont* f, int size);
+
+void tnsPushStringClip(int L, int R, int U, int B);
+void tnsPopStringClip();
 
 int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono);
 int tnsStringGetWidth(char *content, int Count, int UseMono);
