@@ -968,15 +968,6 @@ void laui_LoopIndexNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laCo
 }
 
 
-
-int OPINV_AddInputMapperPage(laOperator* a, laEvent *e){
-    laRackPage* dp=memAcquire(sizeof(laRackPage));
-    strSafeSet(&dp->Name,"New Page");
-    lstAppendItem(&MAIN.InputMapping->Pages, dp);
-    memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentPage,dp); dp->RackType=LA_RACK_TYPE_INPUT;
-    laNotifyUsers("la.input_mapping"); laRecordAndPush(0,"la.input_mapping","Add Page", 0);
-    return LA_FINISHED;
-}
 int OPINV_AddNodesRack(laOperator* a, laEvent *e){
     laRackPage* dp=a->This?a->This->EndInstance:0; if(!dp) return LA_FINISHED;
     laNodeRack* ir=memAcquire(sizeof(laNodeRack));
@@ -986,36 +977,6 @@ int OPINV_AddNodesRack(laOperator* a, laEvent *e){
     laNotifyInstanceUsers(dp); laRecordInstanceDifferences(dp,"la_rack_page"); laPushDifferences("Add Rack", 0);
     return LA_FINISHED;
 
-}
-int OPINV_RebuildInputMapping(laOperator* a, laEvent *e){
-    laGraphRequestRebuild();
-    return LA_FINISHED;
-}
-int OPCHK_RemoveInputMappingPage(laPropPack *This, laStringSplitor *ss){
-    if ((!This) || (la_EnsureSubTarget(This->LastPs->p,0) != LA_PC_RACK_PAGE)) return 0;
-    laRackPage* dp=This->EndInstance; if(dp->ParentObject) return 0;
-    return 1;
-}
-int OPINV_RemoveInputMappingPage(laOperator* a, laEvent *e){
-    laRackPage* dp=a->This?a->This->EndInstance:0; if((!dp) || dp->ParentObject) return LA_CANCELED;
-    if(strSame(strGetArgumentString(a->ExtraInstructionsP,"confirm"),"true")){
-        strSafeDestroy(&dp->Name);
-        while(dp->Racks.pFirst){ laDestroyRack(dp->Racks.pFirst); }
-        while(lstPopPointer(&dp->Eval)); while(lstPopPointer(&dp->AlwaysBranchers));
-        if(MAIN.InputMapping->CurrentPage==dp){
-            laRackPage* adp=dp->Item.pNext?dp->Item.pNext:dp->Item.pPrev;
-            memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentPage,adp);
-        }laNotifyInstanceUsers(dp);
-        lstRemoveItem(&MAIN.InputMapping->Pages, dp); memLeave(dp);
-        laNotifyInstanceUsers(MAIN.InputMapping); laRecordAndPush(a->This,"","Remove input mapping page", 0);
-        return LA_FINISHED;
-    }
-    laEnableOperatorPanel(a,a->This,e->x,e->y,200,200,0,0,0,0,0,0,0,0,e);
-    return LA_RUNNING;
-}
-void laui_RemoveInputMappingPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn* c=laFirstColumn(uil);
-    laShowItemFull(uil,c,This,"remove_input_mapping_page",0,"confirm=true;text=Confirm",0,0);
 }
 
 laBaseNode* la_CreateNode(laNodeRack* ir, laBaseNodeType* NodeType){
@@ -1201,24 +1162,20 @@ void la_AddValuesNodeEnumValue(laProp* p){
     laAddEnumItemAs(p,"IDLE","Idle","Idle",0,0);
     laAddEnumItemAs(p,"ACTIVE","Active","Active",1,0);
 }
-void la_RegisterInputMapperOperators(){
+void la_RegisterBasicNodes(){
     laPropContainer *pc; laProp *p;
     laOperatorType *at;
     laEnumProp *ep;
 
-    laCreateOperatorType("LA_add_input_mapping_page", "Add Page", "Add a page for inpur mapping", 0,0,0,OPINV_AddInputMapperPage,0,'+',0);
     laCreateOperatorType("LA_add_rack", "Add Rack", "Add a rack for nodes", 0,0,0,OPINV_AddNodesRack,0,'+',0);
     at=laCreateOperatorType("OPINV_AddNode", "Add Node", "Add a node to the rack",0,0,0,OPINV_AddNode,OPMOD_AddNode,'+',0);
     at->UiDefine=laui_AddNode;
-    laCreateOperatorType("LA_input_mapping_rebuild", "Rebuild Input Mapping", "Rebuild input mapping for evaluation",0,0,0,OPINV_RebuildInputMapping,0,U'⭮',0);
     laCreateOperatorType("LA_move_node_to_rack", "Move Node", "Move node to another rack",0,0,0,OPINV_MoveNodeToRack,0,0,0);
     laCreateOperatorType("LA_delete_node", "Delete Node", "Delete this node",0,0,0,OPINV_DeleteNode,0,0,0);
     laCreateOperatorType("LA_move_rack", "Move Rack", "Move this rack",0,0,0,OPINV_MoveRack,0,0,0);
     laCreateOperatorType("LA_insert_rack", "Insert Rack", "Insert a new rack",0,0,0,OPINV_InsertRack,0,0,0);
     at=laCreateOperatorType("LA_delete_rack", "Delete Rack", "Delete a rack",0,0,0,OPINV_DeleteRack,OPMOD_FinishOnData,U'🞫',0);
     at->UiDefine=laui_DeleteRack;
-    laCreateOperatorType("LA_remove_input_mapping_page", "Remove Page", "Remove a input mapper page",OPCHK_RemoveInputMappingPage,0,0,OPINV_RemoveInputMappingPage,OPMOD_FinishOnData,L'🗴',0)
-        ->UiDefine=laui_RemoveInputMappingPage;
     
     pc=laAddPropertyContainer("la_node_rack", "Input Rack", "Input rack for putting input mapping nodes",0,0,sizeof(laNodeRack),lapost_NodeRack,0,1);
     laAddStringProperty(pc,"name","Name","Name of this rack",0,0,0,0,1,offsetof(laNodeRack,Name),0,0,0,0,LA_AS_IDENTIFIER);
@@ -1568,13 +1525,6 @@ int laRunPage(laRackPage* rp, uint64_t mask){
     return 1;
 }
 
-int la_RunInputMapping(){
-    MAIN.InputNeedsEval = 0;
-    return laRunPage(MAIN.InputMapping->CurrentPage, 1);
-}
-int la_RebuildInputMapping(){
-    return laRebuildPageEval(MAIN.InputMapping->CurrentPage);
-}
 
 //==================================================================================================
 

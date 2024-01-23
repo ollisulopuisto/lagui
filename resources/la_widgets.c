@@ -64,6 +64,7 @@ laWidget _LA_WIDGET_RAW={0};
 laWidget _LA_WIDGET_MAPPER={0};
 laWidget _LA_WIDGET_IMAGE={0};
 laWidget _LA_WIDGET_SCOPE={0};
+laWidget _LA_WIDGET_KNOB={0,LA_UI_FLAGS_KNOB};
 
 laWidget *LA_WIDGET_FIXED_GROUP=&_LA_WIDGET_FIXED_GROUP;
 laWidget *LA_WIDGET_TAB=&_LA_WIDGET_TAB;
@@ -108,6 +109,7 @@ laWidget *LA_WIDGET_RAW=&_LA_WIDGET_RAW;
 laWidget *LA_WIDGET_MAPPER=&_LA_WIDGET_MAPPER;
 laWidget *LA_WIDGET_IMAGE=&_LA_WIDGET_IMAGE;
 laWidget *LA_WIDGET_SCOPE=&_LA_WIDGET_SCOPE;
+laWidget *LA_WIDGET_KNOB=&_LA_WIDGET_KNOB;
 
 //============================================== [Draw]
 
@@ -211,6 +213,7 @@ int la_ColorSelectorGetMinWidth(laUiItem *ui){
 int la_ValueGetMinWidth(laUiItem *ui){
     int ExtraW=0;
     if(ui->Flags&LA_UI_FLAGS_NO_LABEL){ return LA_RH; }
+    if(ui->Flags&LA_UI_FLAGS_KNOB){ return LA_RH*TNS_MAX2(1,ui->Extra->HeightCoeff); }
     if((ui->Flags&LA_UI_FLAGS_EXPAND)&&(!(ui->Flags&LA_UI_FLAGS_NO_LABEL))){
         ExtraW+=tnsStringGetWidth(transLate(ui->PP.LastPs->p->Name),0,0);
     }
@@ -609,6 +612,16 @@ void la_IntDraw(laUiItem *ui, int h){
         if(IsKnob && !ui->Extra->Edit){
             real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=TNS_MIN2((_B-_U)/2.0f,(_R-_L)/2.0f);
             tnsUseNoTexture();
+            real dgx=0,dgy=0;
+            if(radius*2>(_B-_U)-LA_RH/5){ dgx = radius/1.5; }
+            if(radius*2>(_R-_L)-LA_RH/5){ dgy = radius/1.5; }
+
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
+            tnsVertex2d(_L, ctry-dgy); tnsVertex2d(_L, _U); tnsVertex2d(ctrx-dgx, _U); tnsPackAs(GL_LINE_STRIP);
+            tnsVertex2d(_R, ctry-dgy); tnsVertex2d(_R, _U); tnsVertex2d(ctrx+dgx, _U); tnsPackAs(GL_LINE_STRIP);
+            tnsVertex2d(_R, ctry+dgy); tnsVertex2d(_R, _B); tnsVertex2d(ctrx+dgx, _B); tnsPackAs(GL_LINE_STRIP);
+            tnsVertex2d(_L, ctry+dgy); tnsVertex2d(_L, _B); tnsVertex2d(ctrx-dgx, _B); tnsPackAs(GL_LINE_STRIP);
+                
             real verts[52];//24*2+ctr+overlap
             tnsMakeCircle2d(&verts[2],24,ctrx,ctry,radius,0);
             tnsVectorCopy2d(&verts[2],&verts[50]);
@@ -723,6 +736,16 @@ void la_FloatDraw(laUiItem *ui, int h){
         if(IsKnob && !ui->Extra->Edit){
             real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=TNS_MIN2((_B-_U)/2.0f,(_R-_L)/2.0f);
             tnsUseNoTexture();
+            real dgx=0,dgy=0;
+            if(radius*2>(_B-_U)-LA_RH/5){ dgx = radius/1.5; }
+            if(radius*2>(_R-_L)-LA_RH/5){ dgy = radius/1.5; }
+
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
+            tnsVertex2d(_L, ctry-dgy); tnsVertex2d(_L, _U); tnsVertex2d(ctrx-dgx, _U); tnsPackAs(GL_LINE_STRIP);
+            tnsVertex2d(_R, ctry-dgy); tnsVertex2d(_R, _U); tnsVertex2d(ctrx+dgx, _U); tnsPackAs(GL_LINE_STRIP);
+            tnsVertex2d(_R, ctry+dgy); tnsVertex2d(_R, _B); tnsVertex2d(ctrx+dgx, _B); tnsPackAs(GL_LINE_STRIP);
+            tnsVertex2d(_L, ctry+dgy); tnsVertex2d(_L, _B); tnsVertex2d(ctrx-dgx, _B); tnsPackAs(GL_LINE_STRIP);
+            
             real verts[52];//24*2+ctr+overlap
             tnsMakeCircle2d(&verts[2],24,ctrx,ctry,radius,0);
             tnsVectorCopy2d(&verts[2],&verts[50]);
@@ -734,9 +757,11 @@ void la_FloatDraw(laUiItem *ui, int h){
             tnsVertexArray2d(verts,24); tnsPackAs(GL_LINE_LOOP);
             if(Ranged){
                 real arc[52];  int arcindex[26]; // 12 slices 13 ends
-                real range = (real)(Data[i] - min) / (real)(max - min) * TNS_PI * 1.5;
-                tnsMakeArc2d(arc,12,ctrx,ctry,radius,TNS_PI*2.75, TNS_PI*2.75 + range);
-                tnsMakeArc2d(&arc[26],12,ctrx,ctry,radius*0.6,TNS_PI*2.75, TNS_PI*2.75 + range);
+                real range,rstart;
+                if(min<0&&max>0){ rstart=TNS_PI*3.5; range = (real)(Data[i]) / (real)(max) * TNS_PI * 1.5 * max/(max-min);}
+                else{ rstart=TNS_PI*2.75; range = (real)(Data[i] - min) / (real)(max - min) * TNS_PI * 1.5; }
+                tnsMakeArc2d(arc,12,ctrx,ctry,radius,rstart, rstart + range);
+                tnsMakeArc2d(&arc[26],12,ctrx,ctry,radius*0.6,rstart, rstart + range);
                 tnsMakeBridgedIndex(arcindex, 13, 0, 0);
                 real *color = laThemeColor(bt,LA_BT_TEXT|ui->State); //tnsColor4d(LA_COLOR3(color),0.3);
                 tnsColor4dv(color);

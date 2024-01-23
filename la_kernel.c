@@ -1167,10 +1167,9 @@ int laGetReadyWith(laInitArguments* ia){
     arrEnsureLength(&MAIN.InputBufU,0,&MAIN.InputBufUMax,sizeof(uint32_t));
 
     arrEnsureLength(&MAIN.NodeTypes,0,&MAIN.NodeTypeMax,sizeof(laBaseNode*));
-
-    MAIN.InputMapping=memAcquire(sizeof(laRackPageCollection));
-    //MAIN.Drivers=memAcquire(sizeof(laRackPageCollection));
     
+    MAIN.InputMapping=memAcquire(sizeof(laInputMappingBundle));
+
     MAIN.Animation=memAcquire(sizeof(laAnimation));
     MAIN.Audio=memAcquire(sizeof(laAudio));
 
@@ -1200,7 +1199,7 @@ int laGetReadyWith(laInitArguments* ia){
     MAIN.SolidShadowLength = 20;
     MAIN.WireColorSlices = 16;
     MAIN.WireThickness = 5;
-    MAIN.WireSaggyness = 5;
+    MAIN.WireSaggyness = 0.5;
 
     laAddResourceFolder(".");
 
@@ -1230,7 +1229,8 @@ int laGetReadyWith(laInitArguments* ia){
 
     la_InitControllers();
     la_RegisterControllerProps();
-    la_RegisterInputMapperOperators();
+    
+    la_RegisterBasicNodes();
     tns_RegisterNodes();
 
     la_InitThreadEnviornment();
@@ -1334,6 +1334,7 @@ void laSaveUserPreferences(){
     laUDF* udf=laPrepareUDF(path);
     laWriteProp(udf,"la.windows");
     laWriteProp(udf,"la.user_preferences");
+    laWriteProp(udf,"la.input_mapping");
     for(laListItemPointer* lip=MAIN.ExtraPreferencePaths.pFirst;lip;lip=lip->pNext){
         laWriteProp(udf,lip->p);
     }
@@ -1383,6 +1384,26 @@ void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFu
     MAIN.PreferencePageResource=PreferencePageResource; MAIN.PreferencePageTheme=PreferencePageTheme;
 }
 
+laInputMapping* laNewInputMapping(char* Name){
+    laInputMapping* im=memAcquireHyper(sizeof(laInputMapping)); lstAppendItem(&MAIN.InputMapping->InputMappings,im);
+    memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentInputMapping,im);
+    strSafeSet(&im->Name,Name);
+}
+laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* TargetMessage){
+    laInputMappingEntry* e=memAcquire(sizeof(laInputMappingEntry)); lstAppendItem(&im->Entries,e);
+    e->DeviceType = DeviceType; e->JoystickDevice=JoystickDevice; e->SpecialKeyBits=SpecialKeyBit;
+    memAssignRef(e,&e->Parent,im);
+    if(TargetMessage){ strSafeSet(&e->TargetMessage,TargetMessage); } if(Key){ strSafeSet(&e->Key,Key); }
+}
+void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e){
+    memAssignRef(e,&e->Parent,0); lstRemoveItem(&im->Entries,e); strSafeDestroy(&e->TargetMessage); strSafeDestroy(&e->Key); memFree(e);
+}
+void laRemoveInputMapping(laInputMapping* im){
+    laInputMappingEntry* e; while(e=im->Entries.pFirst){ laRemoveInputMappingEntry(im,e); }
+    laInputMapping* use=im->Item.pNext?im->Item.pNext:im->Item.pPrev;
+    memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentInputMapping,use);
+    lstRemoveItem(&MAIN.InputMapping->InputMappings,im); strSafeDestroy(&im->Name); memFree(im);
+}
 
 //MSG====================================================
 
@@ -5831,7 +5852,7 @@ void la_SendWireVerts(real x1, real y1, real x2, real y2, real circle_r){
     tnsVector2d v1,vi,v2,v1s,v2s; real dist=0;
     v1[0]=x1; v1[1]=y1; v2[0]=x2; v2[1]=y2;
     tnsInterpolate2dv(v1,v2,0.5,vi);
-    if(MAIN.WireSaggyness>0.01){ dist=tnsDist2dv(v1,v2); vi[1]+=log(dist+1)*MAIN.WireSaggyness; }
+    if(MAIN.WireSaggyness>0.01){ dist=tnsDist2dv(v1,v2); vi[1]+=dist*MAIN.WireSaggyness; }
     tnsVectorMinus2d(v1s,vi,v1); tnsNormalizeSelf2d(v1s); tnsVectorMultiSelf2d(v1s,circle_r);
     tnsVectorMinus2d(v2s,vi,v2); tnsNormalizeSelf2d(v2s); tnsVectorMultiSelf2d(v2s,circle_r);
     tnsVectorAccum2d(v1, v1s); tnsVectorAccum2d(v2, v2s);
@@ -7623,8 +7644,7 @@ void laMainLoop(){
 
         la_UpdateControllerStatus();
 
-        if(MAIN.GraphNeedsRebuild){ la_RebuildInputMapping(); MAIN.GraphNeedsRebuild = 0; }
-        if(MAIN.InputNeedsEval){ la_RunInputMapping(); }
+        if(MAIN.GraphNeedsRebuild){ MAIN.GraphNeedsRebuild = 0; }
 
         for (w=MAIN.Windows.pFirst;w;w = NextW){
             NextW = w->Item.pNext;

@@ -304,6 +304,7 @@ STRUCTURE(laInitArguments){
 
 NEED_STRUCTURE(laAnimation);
 NEED_STRUCTURE(laAudio);
+NEED_STRUCTURE(laInputMappingBundle);
 
 STRUCTURE(LA){
     laListItem Hyper;
@@ -525,6 +526,8 @@ STRUCTURE(LA){
 
     //preference:
 
+    laInputMappingBundle* InputMapping;
+
     //color
     real ColorPickerGamma;
     real ViewportHalftoneFactor;
@@ -568,8 +571,7 @@ STRUCTURE(LA){
 
     int GraphNeedsRebuild; // current mechanism only allows global.
     int InputNeedsEval;
-    laRackPageCollection* InputMapping;
-    //laRackPageCollection* Drivers;
+    
     laListHandle NodeCategories;
     laNodeCategory* CurrentNodeCategory;
     int FilterNodeCategory;
@@ -1176,6 +1178,7 @@ extern laWidget *LA_WIDGET_RAW;
 extern laWidget *LA_WIDGET_MAPPER;
 extern laWidget *LA_WIDGET_IMAGE;
 extern laWidget *LA_WIDGET_SCOPE;
+extern laWidget *LA_WIDGET_KNOB;
 
 #define LA_CONDITION_TRUE 1
 #define LA_CONDITION_FALSE 2
@@ -1413,6 +1416,29 @@ STRUCTURE(laOperator){
     laSafeString* RuntimeHint;
 };
 
+#define LA_INPUT_DEVICE_KEYBOARD 0
+#define LA_INPUT_DEVICE_JOYSTICK 1
+
+STRUCTURE(laInputMapping){
+    laListItem Item;
+    laSafeString* Name;
+    laListHandle Entries;
+};
+STRUCTURE(laInputMappingEntry){
+    laListItem Item;
+    laInputMapping* Parent;
+    int DeviceType;
+    int JoystickDevice;
+    laSafeString* Key; int KeyValue;
+    int SpecialKeyBits;
+    laSafeString* TargetMessage; int MessageValue;
+};
+STRUCTURE(laInputMappingBundle){
+    void* _pad;
+    laListHandle InputMappings;
+    laInputMapping* CurrentInputMapping;
+};
+
 #define LA_JS_MAX_AXES 32
 #define LA_JS_MAX_BUTTONS 128
 STRUCTURE(laController){
@@ -1438,7 +1464,7 @@ void la_RegisterControllerProps();
 laPropContainer* laget_ControllerType(laController* c);
 laController* la_FindControllerWithID(int id);
 
-void la_RegisterInputMapperOperators();
+void la_RegisterBasicNodes();
 
 #define LA_DAG_FLAG_ERR  0
 #define LA_DAG_FLAG_TEMP 1
@@ -1448,16 +1474,12 @@ int laRebuildPageEval(laRackPage* rp);
 int laRunPage(laRackPage* rp, uint64_t mask);
 
 void laGraphRequestRebuild();
-void laMappingRequestEval();
-int la_RebuildInputMapping();
-int la_RunInputMapping();
 
 int la_RunDrivers();
 
 void lapost_Node(laBaseNode *bn);
 
 laBaseNode* la_CreateDriverNode(laNodeRack* ir, laBaseNodeType* NodeType);
-laBaseNode* la_CreateInputMapperNode(laNodeRack* ir, laBaseNodeType* NodeType);
 
 void* laget_InstanceSelf(void* instace);
 laPropContainer* laget_BaseNodeType(laBaseNode* bn);
@@ -1747,7 +1769,7 @@ STRUCTURE(laSynth){
 STRUCTURE(laSynthNodeFM){
     laBaseNode Base;
     int Slow;
-    real Frequency;
+    real Frequency,rInfluence;
     laNodeInSocket* InFrequency;
     laNodeOutSocket* Out;
     //runtime
@@ -1768,7 +1790,7 @@ STRUCTURE(laSynthNodeNoise){
 
 STRUCTURE(laSynthNodeVCA){
     laBaseNode Base;
-    real Amp;
+    real Amp, rInfluence;
     laNodeInSocket* In;
     laNodeInSocket* InAmp;
     laNodeOutSocket* Out;
@@ -1796,11 +1818,11 @@ STRUCTURE(laSynthNodeOutput){
 
 STRUCTURE(laSynthNodeEnvelope){
     laBaseNode Base;
-    laNodeInSocket* Trigger; int bTrigger; int Triggered;
-    laNodeInSocket* Attack; real rAttack;
-    laNodeInSocket* Delay; real rDelay;
-    laNodeInSocket* Sustain; real rSustain;
-    laNodeInSocket* Release; real rRelease;
+    laNodeInSocket* Trigger,*Gate; real rGate; int bTrigger; int Triggered;
+    laNodeInSocket* Attack;  real rAttack,iAttack;
+    laNodeInSocket* Delay;   real rDelay,iDelay;
+    laNodeInSocket* Sustain; real rSustain,iSustain;
+    laNodeInSocket* Release; real rRelease,iRelease;
     laNodeOutSocket* Out; real* OutSamples;
     real Time,ReleaseTime,AtLevel;
 };
@@ -2083,6 +2105,11 @@ void laSetCleanupCallback(laCleanupF Cleanup);
 void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName);
 void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
 void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);
+
+laInputMapping* laNewInputMapping(char* Name);
+laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* TargetMessage);
+void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e);
+void laRemoveInputMapping(laInputMapping* im);
 
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
