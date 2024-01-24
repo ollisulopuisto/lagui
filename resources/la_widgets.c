@@ -2881,6 +2881,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
     int IsTerminal=ui->Flags&LA_UI_FLAGS_TERMINAL_INPUT;
+    int ImmediateInput=ui->Flags&LA_UI_FLAGS_IMMEDIATE_INPUT;
 
     if (!laIsInUiItem(ui, e->x, e->y)){
         if (ui->State != LA_UI_EDITING){
@@ -2957,7 +2958,12 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
     }
 
     if (ui->State == LA_UI_EDITING){
-        if (la_ProcessTextEdit(e, se, ui))laRedrawCurrentPanel();
+        if (la_ProcessTextEdit(e, se, ui)){
+            laRedrawCurrentPanel();
+            if(ImmediateInput){
+                buf=strGetEditString(uit->Edit,0); laSetString(&ui->PP, buf); free(buf);
+            }
+        }
         return LA_RUNNING;
     }
 
@@ -3151,7 +3157,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
         char *cmd;
         if ((!(cmd = strGetArgumentString(ui->Instructions, "feedback"))) ||
             (!strSame(cmd, "NONE"))) {
-          laConfirmInt(a, 0, LA_CONFIRM_DATA);
+            laConfirmPointer(a, uil->Instance, la_EnsureSubTarget(ui->PP.LastPs->p, uil->Instance), LA_CONFIRM_DATA);
         }
         laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance,
                             uil->Instance);

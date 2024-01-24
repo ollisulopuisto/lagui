@@ -1549,14 +1549,22 @@ void laui_InputMappingEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, 
     laColumn* c=laFirstColumn(uil);
 
     laUiItem* b=laBeginRow(uil,c,0,0);
+
+    laShowItem(uil,c,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
+
     laShowItem(uil,c,This,"device_type");
     laUiItem* b1=laOnConditionThat(uil,c,laEqual(laPropExpression(This,"device_type"),laIntExpression(LA_INPUT_DEVICE_JOYSTICK)));{
         laShowItem(uil,c,This,"joystick_device");
     }laEndCondition(uil,b1);
 
-    laShowItem(uil,c,This,"key")->Expand=1; laShowItem(uil,c,This,"message")->Expand=1;
-    laShowItem(uil,c,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
-        
+    laShowItem(uil,c,This,"key")->Expand=1;
+    laShowItem(uil,c,This,"select_key")->Flags|=LA_UI_FLAGS_ICON;
+
+    
+    laShowItem(uil,c,This,"signal")->Expand=1;
+    //laShowItemFull(uil,c,This,"signal_selection",LA_WIDGET_COLLECTION_SELECTOR,0,0,0)->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;
+    laShowItem(uil,c,This,"select_signal")->Flags|=LA_UI_FLAGS_ICON;
+
     laEndRow(uil,b);
 }
 void laui_InputMapping(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){

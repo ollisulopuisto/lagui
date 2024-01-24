@@ -414,6 +414,10 @@ STRUCTURE(LA){
 
     laHash256 OperatorTypeHash;
 
+    //laHash256 CustomCommandHash;
+    laSafeString* SignalFilter;
+    laListHandle CustomSignals;
+
     laListHandle ExtraExtensions;
     laListHandle ExtraPreferencePaths;
     laListHandle ExtraPreferencePages;
@@ -1126,6 +1130,7 @@ STRUCTURE(laWidget){
 #define LA_UI_FLAGS_COLORFUL LA_UI_FLAGS_ICON
 
 #define LA_UI_FLAGS_TERMINAL_INPUT LA_UI_FLAGS_COLOR_SPACE_CLAY
+#define LA_UI_FLAGS_IMMEDIATE_INPUT LA_UI_FLAGS_CYCLE
 
 #define LA_UI_FLAGS_MOMENTARY (LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_NODE_CONTAINER)
 #define LA_UI_FLAGS_KNOB LA_UI_FLAGS_NODE_CONTAINER
@@ -1380,6 +1385,8 @@ STRUCTURE(laConfirmData){
     real FData;
     void *CustomData;
     char *StrData;
+    void* PointerData;
+    laPropContainer* PointerType;
     laConfirmDataDestroyFunc Destroy;
 };
 
@@ -1408,6 +1415,7 @@ STRUCTURE(laOperator){
 
     int Using;
     int StopNow;
+    int ModalOver;
 
     laPanel *ToPanel;
     laPanel *OperatorPanel;
@@ -1431,12 +1439,23 @@ STRUCTURE(laInputMappingEntry){
     int JoystickDevice;
     laSafeString* Key; int KeyValue;
     int SpecialKeyBits;
-    laSafeString* TargetMessage; int MessageValue;
+    laSafeString* Signal; int SignalValue;
 };
 STRUCTURE(laInputMappingBundle){
     void* _pad;
     laListHandle InputMappings;
     laInputMapping* CurrentInputMapping;
+};
+
+#define LA_SIGNAL_NEW 1
+#define LA_SIGNAL_DELETE 2
+#define LA_SIGNAL_CONFIRM 3
+
+STRUCTURE(laCustomSignal){
+    laListItem Item;
+    //laListItem Item2;
+    laSafeString* Name;
+    int Signal;
 };
 
 #define LA_JS_MAX_AXES 32
@@ -1904,6 +1923,7 @@ void la_RegisterBuiltinTemplates();
 void la_RegisterWindowKeys();
 void la_RegisterGeneralProps();
 void la_RegisterInternalProps();
+void la_RegisterDefaultSignals();
 
 void la_RegisterAnimationResources();
 
@@ -2106,10 +2126,15 @@ void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras
 void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
 void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);
 
+laCustomSignal* laFindSignal(char* Name);
+void laInputMappingUpdateSignal(laInputMappingEntry* ime);
 laInputMapping* laNewInputMapping(char* Name);
-laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* TargetMessage);
+laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* Signal);
 void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e);
 void laRemoveInputMapping(laInputMapping* im);
+
+laCustomSignal* laNewCustomSignal(char* Name, int Signal);
+void laRemoveCustomSignal(laCustomSignal* cs);
 
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
@@ -2165,6 +2190,8 @@ laPanel *laDefineAndEnableMenuPanel(laPanel *Attachment, laOperator *a, laPropPa
 laPanel *laEnableOperatorPanel(laOperator *For, laPropPack *This, int X, int Y, int W, int H, int MaxW, int MaxH, int MinW, int MinH, int SnapL, int SnapR, int SnapT, int SnapB, laEvent *e);
 laPanel *laEnableYesNoPanel(laOperator *a, laPanel *Attachment, char *Title, char *Message, int X, int Y, int W, laEvent *e);
 laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, char *Message, int X, int Y, int W, laEvent *e);
+
+void laOperatorModalOver(laOperator* For);
 
 void la_PropPanelUserRemover(void* This, laItemUserLinker* iul);
 
@@ -2380,6 +2407,7 @@ void la_StopAllOperators();
 
 int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui);
 
+void laConfirmPointer(laOperator *a, void* Data,laPropContainer* PointerType, int mode);
 void laConfirmInt(laOperator *a, int Data, int mode);
 void laConfirmFloat(laOperator *a, real Data, int mode);
 void laConfirmString(laOperator *a, char *Str, int mode);

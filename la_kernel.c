@@ -1211,6 +1211,7 @@ int laGetReadyWith(laInitArguments* ia){
     la_MakeTranslations();
 
     //tns_RegisterResourcesForSoftwareRender();
+    la_RegisterDefaultSignals();
     la_RegisterGeneralProps();
     la_RegisterBuiltinTemplates();
     la_RegisterMainThemes();
@@ -1384,25 +1385,45 @@ void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFu
     MAIN.PreferencePageResource=PreferencePageResource; MAIN.PreferencePageTheme=PreferencePageTheme;
 }
 
+laCustomSignal* laFindSignal(char* Name){
+    for(laCustomSignal* cs=MAIN.CustomSignals.pFirst;cs;cs=cs->Item.pNext){ if(strSame(SSTR(cs->Name),Name)) return cs; }
+    return 0;
+}
+void laInputMappingUpdateSignal(laInputMappingEntry* ime){
+    if(ime->DeviceType == LA_INPUT_DEVICE_KEYBOARD){ char* str=SSTR(ime->Key); if(str&&str[0]){ int adv; ime->KeyValue=laToUnicode(str,&adv); }else{ ime->KeyValue=0; } }
+    if(ime->DeviceType == LA_INPUT_DEVICE_JOYSTICK){ int key=0; sscanf(SSTR(ime->Key),"%d",&key); ime->KeyValue=key; }
+    char* signal = SSTR(ime->Signal);
+    laCustomSignal *cs=laFindSignal(signal); if(cs){ ime->SignalValue=cs->Signal; }else{ ime->SignalValue=0;}
+}
 laInputMapping* laNewInputMapping(char* Name){
     laInputMapping* im=memAcquireHyper(sizeof(laInputMapping)); lstAppendItem(&MAIN.InputMapping->InputMappings,im);
     memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentInputMapping,im);
     strSafeSet(&im->Name,Name);
 }
-laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* TargetMessage){
+laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* Signal){
     laInputMappingEntry* e=memAcquire(sizeof(laInputMappingEntry)); lstAppendItem(&im->Entries,e);
     e->DeviceType = DeviceType; e->JoystickDevice=JoystickDevice; e->SpecialKeyBits=SpecialKeyBit;
     memAssignRef(e,&e->Parent,im);
-    if(TargetMessage){ strSafeSet(&e->TargetMessage,TargetMessage); } if(Key){ strSafeSet(&e->Key,Key); }
+    if(Signal){ strSafeSet(&e->Signal,Signal); } if(Key){ strSafeSet(&e->Key,Key); }
+    laInputMappingUpdateSignal(e);
 }
 void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e){
-    memAssignRef(e,&e->Parent,0); lstRemoveItem(&im->Entries,e); strSafeDestroy(&e->TargetMessage); strSafeDestroy(&e->Key); memFree(e);
+    memAssignRef(e,&e->Parent,0); lstRemoveItem(&im->Entries,e); strSafeDestroy(&e->Signal); strSafeDestroy(&e->Key); memFree(e);
 }
 void laRemoveInputMapping(laInputMapping* im){
     laInputMappingEntry* e; while(e=im->Entries.pFirst){ laRemoveInputMappingEntry(im,e); }
     laInputMapping* use=im->Item.pNext?im->Item.pNext:im->Item.pPrev;
     memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentInputMapping,use);
     lstRemoveItem(&MAIN.InputMapping->InputMappings,im); strSafeDestroy(&im->Name); memFree(im);
+}
+
+laCustomSignal* laNewCustomSignal(char* Name, int Signal){
+    laCustomSignal* cs=memAcquire(sizeof(laCustomSignal)); lstAppendItem(&MAIN.CustomSignals,cs);
+    strSafeSet(&cs->Name,Name); cs->Signal = Signal;
+    return cs;
+}
+void laRemoveCustomSignal(laCustomSignal* cs){
+    strSafeDestroy(&cs->Name); lstRemoveItem(&MAIN.CustomSignals,cs); memFree(cs);
 }
 
 //MSG====================================================
@@ -3567,6 +3588,10 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
     laInvokeUi(a, "LA_modal_panel_operator", e, p, 0, 1);
 
     return p;
+}
+
+void laOperatorModalOver(laOperator* For){
+    For->ModalOver = 1;
 }
 
 void laDeferredRedraw(laPanel* p){
@@ -6675,7 +6700,7 @@ void *la_DestroyOperator(laOperator **a, laListHandle *Operators, int OnlyThisOn
     laOperator *ac = ((*a)->Child);
     void *Ret = 0;
 
-    if (!OnlyThisOne && ac && la_OperatorExists(ac) && !ac->Using){
+    if (!OnlyThisOne && ac && la_OperatorExists(ac) && !ac->Using && !ac->ModalOver){
         la_DestroyOperator(&ac, Operators, OnlyThisOne);
     }
 
@@ -6801,7 +6826,8 @@ int laInvokeP(laOperator *From, laOperatorType *at, laEvent *e, laPropPack *This
     }
 
     if (!a->StopNow && (rev&LA_BLOCK || rev&LA_PASS_ON)){
-        lstAppendItem(&MAIN.CurrentWindow->PendingOperators, a);
+        if(a->ModalOver){ lstPushItem(&MAIN.CurrentWindow->PendingOperators, a); }
+        else{ lstAppendItem(&MAIN.CurrentWindow->PendingOperators, a); }
         a->State = rev;
         a->PP.EndInstance = a->CustomData;
         if (a->PP.LastPs) a->PP.LastPs->Type = U'.';
@@ -6866,7 +6892,8 @@ int laInvokePCreateThis(laOperator *From, laOperatorType *at, laEvent *e, laProp
     }
 
     if (!a->StopNow && (rev&LA_BLOCK || rev&LA_PASS_ON)){
-        lstAppendItem(&MAIN.CurrentWindow->PendingOperators, a);
+        if(a->ModalOver){ lstPushItem(&MAIN.CurrentWindow->PendingOperators, a); }
+        else{ lstAppendItem(&MAIN.CurrentWindow->PendingOperators, a); }
         a->State = rev;
         a->PP.EndInstance = a->CustomData;
     }else
@@ -6982,30 +7009,25 @@ void la_StopAllOperators(){
 
 void la_DestroyConfirmData(laConfirmData **cd){
     if((!cd)||!(*cd)) return;
-    if ((*cd)->CustomData) (*cd)->Destroy((*cd)->CustomData);
+    if ((*cd)->CustomData && (*cd)->Destroy) (*cd)->Destroy((*cd)->CustomData);
     if ((*cd)->StrData) free((*cd)->StrData);
     FreeMem((*cd));
     (*cd) = 0;
 }
+void laConfirmPointer(laOperator *a, void* Data,laPropContainer* PointerType, int mode){
+    laOperator *ai = a; laConfirmData *cd = CreateNew(laConfirmData);
+    cd->PointerData = Data; cd->Mode = mode; cd->PointerType=PointerType;
+    ai->NextConfirmData = cd; laRetriggerOperators();
+}
 void laConfirmInt(laOperator *a, int Data, int mode){
-    laOperator *ai = a;
-    laConfirmData *cd = CreateNew(laConfirmData);
-
-    cd->IData = Data;
-    cd->Mode = mode;
-
-    ai->NextConfirmData = cd;
-    laRetriggerOperators();
+    laOperator *ai = a;laConfirmData *cd = CreateNew(laConfirmData);
+    cd->IData = Data; cd->Mode = mode;
+    ai->NextConfirmData = cd; laRetriggerOperators();
 }
 void laConfirmFloat(laOperator *a, real Data, int mode){
-    laOperator *ai = a;
-    laConfirmData *cd = CreateNew(laConfirmData);
-
-    cd->FData = Data;
-    cd->Mode = mode;
-
-    ai->NextConfirmData = cd;
-    laRetriggerOperators();
+    laOperator *ai = a;laConfirmData *cd = CreateNew(laConfirmData);
+    cd->FData = Data; cd->Mode = mode;
+    ai->NextConfirmData = cd; laRetriggerOperators();
 }
 void laConfirmString(laOperator *a, char *Str, int mode){
     laOperator *ai = a;
@@ -7038,6 +7060,8 @@ int laConfirmSameDataIfAny(laOperator *a){
     //cd->CustomData = cd->CustomData;
     cd->IData = ai->ConfirmData->IData;
     cd->FData = ai->ConfirmData->FData;
+    cd->PointerData = ai->ConfirmData->PointerData;
+    cd->PointerType = a->ConfirmData->PointerType;
     cd->StrData = buf;
     cd->Mode = ai->ConfirmData->Mode;
     cd->Destroy = ai->ConfirmData->Destroy;
@@ -7348,8 +7372,6 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
         }
 
         if (a->State & LA_BLOCK){ Result = a->Type->Modal(a, e); }
-
-        //la_PrintOperatorStack();
         
         if (a->Type->ExtraMark & LA_EXTRA_TO_PANEL){
             laLocalToWindow(a, a->ToPanel, &e->x, &e->y);
@@ -7382,6 +7404,9 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
         if (Result & LA_FINISH || Result == LA_CANCEL || (a->StopNow && a->Using == 0)){
             if (a->Type->Exit) a->Type->Exit(a, Result);
             la_DestroyOperator(&a, Operators, 0);
+            int found=0;
+            for(laOperator*iop=Operators->pFirst;iop;iop=iop->Item.pNext){ if(iop==NextA){found=1;} }
+            if(!found){ NextA=0; }
             if(Result == LA_OPERATOR_CALLS_SHUTOFF){ return 0; }
         }
 
