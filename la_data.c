@@ -1355,7 +1355,12 @@ int laSetIntArraySingle(laPropPack *pp, int index, int n){
             return 1;
         }elif (pp->LastPs->p->Offset>=0){
             int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
-            src[index] = n; laNotifyUsersPP(pp); return 1;
+            switch(pp->LastPs->p->ElementBytes){
+                default: case 4: src[index] = n; break;
+                case 2: ((short*)src)[index]=n; break;
+                case 1: ((char*)src)[index]=n; break;
+            }
+            laNotifyUsersPP(pp); return 1;
         }
     }
     return 0;
@@ -1382,9 +1387,15 @@ int laSetIntArrayAll(laPropPack *pp, int n){
                 p->SetArr(pp->LastPs->UseInstance, i, n);
             }
         }elif (pp->LastPs->p->Offset>=0){
-            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
-            for (i; i < len; i++){ src[i] = n; }
+            for (i; i < len; i++){ 
+                switch(pp->LastPs->p->ElementBytes){
+                    default: case 4: src[i] = n; break;
+                    case 2: ((short*)src)[i]=n; break;
+                    case 1: ((char*)src)[i]=n; break;
+                }
+            }
         }
         laNotifyUsersPP(pp);
         return 1;
@@ -1430,7 +1441,11 @@ int laSetIntArrayAllArray(laPropPack *pp, int *arr){
             int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
             for (i; i < len; i++){
-                src[i] = arr[i];
+                switch(pp->LastPs->p->ElementBytes){
+                    default: case 4: src[i] =arr[i]; break;
+                    case 2: ((short*)src)[i]=arr[i]; break;
+                    case 1: ((char*)src)[i]=arr[i]; break;
+                }
             }
         }
         laNotifyUsersPP(pp);
@@ -1452,7 +1467,11 @@ int laGetIntArray(laPropPack *pp, int *result){
             if(len==1){ *result=laGetInt(pp); return 1; }
             if(pp->LastPs->p->Offset>=0){
                 int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
-                memcpy(result, src, len * sizeof(int));
+                switch(pp->LastPs->p->ElementBytes){
+                    default: case 4: memcpy(result, src, len * sizeof(int)); break;
+                    case 2: for(int i=0;i<len;i++){ result[i]=((short*)src)[i]; }
+                    case 1: for(int i=0;i<len;i++){ result[i]=((char*)src)[i]; }
+                }
             }else{ *result=0; }
             return 1;
         }else{

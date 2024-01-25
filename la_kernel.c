@@ -1228,8 +1228,8 @@ int laGetReadyWith(laInitArguments* ia){
     laFinalizeUiTemplates();
     laFinalizeOperators();
 
-    la_InitControllers();
     la_RegisterControllerProps();
+    la_InitControllers();
     
     la_RegisterBasicNodes();
     tns_RegisterNodes();
@@ -7457,6 +7457,7 @@ int la_HandleEvents(laWindow *w){
 
             memFree(e);
         }
+        MAIN.ControllerHasNewAxis = MAIN.ControllerHasNewKey = 0;
         if (!MAIN.ReTriggerOperators) break;
     }
     la_UpdateOperatorHints(w);

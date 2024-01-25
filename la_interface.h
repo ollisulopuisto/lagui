@@ -320,6 +320,8 @@ STRUCTURE(LA){
 #endif
 
     laListHandle Controllers; int NextControllerID;
+    u8bit LastControllerKey, LastControllerKeyDevice, ControllerHasNewKey;
+    u8bit LastControllerAxis, LastControllerAxisDevice, ControllerHasNewAxis;
 
     laListHandle Windows;
     laListHandle WastedPanels;
@@ -1436,7 +1438,7 @@ STRUCTURE(laInputMappingEntry){
     laListItem Item;
     laInputMapping* Parent;
     int DeviceType;
-    int JoystickDevice;
+    int JoystickDevice; int Axis, Button;
     laSafeString* Key; int KeyValue;
     int SpecialKeyBits;
     laSafeString* Signal; int SignalValue;
@@ -1458,7 +1460,7 @@ STRUCTURE(laCustomSignal){
     int Signal;
 };
 
-#define LA_JS_MAX_AXES 32
+#define LA_JS_MAX_AXES 64
 #define LA_JS_MAX_BUTTONS 128
 STRUCTURE(laController){
     laListItem Item;
@@ -1467,16 +1469,19 @@ STRUCTURE(laController){
     int fd; //device;
     int NumButtons; int NumAxes; int UserAssignedID; int Error;
     int InternalType; // used to identify models and use specific props.
-    int AxisValues[LA_JS_MAX_AXES];
-    int AxisMaxes[LA_JS_MAX_AXES]; // original max scaled to 32767;
+    short AxisValues[LA_JS_MAX_AXES],SaveAxisValues[LA_JS_MAX_AXES];
+    int AxisMaxes[LA_JS_MAX_AXES];
     int AxisMins[LA_JS_MAX_AXES];
-    int AxisLimitMaxes[LA_JS_MAX_AXES]; // calibrated max;
-    int AxisLimitMins[LA_JS_MAX_AXES];
-    int AxisCenterMaxes[LA_JS_MAX_AXES]; // calibrated center;
-    int AxisCenterMins[LA_JS_MAX_AXES];
+    short AxisLimitMaxes[LA_JS_MAX_AXES]; // calibrated max;
+    short AxisLimitMins[LA_JS_MAX_AXES];
+    short AxisCenterMaxes[LA_JS_MAX_AXES]; // calibrated center;
+    short AxisCenterMins[LA_JS_MAX_AXES];
     char ButtonValues[LA_JS_MAX_BUTTONS];
-    u8bit ButtonsMap[128];
-    u8bit AxisMap[64];
+
+    u8bit ButtonsMap[LA_JS_MAX_BUTTONS];
+    u8bit AxisMap[LA_JS_MAX_AXES];
+    laSafeString* ButtonNames[LA_JS_MAX_BUTTONS];
+    laSafeString* AxisNames[LA_JS_MAX_AXES];
 };
 
 void la_InitControllers();
@@ -1484,6 +1489,11 @@ void la_UpdateControllerStatus();
 void la_RegisterControllerProps();
 laPropContainer* laget_ControllerType(laController* c);
 laController* la_FindControllerWithID(int id);
+
+char* laControllerIDGetAxisName(int id, int axis);
+char* laControllerIDGetButtonName(int id, int button);
+int laControllerIDGetAxis(int id, char* name);
+int laControllerIDGetButton(int id, char* name);
 
 void la_RegisterBasicNodes();
 

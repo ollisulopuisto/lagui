@@ -794,7 +794,9 @@ void laui_InputMappingEntrySignalSelector(laUiList *uil, laPropPack *Base, laPro
 
 STRUCTURE(laKeyDetectorData){
     int pad;
+    int IsController;
     int Key;
+    int Button, Axis, Device;
     laSafeString* Str;
 };
 int OPEXT_InputMappingEntrySelectKey(laOperator* a,int exitmode){
@@ -805,7 +807,7 @@ int OPEXT_InputMappingEntrySelectKey(laOperator* a,int exitmode){
 int OPINV_InputMappingEntrySelectKey(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMappingEntry* ime=a->This->EndInstance;
     a->CustomData = memAcquire(sizeof(laKeyDetectorData));
-    laEnableOperatorPanel(a,a->This,e->x-LA_RH*5,e->y-LA_RH,LA_RH*10,LA_RH*10,LA_RH*20,LA_RH*20,0,0,0,0,0,0,e);
+    laEnableOperatorPanel(a,a->This,e->x-LA_RH*5,e->y-LA_RH,LA_RH*10,LA_RH*10,LA_RH*20,LA_RH*20,LA_RH*20,0,0,0,0,0,e);
     laOperatorModalOver(a);
     return LA_RUNNING;
 }
@@ -813,18 +815,25 @@ int OPMOD_InputMappingEntrySelectKey(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMappingEntry* ime=a->This->EndInstance;
     laKeyDetectorData* kdd=a->CustomData; if(!kdd){ return LA_FINISHED; }
     char buf[64],*_next=buf;
-    if(ime->DeviceType == LA_INPUT_DEVICE_KEYBOARD){
-        if(e->Type == LA_KEY_DOWN || e->Type == LA_KEY_UP){
-            kdd->Key = e->key; laToUTF8(e->key,buf,&_next); *_next=0; strSafeSet(&kdd->Str,buf);
-            laNotifyInstanceUsers(kdd);
-            return LA_RUNNING;
+    if(e->Type == LA_KEY_DOWN || e->Type == LA_KEY_UP){
+        kdd->Key = e->key; laToUTF8(e->key,buf,&_next); *_next=0; strSafeSet(&kdd->Str,buf); kdd->IsController=0;
+        laNotifyInstanceUsers(kdd);
+        return LA_RUNNING;
+    }elif(e->Type == LA_EMPTY){
+        if(MAIN.ControllerHasNewAxis){
+            kdd->Axis = MAIN.LastControllerAxis; kdd->Device = MAIN.LastControllerAxisDevice; kdd->Button =-1; kdd->IsController=1;
+            strSafeSet(&kdd->Str,laControllerIDGetAxisName(kdd->Device,kdd->Axis)); laNotifyInstanceUsers(kdd);
+        }elif(MAIN.ControllerHasNewKey){
+            kdd->Button = MAIN.LastControllerKey; kdd->Device = MAIN.LastControllerKeyDevice; kdd->Axis = -1; kdd->IsController=1;
+            strSafeSet(&kdd->Str,laControllerIDGetButtonName(kdd->Device,kdd->Button)); laNotifyInstanceUsers(kdd);
         }
-    }else{
-        return LA_FINISHED;
     }
     if(a->ConfirmData){
         if(a->ConfirmData->Mode == LA_CONFIRM_OK){
-            strSafeSet(&ime->Key,SSTR(kdd->Str)); ime->KeyValue = kdd->Key; laNotifyInstanceUsers(ime);
+            strSafeSet(&ime->Key,SSTR(kdd->Str));
+            if(kdd->IsController){ ime->DeviceType = LA_INPUT_DEVICE_JOYSTICK; ime->Axis=kdd->Axis; ime->Button=kdd->Button; ime->JoystickDevice = kdd->Device; }
+            else{ ime->DeviceType = LA_INPUT_DEVICE_KEYBOARD; ime->KeyValue = kdd->Key; }
+            laNotifyInstanceUsers(ime);
         }
         return LA_FINISHED_PASS;
     }
@@ -842,7 +851,12 @@ void laui_InputMappingEntryKeySelector(laUiList *uil, laPropPack *Base, laPropPa
     laEndRow(uil,b);
 }
 void laget_KeyDetectorPressedString(laKeyDetectorData* kdd, char* out, char** pivot){
-    sprintf(out, "\"%s\" (0x%0x)", SSTR(kdd->Str), kdd->Key);
+    if(kdd->IsController){
+        if(kdd->Axis>=0){ sprintf(out, "Controller %d axis \"%s\" (0x%0x)", kdd->Device, SSTR(kdd->Str), kdd->Axis); }
+        else{ sprintf(out, "Controller %d button \"%s\" (0x%0x)", kdd->Device, SSTR(kdd->Str), kdd->Button); }
+    }else{
+        sprintf(out, "Keyboard \"%s\" (0x%0x)", SSTR(kdd->Str), kdd->Key);
+    }
 }
 
 
