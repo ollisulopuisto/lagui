@@ -1475,6 +1475,8 @@ STRUCTURE(laController){
     int AxisCenterMaxes[LA_JS_MAX_AXES]; // calibrated center;
     int AxisCenterMins[LA_JS_MAX_AXES];
     char ButtonValues[LA_JS_MAX_BUTTONS];
+    u8bit ButtonsMap[128];
+    u8bit AxisMap[64];
 };
 
 void la_InitControllers();

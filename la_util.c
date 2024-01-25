@@ -154,7 +154,7 @@ int nutSameAddress(void *l, void *r){
 barray_t *barray_init(size_t num_bits)
 {
     size_t num_longs = BITS_TO_LONGS(num_bits);
-    barray_t *barray = malloc(sizeof(unsigned long) * num_longs + sizeof(barray_t));
+    barray_t *barray = calloc(1,sizeof(u64bit) * num_longs + sizeof(barray_t));
     barray->num_bits = num_bits;
     barray->num_longs = num_longs;
     return barray;
@@ -163,7 +163,7 @@ void barray_free(barray_t *barray)
 {
     free(barray);
 }
-unsigned long *barray_data(barray_t *barray)
+u64bit *barray_data(barray_t *barray)
 {
     return barray->data;
 }
@@ -171,7 +171,7 @@ size_t barray_count_set(barray_t *barray)
 {
     size_t count = 0;
     for (int i = 0; i < barray->num_longs; i++)
-        count += __builtin_popcountl(barray->data[i]);
+        count += __builtin_popcountll(barray->data[i]);
     return count;
 }
 void barray_set(barray_t *barray, bit_t bit)
@@ -182,7 +182,7 @@ void barray_set(barray_t *barray, bit_t bit)
     int index = bit / BITS_PER_LONG;
     int shift = bit % BITS_PER_LONG;
 
-    barray->data[index] |= (1 << shift);
+    barray->data[index] |= ((u64bit)1 << shift);
 }
 void barray_clear(barray_t *barray, bit_t bit)
 {
@@ -192,7 +192,7 @@ void barray_clear(barray_t *barray, bit_t bit)
     int index = bit / BITS_PER_LONG;
     int shift = bit % BITS_PER_LONG;
 
-    barray->data[index] &= ~(1 << shift);
+    barray->data[index] &= ~((u64bit)1 << shift);
 }
 bool barray_is_set(barray_t *barray, bit_t bit)
 {
@@ -201,13 +201,13 @@ bool barray_is_set(barray_t *barray, bit_t bit)
 
     int index = bit / BITS_PER_LONG;
     int shift = bit % BITS_PER_LONG;
-    return (barray->data[index] & (1 << shift)) != 0;
+    return (barray->data[index] & ((u64bit)1 << shift)) != 0;
 }
 void barray_foreach_set(barray_t *barray, barray_callback_t callback, void *arg)
 {
     for (int i = 0; i < barray->num_longs; i++)
     {
-        unsigned long bits = barray->data[i];
+        u64bit bits = barray->data[i];
         while (bits != 0)
         {
             callback(i * BITS_PER_LONG + __builtin_ctzl(bits), arg);
@@ -1020,7 +1020,7 @@ void hshFree(laHash65536** h){
     if(!h || !*h) return; free(*h); *h=0;
 }
 
-laListHandle* hsh65536DoHashLongPtr(laHash65536* hash, unsigned long long buckle) {
+laListHandle* hsh65536DoHashLongPtr(laHash65536* hash, u64bit buckle) {
 	return &hash->Entries[(unsigned short)(buckle*13)];
 }
 laListHandle* hsh65536DoHashNUID(laHash65536* hash, char * NUID) {
@@ -2223,8 +2223,8 @@ void laOpenInternetLink(char *url){
     //HKEY hkRoot, hSubKey;
     //char ValueName[256]={0};
     //char DataValue[256]={0};
-    //unsigned long cbValueName = 256;
-    //unsigned long cbDataValue = 256;
+    //u64bit cbValueName = 256;
+    //u64bit cbDataValue = 256;
     //char ShellChar[512]={0};
     //DWORD dwType;
     //
@@ -2244,12 +2244,12 @@ void usleep(unsigned int usec){
         init = 1;
         const HINSTANCE ntdll = LoadLibrary("ntdll.dll");
         if (ntdll != NULL){
-            typedef long(NTAPI* pNtQueryTimerResolution)(unsigned long* MinimumResolution, unsigned long* MaximumResolution, unsigned long* CurrentResolution);
-            typedef long(NTAPI* pNtSetTimerResolution)(unsigned long RequestedResolution, char SetResolution, unsigned long* ActualResolution);
+            typedef long(NTAPI* pNtQueryTimerResolution)(u64bit* MinimumResolution, u64bit* MaximumResolution, u64bit* CurrentResolution);
+            typedef long(NTAPI* pNtSetTimerResolution)(u64bit RequestedResolution, char SetResolution, u64bit* ActualResolution);
             pNtQueryTimerResolution NtQueryTimerResolution = (pNtQueryTimerResolution)GetProcAddress(ntdll, "NtQueryTimerResolution");
             pNtSetTimerResolution   NtSetTimerResolution = (pNtSetTimerResolution)GetProcAddress(ntdll, "NtSetTimerResolution");
             if (NtQueryTimerResolution != NULL && NtSetTimerResolution != NULL){
-                unsigned long minimum, maximum, current;
+                u64bit minimum, maximum, current;
                 NtQueryTimerResolution(&minimum, &maximum, &current);
                 NtSetTimerResolution(maximum, (char)1, &current);
             }
