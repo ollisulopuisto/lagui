@@ -191,7 +191,9 @@ typedef void (*laCleanupF)();
 STRUCTURE(laEvent){
     laListItem Item;
 
-    int Type;
+    laWindow* window;
+
+    int type;
     int state;
     int x, y;
     int key;
@@ -205,6 +207,8 @@ STRUCTURE(laEvent){
 
     void *Localized;
 };
+
+typedef int (*laInputProcessF)(laEvent* e);
 
 NEED_STRUCTURE(laWindow)
 NEED_STRUCTURE(laRoot)
@@ -323,6 +327,7 @@ STRUCTURE(LA){
     u8bit LastControllerKey, LastControllerKeyDevice, ControllerHasNewKey;
     u8bit LastControllerAxis, LastControllerAxisDevice, ControllerHasNewAxis;
 
+    laInputProcessF InputProcess;
     laListHandle Windows;
     laListHandle WastedPanels;
 
@@ -2134,6 +2139,7 @@ void laAddExtraPreferencePath(const char* path);
 void laAddExtraPreferencePage(const char* name, laUiDefineFunc Func);
 void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);
 void laSetCleanupCallback(laCleanupF Cleanup);
+void laSetInputProcessCallback(laInputProcessF InputProcess);
 void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName);
 void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
 void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);

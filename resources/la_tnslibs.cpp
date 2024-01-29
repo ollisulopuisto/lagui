@@ -20,6 +20,30 @@
 
 extern "C" const char* LA_TNS_LIB_COMMON=R"(
 ffi.cdef[[
+
+typedef double real;
+
+typedef struct _laListItem laListItem;
+struct _laListItem {
+	void* pPrev;
+	void* pNext;
+};
+typedef struct _laEvent laEvent;
+struct _laEvent{
+    laListItem Item;
+    void* window;
+    int type;
+    int state;
+    int x, y;
+    int key;
+    int SpecialKeyBit;
+    int p1, p2;
+    uint32_t Input;
+    int GoodPressure,IsEraser,HasTwist;
+    real Pressure,Orientation,Deviation,Twist;
+    void *Localized;
+};
+
 typedef struct tnsObject tnsObject;
 int tnsSizeOfObject(tnsObject* o);
 

@@ -1579,6 +1579,7 @@ void la_SaveEvent(SYSWINDOW hwnd, laEvent *e, int use_last_pos){
     la_MakeSpecialKeyBit(hwnd,wnd,e,use_last_pos);
     if(use_last_pos){ e->x=MAIN.evLastX; e->y=MAIN.evLastY; }
 
+    e->window = wnd;
     e->Twist=MAIN.StylusTwist; e->HasTwist = MAIN.StylusHasTwist;
     e->Pressure=MAIN.IsPen?(MAIN.PointerIsEraser?MAIN.EraserPressure:MAIN.StylusPressure):0.5f;
     e->Orientation=MAIN.PointerIsEraser?MAIN.EraserOrientation:MAIN.StylusOrientation;
@@ -1590,19 +1591,19 @@ void la_SaveEvent(SYSWINDOW hwnd, laEvent *e, int use_last_pos){
     laMappingRequestEval();
 };
 void la_SendKeyboardEvent(SYSWINDOW hwnd, int type, int key){
-    laEvent *e = memAcquireSimple(sizeof(laEvent)); e->Type = type; e->key = tolowerGuarded(key);
+    laEvent *e = memAcquireSimple(sizeof(laEvent)); e->type = type; e->key = tolowerGuarded(key);
     la_SaveEvent(hwnd, e, 1);
 };
 void la_SendInputEvent(SYSWINDOW hwnd, uint32_t Input){
     laEvent *e = memAcquireSimple(sizeof(laEvent));
-    e->Type = LA_INPUT; e->Input=Input;
+    e->type = LA_INPUT; e->Input=Input;
 
     la_SaveEvent(hwnd, e, 1);
 }
 void la_SendEmptyEvent(SYSWINDOW hwnd){
     laEvent *e = memAcquireSimple(sizeof(laEvent));
 
-    e->Type = LA_EMPTY;
+    e->type = LA_EMPTY;
 
     la_SaveEvent(hwnd, e, 1);
 }
@@ -1662,13 +1663,13 @@ void la_SendMouseEvent(SYSWINDOW hwnd, int type, int x, int y){
     //}
 
     laEvent *e = memAcquireSimple(sizeof(laEvent));
-    e->Type = type; e->x = x; e->y = y;
+    e->type = type; e->x = x; e->y = y;
     la_SaveEvent(hwnd, e, 0);
     MAIN.evLastX=x; MAIN.evLastY=y;
 };
 void la_SendTimerEvent(SYSWINDOW hwnd, int type){
     laEvent *e = memAcquireSimple(sizeof(laEvent));
-    e->Type = type;
+    e->type = type;
     la_SaveEvent(hwnd, e, 1);
 };
 void laRetriggerOperators(){
@@ -1680,6 +1681,9 @@ void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF 
 }
 void laSetCleanupCallback(laCleanupF Cleanup){
     MAIN.Cleanup=Cleanup;
+}
+void laSetInputProcessCallback(laInputProcessF InputProcess){
+    MAIN.InputProcess=InputProcess;
 }
 
 //====================================================================================================
@@ -6538,10 +6542,10 @@ laKeyMapItem *laAssignNewKey(laKeyMapper *km, char *Path, char *Operation, char 
 int laKeyMapExecuteEvent(laOperator *from, laKeyMapper *km, laEvent *e){
     laKeyMapItem *kmi; int inv=0;
     char *instructions;
-    if(e->Type==LA_MOUSEMOVE) return 0;
+    if(e->type==LA_MOUSEMOVE) return 0;
     for (kmi = km->Items.pFirst; kmi; kmi = kmi->Item.pNext){
         if (kmi->SpecialKeyBits == e->SpecialKeyBit &&
-            kmi->EventType == e->Type && ((kmi->Key == e->Input) || (kmi->Key == e->key))){
+            kmi->EventType == e->type && ((kmi->Key == e->Input) || (kmi->Key == e->key))){
             instructions = kmi->Instructions ? kmi->Instructions->Ptr : 0;
             if (kmi->Operation)
                 laInvoke(from, kmi->Operation->Ptr, e, 0, instructions, 0);
@@ -6556,10 +6560,10 @@ int laKeyMapExecuteEventEx(laOperator *from, laPropPack *UiExtra, laKeyMapper *k
     laKeyMapItem *kmi;
     char *instructions;
     int inv = 0; int lx = -1, ly = -1;
-    if(e->Type==LA_MOUSEMOVE) return 0;
+    if(e->type==LA_MOUSEMOVE) return 0;
     for (kmi = km->Items.pFirst; kmi; kmi = kmi->Item.pNext){
         if (kmi->SpecialKeyBits == e->SpecialKeyBit &&
-            kmi->EventType == e->Type && ((kmi->Key == e->Input) || (kmi->Key == e->key))){
+            kmi->EventType == e->type && ((kmi->Key == e->Input) || (kmi->Key == e->key))){
             if (e->Localized){
                 lx = e->x;
                 ly = e->y;
@@ -7333,6 +7337,8 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
     laOperator *a, *NextA = 0;
     int Result = 0;
     laConfirmData *ConfirmData = 0, *NextConfirmData = 0;
+
+    if(MAIN.InputProcess){ MAIN.InputProcess(e); }
 
     a = Operators->pFirst;
 

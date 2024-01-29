@@ -4016,12 +4016,17 @@ void tnsFreePlayDuplicate(tnsObject* o){
 
 #ifdef LA_WITH_LUAJIT
 
+void tnsLuaPushTypedPointer(lua_State* L, char* ct, void* data){
+    lua_getglobal(L,"ffi"); lua_getfield(L,-1,"cast"); lua_pushstring(L,ct); lua_pushlightuserdata(L,data);
+    lua_call(L,2,1); lua_remove(L,-2);
+}
 void tnsLuaSetObject(lua_State* L, tnsObject*o){
-    lua_getglobal(L,"ffi"); lua_getfield(L,-1,"cast"); lua_pushstring(L,"struct tnsObject *"); lua_pushlightuserdata(L,o);
-    lua_call(L,2,1); lua_remove(L,-2); lua_setfield(L,-2,"object");
+    tnsLuaPushTypedPointer(L,"struct tnsObject *",o); lua_setfield(L,-2,"object");
 }
 void tnsLuaInit(lua_State* L){
-    if(luaL_loadstring(L, LA_TNS_LIB_COMMON) || lua_pcall(L, 0, 0, 0)){ logPrint("    Error loading tns lua libs\n"); };
+    if(luaL_loadstring(L, LA_TNS_LIB_COMMON) || lua_pcall(L, 0, 0, 0)){ logPrint("    Error loading tns lua libs\n");
+        lua_getglobal(L,"log"); lua_insert(L,-2); if(lua_pcall(L,1,0,0)){ lua_pop(L,1); }
+    };
     lua_settop(L,0);
     lua_newtable(L); lua_setglobal(L,"scene");
     lua_getglobal(L,"scene"); lua_pushstring(L,"nodes"); lua_newtable(L); lua_settable(L,1);
@@ -4079,7 +4084,26 @@ void tnsLuaRunNode(lua_State* L, tnsEvaluatedNode* en, char* func, tnsObject* ro
     lua_pushnil(L); while(lua_next(L,-2)){
         lua_getfield(L,-1,func); if((!lua_isnil(L,-1))&&lua_isfunction(L,-1)){
             lua_pushvalue(L,-2); if(lua_pcall(L,1,0,0)){ lua_getglobal(L,"log"); lua_insert(L,-2); if(lua_pcall(L,1,0,0)){ lua_pop(L,1); } }
-        }
+        }else{ lua_pop(L,1); }
+        lua_pop(L,1);
+    }
+    lua_pop(L,3);
+}
+int tnsLuaRunNodeEvent(lua_State* L, tnsEvaluatedNode* en, tnsObject* object, laEvent* e){ lua_settop(L,0); int index=en->LuaID;
+    if(!en->LuaLoaded){ return 0; }
+    lua_getglobal(L,"scene"); lua_getfield(L,1,"nodes");
+    lua_pushinteger(L,index); lua_gettable(L,-2); lua_setfield(L,1,"node");
+    lua_getfield(L,1,"node"); tnsLuaSetObject(L,object);
+    lua_getfield(L,-1,"scripts");
+    if(lua_isnil(L,-1) || (!lua_istable(L,-1))){ return 0; }
+
+    lua_pushnil(L); while(lua_next(L,-2)){
+        lua_getfield(L,-1,"input"); if((!lua_isnil(L,-1))&&lua_isfunction(L,-1)){
+            lua_pushvalue(L,-2); tnsLuaPushTypedPointer(L,"laEvent*",e);
+            if(lua_pcall(L,2,1,0)){ lua_getglobal(L,"log"); lua_insert(L,-2); if(lua_pcall(L,1,0,0)){ lua_pop(L,1); } lua_pop(L,1); continue; }
+            int result = lua_tonumber(L,-1); lua_pop(L,1);
+            if (result!=0){ lua_settop(L,0); return 1; }
+        }else{ lua_pop(L,1); }
         lua_pop(L,1);
     }
     lua_pop(L,3);
@@ -4238,6 +4262,16 @@ void tnsEvaluateObjectTree(tnsObject* from, tnsEvaluateData* UseED, int Evaluate
     if(!UseED){ ed->Done=1;
         //if(ed->Scene){ tnsPrintEvaluatedNode(ed->Scene->Root,0);}
     }
+}
+int tnsEvaluateObjectTreeEvent(tnsEvaluateData* ed_play, tnsEvaluatedNode* en, laEvent* e){
+    int stop=0;
+    for(tnsEvaluatedNode* lip=en->Children.pFirst;lip;lip=lip->Item.pNext){
+        if(tnsEvaluateObjectTreeEvent(ed_play, lip, e)){ stop=1; }
+    }
+    //tnsRunNode(en,"input",en->Target);
+#ifdef LA_WITH_LUAJIT
+    if(!stop){ return tnsLuaRunNodeEvent(ed_play->L,en,en->Target,e); }
+#endif
 }
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     tnsEvaluatedInstance* ei; int next=0;
