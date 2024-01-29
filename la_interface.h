@@ -1850,6 +1850,7 @@ STRUCTURE(laSynthNodeScope){
 STRUCTURE(laSynthNodeOutput){
     laBaseNode Base;
     laNodeInSocket* In;
+    int Send;
 };
 
 STRUCTURE(laSynthNodeEnvelope){
@@ -1874,6 +1875,14 @@ STRUCTURE(laSynthNodeQuantize){
 
 #include "miniaudio.h"
 
+STRUCTURE(laAudioChannel){
+    laListItem Item;
+    laSafeString* Name;
+    real Volume;
+    int ID;
+    int OutputChannel;
+};
+
 STRUCTURE(laAudioDevice){
     laListItem Item;
     int MiniAudioID;
@@ -1885,6 +1894,9 @@ STRUCTURE(laAudio){
     
     laListHandle Synths;
     laSynth* CurrentSynth;
+
+    laListHandle Channels;
+    laAudioChannel* ChannelPtr[32];
 
     SYSLOCK AudioStatusLock;
     ma_context MiniAudioContext;
