@@ -610,11 +610,14 @@ STRUCTURE(tnsMaterial){
     real GradientBoxR,GradientBoxF;
 };
 
+NEED_STRUCTURE(laActionRetarget);
+
 STRUCTURE(tnsRootObject){
     tnsObject Base;
 
     laListHandle Actions;
     laListHandle ActionProps;
+    laActionRetarget* ActionRetarget;
 
     tnsObject* ActiveCamera;
     int Is2D;

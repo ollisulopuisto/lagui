@@ -674,6 +674,7 @@ STRUCTURE(laAction){
     real PlayHead,Offset;
     int PlayMode;
     int Solo, Mute;
+    int PlayByDefault;
     int MixMode;
 };
 STRUCTURE(laActionProp){
@@ -696,6 +697,17 @@ STRUCTURE(laActionKey){
     int Selected;
     int DataSize;
     void* Data;
+};
+STRUCTURE(laRetargetedAction){
+    void** Instances;
+    real PlayHead;
+    int PlayStatus;
+};
+STRUCTURE(laActionRetarget){
+    int ActionCount;
+    real PlaySync;
+    laListHandle* Actions;
+    laRetargetedAction* Retargeted;
 };
 
 #define LA_ACTION_FRAME(aa) (((aa)->PlayHead+FLT_EPSILON)*(real)((aa)->FrameCount))
@@ -1041,6 +1053,10 @@ laActionKey* laAnimationInsertKeyFrame(laAction* aa, void* hyper1, laProp* p, in
 void laAnimationRemoveFrame(laActionChannel* ac, laActionKey* ak);
 void laAnimationRemoveChannel(laAction* aa, laActionChannel* ac);
 void laAnimationRemoveAction(laAction* aa);
+
+void* laAnimationGetRetargetedPropInstance(laProp* p, void* Instance);
+void laAnimationEnsureRetarget(void* HolderInstance, laListHandle* action_list, laActionRetarget** retarget);
+void laAnimationClearRetarget(laActionRetarget **ar_ptr);
 
 void laAnimationSetPlayStatus(int PlayStatus);
 void laAnimationSetPlayHead(real time);

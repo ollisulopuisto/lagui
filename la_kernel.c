@@ -1244,7 +1244,7 @@ int laGetReadyWith(laInitArguments* ia){
 
     la_RegenerateWireColors();
 
-    laAnimationRegisterHolderPath("tns.world.root_objects");
+    laAnimationRegisterHolderPath("tns.world.root_objects_as_root");
 
     logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;

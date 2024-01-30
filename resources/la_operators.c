@@ -1779,7 +1779,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     if (!IsTop && !uid->TargetIndexVali){
         laLocalToWindow(0, p, &x, &y);
         dp = laDetectPanel(x, y);
-        if (dp->Mode && dp != p){
+        if (dp && dp->Mode && dp != p){
             return LA_FINISHED;
         }else if ((e->type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
             laPopPanel(p); IsTop=1;
