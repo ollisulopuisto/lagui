@@ -663,6 +663,8 @@ STRUCTURE(laAnimation){
     real PlayHead;
     int PlayStatus;
     laTimeRecorder TimeOrigin;
+
+    real RunPlayHead;
 };
 STRUCTURE(laAction){
     laListItem Item;
@@ -702,15 +704,17 @@ STRUCTURE(laRetargetedAction){
     void** Instances;
     real PlayHead;
     int PlayStatus;
+    int Direction;
 };
 STRUCTURE(laActionRetarget){
     int ActionCount;
     real PlaySync;
     laListHandle* Actions;
     laRetargetedAction* Retargeted;
+    void* HolderInstance;
 };
 
-#define LA_ACTION_FRAME(aa) (((aa)->PlayHead+FLT_EPSILON)*(real)((aa)->FrameCount))
+#define LA_ACTION_FRAME(aa,override_playhead) (((((override_playhead)>=0)?(override_playhead):(aa)->PlayHead)+FLT_EPSILON)*(real)((aa)->FrameCount))
 
 /* Only little endian are supported right now */
 #define LA_UDF_IDENTIFIER "UDF_LE"
@@ -1056,10 +1060,14 @@ void laAnimationRemoveAction(laAction* aa);
 
 void* laAnimationGetRetargetedPropInstance(laProp* p, void* Instance);
 void laAnimationEnsureRetarget(void* HolderInstance, laListHandle* action_list, laActionRetarget** retarget);
+laActionRetarget* laAnimationCopyRetargetFrom(laActionRetarget* from_ar);
 void laAnimationClearRetarget(laActionRetarget **ar_ptr);
 
 void laAnimationSetPlayStatus(int PlayStatus);
 void laAnimationSetPlayHead(real time);
+
+int laAnimationSyncRetarget(laActionRetarget* ar, real PlayHead);
+int laAnimationEvaluateRetargetedActions(laActionRetarget* ar);
 
 void la_AnimationPreFrame();
 void la_AnimationPostFrame();

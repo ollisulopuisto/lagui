@@ -3924,7 +3924,13 @@ void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
     tnsEvaluatedNode* CP,*CC;
     if(ed->SceneEvaluateMode){
         tnsEvaluateSyncNode(ed,o);
-        if(o->Type==TNS_OBJECT_INSTANCER){
+        if(o->Type==TNS_OBJECT_ROOT){
+            tnsEvaluatedNode* en=ed->Scene->CurrentChild;
+            if(en->ActionRetarget){
+                laAnimationSyncRetarget(en->ActionRetarget, MAIN.Animation->RunPlayHead);
+                laAnimationEvaluateRetargetedActions(en->ActionRetarget);
+            }
+        }elif(o->Type==TNS_OBJECT_INSTANCER){
             CP=ed->Scene->CurrentParent; CC=ed->Scene->CurrentChild;
             ed->Scene->CurrentParent=ed->Scene->CurrentChild; ed->Scene->CurrentChild=ed->Scene->CurrentParent->Children.pFirst;
         }elif(o->Type==TNS_OBJECT_ROOT){ tnsEvaluatedNode* en=ed->Scene->CurrentChild;
@@ -4166,6 +4172,9 @@ tnsEvaluatedNode* tnsAcquireEvaluateNode(tnsEvaluateData* ed){
 void tnsEvaluateNewNode(tnsEvaluateData* ed, tnsObject* ob){
     tnsEvaluatedScene* s=ed->Scene;
     tnsEvaluatedNode* en=tnsAcquireEvaluateNode(ed); en->Target=ob;
+    if(ob->Type==TNS_OBJECT_ROOT){ tnsRootObject* ro=ob;
+        en->ActionRetarget=laAnimationCopyRetargetFrom(ro->ActionRetarget);
+    }
     tnsMultiply44d(en->Mat,ed->MatArr[ed->NextMat-1],ob->GlobalTransform);
     if(s->CurrentChild) lstInsertItemBefore(&s->CurrentParent->Children,en,s->CurrentChild);
     else lstAppendItem(&s->CurrentParent->Children,en);
@@ -4183,6 +4192,9 @@ int tnsEvaluateTryRelinkExistingNode(tnsEvaluateData* ed, tnsObject* ob){
 void tnsEvaluateEndNode(tnsEvaluateData* ed, tnsEvaluatedNode* en){
     tnsEvaluatedNode* sen;
     while(sen=lstPopItem(&en->Children)){ tnsEvaluateEndNode(ed,sen); }
+    if(en->Target->Type==TNS_OBJECT_ROOT){ tnsRootObject* ro=en->Target;
+        laAnimationClearRetarget(&en->ActionRetarget);
+    }
     int luaid=en->LuaID; memset(en,0,sizeof(tnsEvaluatedNode)); //memFree(sen);
     en->LuaID=luaid;
 #ifdef LA_WITH_LUAJIT
@@ -4215,6 +4227,9 @@ void tnsEnsureEvaluatedScene(tnsEvaluateData* ed, tnsObject* root){
     if(!ed->Scene->Root){ 
         ed->Scene->Root=tnsAcquireEvaluateNode(ed);
         ed->Scene->NextLuaID++; ed->Scene->Root->LuaID=ed->Scene->NextLuaID;
+        if(root->Type==TNS_OBJECT_ROOT){ tnsRootObject* ro=root;
+            ed->Scene->Root->ActionRetarget=laAnimationCopyRetargetFrom(ro->ActionRetarget);
+        }
     }
     ed->Scene->CurrentChild=ed->Scene->Root;
     ed->Scene->CurrentChild->Target=root; tnsLoadIdentity44d(ed->Scene->CurrentChild->Mat);

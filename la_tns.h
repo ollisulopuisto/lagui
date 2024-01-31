@@ -484,10 +484,13 @@ NEED_STRUCTURE(tnsBatch)
 NEED_STRUCTURE(tnsEvaluatedInstance);
 typedef void (*tnsDrawEvaluatedInstanceF)(tnsEvaluatedInstance* ei, void* CustomData);
 
+NEED_STRUCTURE(laActionRetarget);
+
 STRUCTURE(tnsEvaluatedNode){
     laListItem Item;
     tnsMatrix44d Mat;
     tnsObject* Target;
+    laActionRetarget* ActionRetarget;
     laListHandle Children;
     int LuaID, LuaLoaded;
 };

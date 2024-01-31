@@ -999,7 +999,7 @@ void laget_AnimationActionHolderCategory(void* a_unused, laActionHolder* ah, cha
     if(ah->CategoryTitle&&ah->CategoryTitle->Ptr) *ptr=ah->CategoryTitle->Ptr;
 }
 int laget_AnimationActionCurrentFrame(laAction* aa){
-    return LA_ACTION_FRAME(aa);
+    return LA_ACTION_FRAME(aa,-1);
 }
 void laget_AnimationPropStr(laActionProp* ap, char* str, char** here){
     sprintf(str,"%s.%s",ap->Prop->Container->Identifier,ap->Prop->Identifier);
