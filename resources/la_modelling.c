@@ -1911,7 +1911,7 @@ int OPINV_NewRootObject(laOperator *a, laEvent *e){
 }
 int OPCHK_RemoveRootObjects(laPropPack *This, laStringSplitor *ss){
     if(This && This->EndInstance){
-        if(la_EnsureSubTarget(This->LastPs->p,0)!=TNS_PC_OBJECT_ROOT) return 0;
+        if(la_EnsureSubTarget(This->LastPs->p,This->EndInstance)!=TNS_PC_OBJECT_ROOT) return 0;
         if(((tnsObject*)This->EndInstance)->Type!=TNS_OBJECT_ROOT) return 0;
     }else{ if(!T->World->ActiveRoot) return 0; }
     return 1;
