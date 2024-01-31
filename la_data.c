@@ -1469,8 +1469,8 @@ int laGetIntArray(laPropPack *pp, int *result){
                 int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
                 switch(pp->LastPs->p->ElementBytes){
                     default: case 4: memcpy(result, src, len * sizeof(int)); break;
-                    case 2: for(int i=0;i<len;i++){ result[i]=((short*)src)[i]; }
-                    case 1: for(int i=0;i<len;i++){ result[i]=((char*)src)[i]; }
+                    case 2: for(int i=0;i<len;i++){ result[i]=((short*)src)[i]; } break;
+                    case 1: for(int i=0;i<len;i++){ result[i]=((char*)src)[i]; } break;
                 }
             }else{ *result=0; }
             return 1;
