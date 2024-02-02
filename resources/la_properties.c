@@ -2074,4 +2074,12 @@ void la_RegisterDefaultSignals(){
     laNewCustomSignal("la.new",LA_SIGNAL_NEW);
     laNewCustomSignal("la.delete",LA_SIGNAL_DELETE);
     laNewCustomSignal("la.confirm",LA_SIGNAL_CONFIRM);
+    laNewCustomSignal("la.undo",LA_SIGNAL_UNDO);
+    laNewCustomSignal("la.redo",LA_SIGNAL_REDO);
+
+    laInputMapping* im = laNewInputMapping("Default");
+    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"a",LA_KEY_SHIFT,"la.new");
+    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"x",0,"la.delete");
+    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"z",LA_KEY_CTRL,"la.undo");
+    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"z",LA_KEY_CTRL|LA_KEY_SHIFT,"la.redo");
 }

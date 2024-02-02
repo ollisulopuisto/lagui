@@ -1457,6 +1457,8 @@ STRUCTURE(laInputMappingBundle){
 #define LA_SIGNAL_NEW 1
 #define LA_SIGNAL_DELETE 2
 #define LA_SIGNAL_CONFIRM 3
+#define LA_SIGNAL_UNDO 4
+#define LA_SIGNAL_REDO 5
 
 STRUCTURE(laCustomSignal){
     laListItem Item;
