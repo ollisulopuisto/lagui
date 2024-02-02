@@ -1924,7 +1924,7 @@ laAudioChannel* laGetAudioChannel(char* Name);
 
 void la_AudioPreFrame();
 
-void laRebuildSynthGraphs();
+void laRebuildSynthGraphs(int current_only);
 void laInitAudio();
 void laDeinitAudio();
 

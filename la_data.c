@@ -2949,7 +2949,6 @@ void la_AddPostReadNode(void *Instance, laContainerPostReadFunc Func){
     laUDFPostRead *upr = lstAppendPointerSized(&MAIN.PostReadNodes, Instance, sizeof(laUDFPostRead));
     upr->Instance = Instance;
     upr->Func = Func;
-    lstAppendItem(&MAIN.PostReadNodes, upr);
 }
 laUDFContentNode *la_AppendUDFContentNode(laUDFContentInstance *Parent, laPropPack *ForMe, u64bit FileSeek){
     char FullPath[256]={0};
