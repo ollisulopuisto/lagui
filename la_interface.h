@@ -1799,7 +1799,6 @@ STRUCTURE(laSynth){
     SYSLOCK Lock;
     int Playing;
     real AudioEvalTime;
-    real* AudioSamples;
 };
 
 STRUCTURE(laSynthNodeFM){
@@ -1847,10 +1846,14 @@ STRUCTURE(laSynthNodeScope){
     laSynth* FromSynth;
 };
 
+NEED_STRUCTURE(laAudioChannel);
+
 STRUCTURE(laSynthNodeOutput){
     laBaseNode Base;
     laNodeInSocket* In;
-    int Send;
+    laSafeString* SendName;
+    /* Runtime */
+    laAudioChannel* Send;
 };
 
 STRUCTURE(laSynthNodeEnvelope){
@@ -1879,8 +1882,8 @@ STRUCTURE(laAudioChannel){
     laListItem Item;
     laSafeString* Name;
     real Volume;
-    int ID;
-    int OutputChannel;
+    laSafeString* OutputChannel;
+    real Samples[LA_SYNTH_PLEN];
 };
 
 STRUCTURE(laAudioDevice){
@@ -1896,7 +1899,6 @@ STRUCTURE(laAudio){
     laSynth* CurrentSynth;
 
     laListHandle Channels;
-    laAudioChannel* ChannelPtr[32];
 
     SYSLOCK AudioStatusLock;
     ma_context MiniAudioContext;
@@ -1915,6 +1917,10 @@ void* laget_FirstAudioDevice(void* unused1,void* unused2);
 void* laget_FirstSynth(void* unused1,void* unused2);
 void laset_CurrentSynth(laAudio* a,laSynth* s);
 void laset_CurrentAudioDevice(laAudio* a,laAudioDevice* ad);
+
+void laRemoveAudioChannel(laAudioChannel* ac);
+laAudioChannel* laNewAudioChannel(char* Name);
+laAudioChannel* laGetAudioChannel(char* Name);
 
 void la_AudioPreFrame();
 
