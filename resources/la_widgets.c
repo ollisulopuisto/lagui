@@ -247,9 +247,10 @@ int la_EnumGetMinWidth(laUiItem *ui){
     int IsCycle = ui->Flags&LA_UI_FLAGS_CYCLE;
     int IsIcon = ui->Flags&LA_UI_FLAGS_ICON;
     int Highlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int SharedWidth;
     if(!IsIcon){
-        SharedWidth = bt->LM + bt->RM + ((IsCycle||IsExpand)?0:LA_RH); int HasIcon=0;
+        SharedWidth = bt->LM + bt->RM + ((IsCycle||IsExpand||NoDecal)?0:LA_RH); int HasIcon=0;
         if(Highlight){ int ico=0;
             if (ui->ExtraInstructions){
                 if (ui->Type->OperatorType->ParseArgs){

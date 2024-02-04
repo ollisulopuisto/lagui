@@ -540,6 +540,26 @@ void* laset_CurrentAnimationAction(void* unused_a, laAction* c){
     laNotifyUsers("la.animation.current_action");
 }
 
+void laset_AutoSwitchColorSpace(void* unused, int enabled){
+    MAIN.AutoSwitchColorSpace = enabled;
+    if(enabled){
+        for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
+            laScreen* s = laGetWindowScreen(w);
+            if(s){ w->OutputColorSpace = s->ColorSpace; laNotifyInstanceUsers(w); }
+        }
+    }
+    laNotifyUsers("la.user_preferences.auto_switch_color_space");
+}
+void laset_ScreenColorSpace(laScreen* s, int space){
+    s->ColorSpace=space;
+    if(MAIN.AutoSwitchColorSpace){
+        for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
+            laScreen* s = laGetWindowScreen(w);
+            if(s){ w->OutputColorSpace = s->ColorSpace; laNotifyInstanceUsers(w); }
+        }
+    }
+}
+
 void laset_WindowColorSpace(laWindow* w, int space){ w->OutputColorSpace=space; if(w->win) laRedrawCurrentWindow(); }
 void laset_WindowShowStripes(laWindow* w, int stripes){ w->OutputShowStripes=stripes; if(w->win) laRedrawCurrentWindow(); }
 void laset_WindowUseComposing(laWindow* w, int comp){ w->UseComposing=comp; if(w->win) laRedrawCurrentWindow(); }
@@ -1745,6 +1765,12 @@ void la_RegisterInternalProps(){
             laAddFloatProperty(p, "viewport_halftone_size", "Halftone Size", "Viewport halftone size", 0,0,0,8.0,1.9, 0.05,3.7, 0,offsetof(LA, ViewportHalftoneSize), 0,laset_ViewportHalftoneSize,0,0,0,0,0,0,0,0,0);
 
             laAddStringProperty(p,"theme_name","Theme Name","Using theme name",0,0,0,0,0,0,0,laget_UsingTheme,0,laread_UsingTheme,0);
+
+            laAddSubGroup(p,"screens","Screens","Screens connected to this computer","la_screen",0,0,0,-1,0,0,0,0,0,0,offsetof(LA,Screens),0);
+            ep = laAddEnumProperty(p, "auto_switch_color_space", "Auto Switch Color Space", "Automatically switch color space for windows on different screens",LA_WIDGET_ENUM_HIGHLIGHT, 0, 0, 0, 0, offsetof(LA, AutoSwitchColorSpace), 0, laset_AutoSwitchColorSpace, 0, 0, 0, 0, 0, 0, 0, 0); {
+                laAddEnumItemAs(ep, "NONE", "None", "Windows keep their own color space", 0, 0);
+                laAddEnumItemAs(ep, "ENABLED", "Enabled", "Automatically switch window's color space based on settings here", 1, 0);
+            }
         }
 
         p = laAddPropertyContainer("la_input_mapping_bundle", "Input Mapping Bundle", "Bundle of input mapping data", 0,0,sizeof(laInputMappingBundle), 0,0,1);{
@@ -1811,6 +1837,16 @@ void la_RegisterInternalProps(){
             laAddFloatProperty(p, "composing_blackpoint", "Composing Blackpoint", "Composing blackpoint", 0,0,0,0.5,0,0.05,0.0,0,offsetof(laWindow, ComposingBlackpoint), 0,laset_WindowComposingBlackpoint,0,0,0,0,0,0,0,0,0);
 
             laAddIntProperty(p, "is_fullscreen", "Is Fullscreen", "Is the window fullscreen", 0,0,0,0,0,0,0,0,offsetof(laWindow, IsFullScreen),0,0,0,0,0,0,0,0,0,0,LA_READ_ONLY);
+        }
+
+        p = laAddPropertyContainer("la_screen","Screen","Screen detected from system",0,0,sizeof(laScreen),0,0,1);{
+            laAddStringProperty(p,"name","Name","Name of the screen",LA_WIDGET_STRING_PLAIN,0,0,0,1,offsetof(laScreen,Name),0,0,0,0,LA_READ_ONLY|LA_AS_IDENTIFIER);
+            laAddStringProperty(p,"description","Description","Desctiption of this screen",LA_WIDGET_STRING_MONO_PLAIN,0,0,0,1,offsetof(laScreen,Description),0,0,0,0,LA_READ_ONLY);
+            ep = laAddEnumProperty(p, "color_space", "Output Color Space", "Output color space of this screen", 0,0,0,0,0,offsetof(laScreen,ColorSpace), 0,laset_ScreenColorSpace, 0,0,0,0,0,0,0,0);{
+                laAddEnumItemAs(ep, "SRGB", "sRGB", "Standard sRGB diplay", TNS_COLOR_SPACE_SRGB, 0);
+                laAddEnumItemAs(ep, "CLAY", "Clay", "Clay color space (AdobeRGB 1998 compatible)", TNS_COLOR_SPACE_CLAY, 0);
+            }
+            laAddOperatorProperty(p,"remove","Remove","Remove this screen config","LA_remove_screen_config",0,0);
         }
 
         // UI LAYOUT ========================================================================================

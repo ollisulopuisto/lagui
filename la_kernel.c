@@ -692,6 +692,40 @@ void logClear(){
     laNotifyUsers("la.logs");
 }
 
+laScreen* la_EnsureScreen(char* Name, int mmw, int mmh, int x, int y, int w, int h,int dpi){ if(!Name || !Name[0]) return 0;
+    for(laScreen* s=MAIN.Screens.pFirst;s;s=s->Item.pNext){
+        if(strSame(SSTR(s->Name),Name)){ s->x=x;s->y=y;s->w=w;s->h=h; return s; }
+    }
+    laScreen* s=memAcquire(sizeof(laScreen)); lstAppendItem(&MAIN.Screens,s);
+    strSafeSet(&s->Name,Name);
+    strSafePrint(&s->Description,"%dmm x %dmm with %dx%d ~%ddpi",mmw,mmh,w,h,dpi); s->RoughDPI=dpi;
+    s->x=x;s->y=y;s->w=w;s->h=h;
+    return s;
+}
+void la_RemoveScreen(laScreen*s){
+    strSafeDestroy(&s->Description); strSafeDestroy(&s->Name);
+    lstRemoveItem(&MAIN.Screens,s); memFree(s);
+}
+void la_RemoveDuplicatedScreenConf(){
+    laScreen* NextS;
+    for(laScreen* s=MAIN.Screens.pFirst;s;s=NextS){
+        NextS = s->Item.pNext;
+        for(laScreen* fs=s->Item.pNext;fs;fs=fs->Item.pNext){
+            if(strSame(SSTR(fs->Name),SSTR(s->Name))){ fs->x=s->x;fs->y=s->y;fs->w=s->w;fs->h=s->h; la_RemoveScreen(s); break; }
+        }
+    }
+}
+laScreen* laGetWindowScreen(laWindow* w){
+    int l,r,u,b; int area=-1; laScreen* maxs=0;
+    for(laScreen* s=MAIN.Screens.pFirst;s;s=s->Item.pNext){
+        l=TNS_MAX2(s->x,w->X); r=TNS_MIN2(s->x+s->w,w->X+w->W);
+        u=TNS_MAX2(s->y,w->Y); b=TNS_MIN2(s->y+s->h,w->Y+w->H);
+        int w=(r-l); if(w<0){w=0;} int h=(b-u); if(h<0){h=0;}
+        int a=w*h; if(a>area){ maxs = s; area = a; }
+    }
+    return maxs;
+}
+
 #ifdef __linux__
 int la_GetDPI(Window* root_win){
     XRRScreenResources *screen;
@@ -708,6 +742,7 @@ int la_GetDPI(Window* root_win){
         crtc=XRRGetCrtcInfo(MAIN.dpy,screen,info->crtc);
         dpi=(real)crtc->width/(real)info->mm_width*25.4;
         logPrint("    CRTC: %d x %d, around %ddpi\n",crtc->width,crtc->height,dpi);
+        laScreen* s=la_EnsureScreen(info->name,info->mm_width,info->mm_height,crtc->x,crtc->y,crtc->width,crtc->height,dpi);
         XRRFreeCrtcInfo(crtc);
         //if(info->connection==RR_Connected){
         //    for (icrtc=0;icrtc<info->ncrtc;icrtc++) {
@@ -1229,7 +1264,7 @@ int laGetReadyWith(laInitArguments* ia){
     laFinalizeOperators();
 
     la_RegisterControllerProps();
-    la_InitControllers();
+    la_RefreshControllers();
     
     la_RegisterBasicNodes();
     tns_RegisterNodes();
@@ -1336,6 +1371,7 @@ void laSaveUserPreferences(){
     laWriteProp(udf,"la.windows");
     laWriteProp(udf,"la.user_preferences");
     laWriteProp(udf,"la.input_mapping");
+    laWriteProp(udf,"la.controllers");
     for(laListItemPointer* lip=MAIN.ExtraPreferencePaths.pFirst;lip;lip=lip->pNext){
         laWriteProp(udf,lip->p);
     }
@@ -1351,6 +1387,8 @@ void laEnsureUserPreferences(){
     while(MAIN.InputMapping->InputMappings.pFirst){ laRemoveInputMapping(MAIN.InputMapping->InputMappings.pFirst); }
     laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE,0);
     laCloseUDF(udf);
+    la_RemoveDuplicatedScreenConf();
+    la_RemoveDuplicatedControllers();
     laRefreshUDFRegistries();
     //restore forced settings
     if(MAIN.InitArgs.EnableLogStdOut){ MAIN.EnableLogStdOut=1; }
@@ -1529,6 +1567,10 @@ void la_CommandResizeWindow(SYSWINDOW hwnd, int x, int y, int w, int h){
     window->CW = w; window->CH = h;
     window->W = w; window->H = h;
     window->X = x; window->Y = y;
+    if(MAIN.AutoSwitchColorSpace){
+        laScreen* s = laGetWindowScreen(window);
+        if(s){ window->OutputColorSpace = s->ColorSpace; }
+    }
 #endif
     la_UpdateUiPlacement(window);
 }
@@ -2302,7 +2344,6 @@ void la_PanelDefDraw(laWindow *w, laPanel *p, laBoxedTheme *bt){
                 if (DrawState_){ p->Refresh = LA_TAG_RECALC; laRefreshWindow(); }
             }
         }
-
         tnsDrawToScreen();
         tnsViewportWithScissor(0, 0, w->CW, w->CH);
         tnsOrtho(0, w->CW, w->CH, 0, -100, 100);

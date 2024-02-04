@@ -330,6 +330,8 @@ STRUCTURE(LA){
     laInputProcessF InputProcess;
     laListHandle Windows;
     laListHandle WastedPanels;
+    laListHandle Screens;
+    int AutoSwitchColorSpace;
 
     laConfirmData *InvokeConfirmData;
     
@@ -622,6 +624,15 @@ STRUCTURE(laKeyMapItem){
     laSafeString *Operation;
 
     laSafeString *Instructions;
+};
+
+STRUCTURE(laScreen){
+    laListItem Item;
+    laSafeString* Name;
+    laSafeString* Description;
+    int RoughDPI;
+    int ColorSpace;
+    int x,y,w,h;
 };
 
 NEED_STRUCTURE(laLayout);
@@ -1476,13 +1487,13 @@ STRUCTURE(laController){
     int fd; //device;
     int NumButtons; int NumAxes; int UserAssignedID; int Error;
     int InternalType; // used to identify models and use specific props.
-    short AxisValues[LA_JS_MAX_AXES],SaveAxisValues[LA_JS_MAX_AXES];
+    int16_t AxisValues[LA_JS_MAX_AXES],SaveAxisValues[LA_JS_MAX_AXES];
     int AxisMaxes[LA_JS_MAX_AXES];
     int AxisMins[LA_JS_MAX_AXES];
-    short AxisLimitMaxes[LA_JS_MAX_AXES]; // calibrated max;
-    short AxisLimitMins[LA_JS_MAX_AXES];
-    short AxisCenterMaxes[LA_JS_MAX_AXES]; // calibrated center;
-    short AxisCenterMins[LA_JS_MAX_AXES];
+    int16_t AxisLimitMaxes[LA_JS_MAX_AXES]; // calibrated max;
+    int16_t AxisLimitMins[LA_JS_MAX_AXES];
+    int16_t AxisCenterMaxes[LA_JS_MAX_AXES]; // calibrated center;
+    int16_t AxisCenterMins[LA_JS_MAX_AXES];
     char ButtonValues[LA_JS_MAX_BUTTONS];
 
     u8bit ButtonsMap[LA_JS_MAX_BUTTONS];
@@ -1491,7 +1502,9 @@ STRUCTURE(laController){
     laSafeString* AxisNames[LA_JS_MAX_AXES];
 };
 
+void la_RefreshControllers();
 void la_InitControllers();
+void la_RemoveDuplicatedControllers();
 void la_UpdateControllerStatus();
 void la_RegisterControllerProps();
 laPropContainer* laget_ControllerType(laController* c);
@@ -2138,9 +2151,11 @@ void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
 
 #ifdef __linux__
+int la_GetDPI(Window* root_win);
 void la_ScanWacomDevices(SYSTEMDISPLAY *display, int deviceid);
 #endif
 #ifdef _WIN32
+int la_GetDPI(HWND win);
 void la_OpenWacomWinTab(HWND hwnd);
 #endif
 
@@ -2174,6 +2189,8 @@ void laRemoveInputMapping(laInputMapping* im);
 laCustomSignal* laNewCustomSignal(char* Name, int Signal);
 void laRemoveCustomSignal(laCustomSignal* cs);
 
+void la_RemoveScreen(laScreen*s);
+laScreen* laGetWindowScreen(laWindow* w);
 laWindow *laDesignWindow(int X, int Y, int W, int H);
 laLayout *laDesignLayout(laWindow *w, char *Title);
 void laDestroyLayout(laWindow *w, laLayout* l);

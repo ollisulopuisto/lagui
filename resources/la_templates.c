@@ -574,21 +574,26 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
         }laEndCondition(uil,mui);
 
         laUiItem* uc=laOnConditionThat(uil,c,laPropExpression(0,"la.user_preferences.enable_color_management"));{
-            laShowSeparator(uil,c);
-            laShowItem(uil,c,0,"la.windows.output_color_space");
-            laShowItemFull(uil,c,0,"la.windows.output_show_overflow",0,"text=🟩;",0,0);
-            laShowItemFull(uil,c,0,"la.windows.use_composing",0,"text=☀",0,0);
-            laUiItem* cmp=laOnConditionThat(uil,c,laPropExpression(0,"la.windows.use_composing"));{
-                muil = laMakeMenuPage(uil, c, "⯆");{ mc = laFirstColumn(muil);
-                    laUiItem*b,*ui;
-                    b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"γ",0,0);
-                    ui=laShowItemFull(muil, mc, 0, "la.windows.composing_gamma",0,"text=Gamma",0,0); ui->Expand=1;
-                    laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
-                    b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"◩",0,0);
-                    ui=laShowItemFull(muil, mc, 0, "la.windows.composing_blackpoint",0,"text=Blackpoint",0,0); ui->Expand=1;
-                    laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
-                }
-            }laEndCondition(uil, cmp);
+                laShowSeparator(uil,c);
+                laShowItemFull(uil,c,0,"la.user_preferences.auto_switch_color_space",0,"icon=A",0,0)->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+                laUiItem* uc1=laOnConditionThat(uil,c,laPropExpression(0,"la.user_preferences.auto_switch_color_space"));{
+                    laShowItem(uil,c,0,"la.windows.output_color_space")->Flags|=LA_UI_FLAGS_PLAIN;
+                }laElse(uil,uc1);{
+                    laShowItem(uil,c,0,"la.windows.output_color_space");
+                }laEndCondition(uil, uc1);
+                laShowItemFull(uil,c,0,"la.windows.output_show_overflow",0,"text=🟩;",0,0);
+                laShowItemFull(uil,c,0,"la.windows.use_composing",0,"text=☀",0,0);
+                laUiItem* cmp=laOnConditionThat(uil,c,laPropExpression(0,"la.windows.use_composing"));{
+                    muil = laMakeMenuPage(uil, c, "⯆");{ mc = laFirstColumn(muil);
+                        laUiItem*b,*ui;
+                        b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"γ",0,0);
+                        ui=laShowItemFull(muil, mc, 0, "la.windows.composing_gamma",0,"text=Gamma",0,0); ui->Expand=1;
+                        laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
+                        b=laBeginRow(muil,mc,0,0); laShowLabel(muil,mc,"◩",0,0);
+                        ui=laShowItemFull(muil, mc, 0, "la.windows.composing_blackpoint",0,"text=Blackpoint",0,0); ui->Expand=1;
+                        laShowItem(muil,mc,&ui->PP,"restore")->Flags|=LA_UI_FLAGS_NO_CONFIRM|LA_UI_FLAGS_ICON; laEndRow(muil,b);
+                    }
+                }laEndCondition(uil, cmp);
         }laEndCondition(uil, uc);
 
         if(MAIN.MenuExtras){ laShowSeparator(uil,c); MAIN.MenuExtras(uil,0,0,0,0); }
@@ -1194,6 +1199,19 @@ void laui_NodeCategory(laUiList *uil, laPropPack *This, laPropPack *Extra, laCol
     }
 }
 
+void laui_Screen(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil); laSplitColumn(uil,c,0.25); laColumn*cl,*cr; cl=laLeftColumn(c,1); cr=laRightColumn(c,0);
+
+    laUiItem* b=laBeginRow(uil,cr,0,0);
+    laShowItem(uil,cr,This,"color_space");
+    laShowItem(uil,cr,This,"name")->Expand=1;
+    laShowItem(uil,cr,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
+    laEndRow(uil,b);
+    b=laOnConditionToggle(uil,cl,0,0,0,0,0);
+    laShowItem(uil,cr,This,"description");
+    laEndCondition(uil,b);
+}
+
 void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){
     laColumn* c = laFirstColumn(uil),*cl,*cr; laSplitColumn(uil,c,0.5);cl=laLeftColumn(c,0);cr=laRightColumn(c,0);
     laUiList *muil;
@@ -1213,12 +1231,16 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
     laEndRow(uil,b);
     laShowItem(uil, cr, 0, "LA_save_user_preferences")->Expand = 1;
 
+
+    laUiItem* UP = laShowInvisibleItem(uil,c,0,"la.user_preferences");
+    
     bracket = laMakeTab(uil, c, 0);{
 
         for(laExtraPreferencePage* epp=MAIN.ExtraPreferencePages.pFirst;epp;epp=epp->Item.pNext){
             muil = laAddTabPage(bracket, epp->Name); epp->Func(muil,0,0,0,0);
         }
 
+        
         muil = laAddTabPage(bracket, "Display");{
             //muil->HeightCoeff = -1;
             mc = laFirstColumn(muil);
@@ -1230,47 +1252,58 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
 
             laShowLabel(muil, mc, "Interface:", 0, 0);
             laShowLabel(muil, mcl, "Row Height:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.interface_size");
+            laShowItem(muil, mcr, &UP->PP, "interface_size");
             laShowLabel(muil, mcl, "Font Size:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.font_size");
+            laShowItem(muil, mcr, &UP->PP, "font_size");
             laShowLabel(muil, mcl, "Margin Size:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.margin_size");
+            laShowItem(muil, mcr, &UP->PP, "margin_size");
             laShowLabel(muil, mcl, "Panel Multisample:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.panel_multisample")->Flags|=LA_UI_FLAGS_EXPAND;
+            laShowItem(muil, mcr, &UP->PP, "panel_multisample")->Flags|=LA_UI_FLAGS_EXPAND;
             laShowLabel(muil, mcl, "Top Framerate:", 0, 0);
-            laShowItem(muil, mc, 0, "la.user_preferences.top_framerate");
+            laShowItem(muil, mc, &UP->PP, "top_framerate");
 
             laShowSeparator(muil, mc);
 
             laShowLabel(muil, mc, "Color:", 0, 0);
-            laShowItem(muil, mcl, 0, "la.user_preferences.color_picker_gamma");
-            laShowItem(muil, mcr, 0, "la.user_preferences.enable_color_management");
+            laShowItem(muil, mcl, &UP->PP, "color_picker_gamma");
+            laShowItem(muil, mcr, &UP->PP, "enable_color_management");
+
+            laUiItem* bb=laOnConditionThat(muil,mc,laPropExpression(&UP->PP,"enable_color_management"));{
+                laUiItem*bbr=laBeginRow(muil,mc,0,0);
+                laShowLabel(muil, mcl, "Per screen config:", 0, 0)->Expand=1;
+                laShowItem(muil,mc,0,"LA_refresh_screens")->Flags|=LA_UI_FLAGS_ICON;
+                laShowItemFull(muil, mcr, &UP->PP, "auto_switch_color_space",0,"text=Auto Switch",0,0);
+                laEndRow(muil,bbr);
+                laShowItemFull(muil, mc, &UP->PP, "screens",0,0,laui_Screen,0);
+            }laEndCondition(muil,bb);
+
+            laShowSeparator(muil, mc);
 
             laShowLabel(muil, mc, "Viewport:", 0, 0);
-            laShowItem(muil, mcl, 0, "la.user_preferences.viewport_halftone_factor");
-            laShowItem(muil, mcr, 0, "la.user_preferences.viewport_halftone_size");
+            laShowItem(muil, mcl, &UP->PP, "viewport_halftone_factor");
+            laShowItem(muil, mcr, &UP->PP, "viewport_halftone_size");
 
             laShowSeparator(muil, mc);
 
             laShowLabel(muil, mc, "Nodes:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.wire_color_slices");
-            laShowItem(muil, mcr, 0, "la.user_preferences.wire_thickness");
-            laShowItem(muil, mcr, 0, "la.user_preferences.wire_saggyness");
+            laShowItem(muil, mcr, &UP->PP, "wire_color_slices");
+            laShowItem(muil, mcr, &UP->PP, "wire_thickness");
+            laShowItem(muil, mcr, &UP->PP, "wire_saggyness");
 
             laShowSeparator(muil, mc);
 
             laShowLabel(muil, mc, "Floating Panel:", 0, 0);
-            laShowItem(muil, mcl, 0, "la.user_preferences.floating_alpha");
-            laShowItem(muil, mcr, 0, "la.user_preferences.solid_shadow_length");
+            laShowItem(muil, mcl, &UP->PP, "floating_alpha");
+            laShowItem(muil, mcr, &UP->PP, "solid_shadow_length");
 
             laShowSeparator(muil, mc);
 
             laShowLabel(muil, mc, "Translation:", 0, 0);
             laShowLabel(muil, mcl, "Enable Translation:", 0, 0);
-            laShowItemFull(muil, mcr, 0, "la.user_preferences.enable_translation",LA_WIDGET_ENUM_CYCLE,0,0,0);
-            b = laOnConditionThat(muil, mcl, laPropExpression(0, "la.user_preferences.enable_translation"));{
+            laShowItemFull(muil, mcr, &UP->PP, "enable_translation",LA_WIDGET_ENUM_CYCLE,0,0,0);
+            b = laOnConditionThat(muil, mcl, laPropExpression(&UP->PP, "enable_translation"));{
             laShowLabel(muil, mcl, "Language:", 0, 0);
-                laShowItemFull(muil, mcr, 0, "la.user_preferences.languages", LA_WIDGET_COLLECTION_SELECTOR, 0, 0, 0);
+                laShowItemFull(muil, mcr, &UP->PP, "languages", LA_WIDGET_COLLECTION_SELECTOR, 0, 0, 0);
                 laShowItem(muil, mcl, 0, "LA_translation_dump");
             }
             laEndCondition(muil, b);
@@ -1286,13 +1319,13 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             if(MAIN.PreferencePageInput){ MAIN.PreferencePageInput(muil,0,0,0,0); }
 
             laShowLabel(muil, mc, "User Interactions:", 0, 0);
-            laShowItem(muil, mc, 0, "la.user_preferences.scroll_speed");
-            laShowItem(muil, mcl, 0, "la.user_preferences.animation_speed");
-            laShowItem(muil, mcr, 0, "la.user_preferences.panel_animation_speed");
-            laShowItem(muil, mc, 0, "la.user_preferences.valuator_threshold");
-            laShowItem(muil, mc, 0, "la.user_preferences.zoom_speed_2d");
-            laShowItem(muil, mcl, 0, "la.user_preferences.tooltip_close_distance");
-            laShowItem(muil, mcr, 0, "la.user_preferences.idle_time");
+            laShowItem(muil, mc, &UP->PP, "scroll_speed");
+            laShowItem(muil, mcl, &UP->PP, "animation_speed");
+            laShowItem(muil, mcr, &UP->PP, "panel_animation_speed");
+            laShowItem(muil, mc, &UP->PP, "valuator_threshold");
+            laShowItem(muil, mc, &UP->PP, "zoom_speed_2d");
+            laShowItem(muil, mcl, &UP->PP, "tooltip_close_distance");
+            laShowItem(muil, mcr, &UP->PP, "idle_time");
 
             laShowSeparator(muil,mc);
 
@@ -1313,10 +1346,10 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowLabel(muil, mcl, "Driver:", 0, 0)->Flags|=LA_TEXT_ALIGN_RIGHT;
             laShowItem(muil, mcl, 0, "LA_refresh_controllers")->Flags|=LA_UI_FLAGS_ICON;
             laEndRow(muil, b);
-            laShowItem(muil, mcr, 0, "la.user_preferences.wacom_driver");
+            laShowItem(muil, mcr, &UP->PP, "wacom_driver");
 #else
-            laShowItem(muil, mcl, 0, "la.user_preferences.wacom_device_stylus");
-            laShowItem(muil, mcl, 0, "la.user_preferences.wacom_device_eraser");
+            laShowItem(muil, mcl, &UP->PP, "wacom_device_stylus");
+            laShowItem(muil, mcl, &UP->PP, "wacom_device_eraser");
             laShowItemFull(muil, mcr, 0, "LA_refresh_controllers",0,"text=Refresh",0,0);
 #endif
         }
@@ -1341,7 +1374,7 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             if(MAIN.PreferencePageResource){ MAIN.PreferencePageResource(muil,0,0,0,0); }
 
             laShowLabel(muil, mcl, "UDF Manager Default View:", 0, 0);
-            laShowItem(muil, mcr, 0, "la.user_preferences.manager_default_view")->Flags|=LA_UI_FLAGS_EXPAND;
+            laShowItem(muil, mcr, &UP->PP, "manager_default_view")->Flags|=LA_UI_FLAGS_EXPAND;
 
             laShowSeparator(muil,mc);
 
@@ -1349,7 +1382,7 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowLabel(muil, mc, "Resource Folders", 0, 0)->Expand=1;
             laShowItem(muil, mc, 0, "LA_add_resource_folder");
             laEndRow(muil,b);
-            laShowItem(muil, mc, 0, "la.user_preferences.resource_folders");
+            laShowItem(muil, mc, &UP->PP, "resource_folders");
         }
 
         muil = laAddTabPage(bracket, "Theme");{
@@ -1528,6 +1561,8 @@ void lauidetached_TextureInspector(laPanel* p){
 void laui_GameController(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil),*cl, *cr;
     laSplitColumn(uil,c,0.5); cl=laLeftColumn(c,0); cr=laRightColumn(c,0);
+
+    laShowInvisibleItem(uil,c,0,"la.controllers");
     
     laUiItem* b=laBeginRow(uil,cl,0,0);
     laUiItem* l=laShowLabel(uil,cl,"Controller:",0,0); l->Flags|=LA_TEXT_ALIGN_RIGHT; l->Expand=1;
