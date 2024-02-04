@@ -427,12 +427,17 @@ void la_AnimationMarkRetargetedReset(laActionRetarget* ar){
         }
     }
 }
+laRetargetedAction* la_AnimationGetRetargetedAction(laActionRetarget* ar, laAction* aa){
+    int i=0; for(laAction* a=ar->Actions->pFirst;a&&i<ar->ActionCount;a=a->Item.pNext){ if(a==aa) return &ar->Retargeted[i]; }
+}
 int laAnimationSyncRetarget(laActionRetarget* ar, real PlayHead){
-    if(ar->PlaySync == PlayHead) return 0;
+    int need_sync = (ar->PlaySync != PlayHead);
     real delta = PlayHead-ar->PlaySync; ar->PlaySync = PlayHead; int i=0;
-    for(laAction* aa=ar->Actions->pFirst;aa;aa=aa->Item.pNext){ if(!ar->Retargeted[i].PlayStatus){ i++; continue; }
-        int fac_direction = ((ar->Retargeted[i].Direction<0)?-1:1);
-        ar->Retargeted[i].PlayHead += delta / aa->Length * fac_direction;
+    for(laAction* aa=ar->Actions->pFirst;aa;aa=aa->Item.pNext){
+        if(ar->Retargeted[i].PlayStatus && need_sync){
+            int fac_direction = ((ar->Retargeted[i].Direction<0)?-1:1);
+            ar->Retargeted[i].PlayHead += delta / aa->Length * fac_direction;
+        }
         if(aa->PlayMode==LA_ANIMATION_PLAY_MODE_REPEAT){ ar->Retargeted[i].Direction = 1;ar->Retargeted[i].PlayHead=fmod(ar->Retargeted[i].PlayHead,1.0f); }
         elif(aa->PlayMode==LA_ANIMATION_PLAY_MODE_HOLD){ ar->Retargeted[i].Direction = 1; TNS_CLAMP(ar->Retargeted[i].PlayHead,0.0f,1.0f); }
         elif(aa->PlayMode==LA_ANIMATION_PLAY_MODE_BOUNCE){

@@ -174,6 +174,7 @@ struct _tnsWorld
 NEED_STRUCTURE(tnsLoopItem);
 NEED_STRUCTURE(tnsRenderLine);
 NEED_STRUCTURE(tnsRenderBuffer);
+NEED_STRUCTURE(tnsEvaluatedNode);
 
 STRUCTURE(tnsImage){
     laListItem Item;
@@ -292,6 +293,10 @@ struct _tnsMain {
     tnsRenderBuffer *ActiveRenderBuffer;
 
     laListHandle Images;
+
+    struct Runtime{
+        tnsEvaluatedNode* CurrentEN;
+    }Runtime;
 };
 
 typedef struct _tnsTexture tnsTexture;
@@ -576,6 +581,7 @@ STRUCTURE(tnsObject){
 
 NEED_STRUCTURE(laNodeInSocket);
 NEED_STRUCTURE(laNodeOutSocket);
+NEED_STRUCTURE(laAction);
 
 STRUCTURE(tnsTransformNode){
     laBaseNode Base;
@@ -587,6 +593,14 @@ STRUCTURE(tnsMakeTransformNode){
     laNodeInSocket* Loc; laNodeInSocket* Rot; laNodeInSocket* Angle; laNodeInSocket* Sca;
     laNodeOutSocket* Out;
     tnsMatrix44d Mat; tnsVector3d UseLoc; tnsVector3d UseRot; real UseSca; real UseAngle;
+};
+STRUCTURE(tnsActionPlayerNode){
+    laBaseNode Base;
+    laNodeInSocket* Prev; laNodeOutSocket* Next;
+    laNodeInSocket* Transport; int iTransport;
+    laNodeInSocket* Time;
+    laNodeInSocket* Detached; int iDetached;
+    laAction* Action;
 };
 
 #define TNS_CAMERA_PERSP 0
@@ -1278,7 +1292,6 @@ void tnsApplyModelMatrix(tnsMatrix44d m);
 void tnsLookAt(tnsObject *o, tnsVector3d Target, tnsVector3d Up);
 
 tnsObject* tnsEnsurePlayDuplicate(tnsObject* o);
-void tnsFreePlayDuplicate(tnsObject* o);
 
 void tnsInvalidateEvaluation(tnsObject* o);
 void tnsInvalidatePlayEvaluation(tnsObject* o);

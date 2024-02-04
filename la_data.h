@@ -707,6 +707,7 @@ STRUCTURE(laRetargetedAction){
     int Direction;
 };
 STRUCTURE(laActionRetarget){
+    int DetachedInNode;
     int ActionCount;
     real PlaySync;
     laListHandle* Actions;
@@ -1047,6 +1048,7 @@ void laRedo();
 int la_GetKeyablePropertyStorageSize(laProp* p);
 
 void la_AnimationEvaluateActions(int ClampOffsets);
+laRetargetedAction* la_AnimationGetRetargetedAction(laActionRetarget* ar, laAction* aa);
 
 laAction* laAnimiationNewAction(laActionHolder* ah, char* Name);
 laActionChannel* laAnimationEnsureChannel(laAction* aa, void* hyper1, laProp* p);

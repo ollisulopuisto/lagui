@@ -920,7 +920,7 @@ void laProcessInitArguments(int argc, char* argv[],laInitArguments* ia) {
 }
 int laGetReadyWith(laInitArguments* ia){
 #ifdef __linux__
-    signal(SIGSEGV,la_HandlerSIGSEGV);
+    //signal(SIGSEGV,la_HandlerSIGSEGV);
 #endif
 
     memcpy(&MAIN.InitArgs,ia,sizeof(laInitArguments));

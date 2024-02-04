@@ -3909,6 +3909,7 @@ eval_inst_cleanup:
 }
 
 void tnsRunNode(tnsEvaluatedNode* en, char* func, tnsObject* root){
+    T->Runtime.CurrentEN = en;
     tnsObject* ob=root; // should be the same as en->Target.
     for(laRackPage* rp=ob->Drivers->Pages.pFirst;rp;rp=rp->Item.pNext){
         if(!rp->Eval.pFirst) continue;
@@ -3924,13 +3925,7 @@ void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
     tnsEvaluatedNode* CP,*CC;
     if(ed->SceneEvaluateMode){
         tnsEvaluateSyncNode(ed,o);
-        if(o->Type==TNS_OBJECT_ROOT){
-            tnsEvaluatedNode* en=ed->Scene->CurrentChild;
-            if(en->ActionRetarget){
-                laAnimationSyncRetarget(en->ActionRetarget, MAIN.Animation->RunPlayHead);
-                laAnimationEvaluateRetargetedActions(en->ActionRetarget);
-            }
-        }elif(o->Type==TNS_OBJECT_INSTANCER){
+        if(o->Type==TNS_OBJECT_INSTANCER){
             CP=ed->Scene->CurrentParent; CC=ed->Scene->CurrentChild;
             ed->Scene->CurrentParent=ed->Scene->CurrentChild; ed->Scene->CurrentChild=ed->Scene->CurrentParent->Children.pFirst;
         }elif(o->Type==TNS_OBJECT_ROOT){ tnsEvaluatedNode* en=ed->Scene->CurrentChild;
@@ -3939,6 +3934,13 @@ void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
             tnsLuaEnsureNode(ed->L,en->LuaID,o);
             tnsLuaRunNode(ed->L,en,"run",o);
 #endif
+            if(en->ActionRetarget){
+                laActionRetarget* ar;
+                if(en->ActionRetarget->DetachedInNode){ ar = en->ActionRetarget; }
+                else{ ar = ((tnsRootObject*)en->Target)->ActionRetarget; }
+                laAnimationSyncRetarget(ar, MAIN.Animation->RunPlayHead);
+                laAnimationEvaluateRetargetedActions(ar);
+            }
         }
     }
     if (!o->Show) return;
@@ -3967,20 +3969,21 @@ void tnsClearPlayDuplicate(tnsObject* o){
     for(laListItemPointer* lip=o->ChildObjects.pFirst;lip;lip=lip->pNext){
         tnsObject*co=lip->p; tnsClearPlayDuplicate(co);
     }
-    if(o->Type==TNS_OBJECT_INSTANCER){ tnsInstancer* oi=o; tnsClearPlayDuplicate(oi->Instance); }
+    if(o->Type==TNS_OBJECT_ROOT){ tnsRootObject* ro=o; laAnimationClearRetarget(&ro->ActionRetarget); }
+    elif(o->Type==TNS_OBJECT_INSTANCER){ tnsInstancer* oi=o; tnsClearPlayDuplicate(oi->Instance); }
     memFree(o->PlayDuplicate); o->PlayDuplicate=0;
 }
 void tnsFreeEvaluatedNode(tnsEvaluatedNode* n){
     tnsEvaluatedNode* en;
     while(en=lstPopItem(&n->Children)){ tnsFreeEvaluatedNode(en); }
-    n->Target->LuaCacheID=0;
+    n->Target->LuaCacheID=0; laAnimationClearRetarget(&n->ActionRetarget);
     memFree(n);
 }
 void tnsFreeEvaluatedScene(tnsEvaluateData* ed){
     if(!ed->Scene) return;
     if(ed->Scene->Root) tnsFreeEvaluatedNode(ed->Scene->Root);
-    logPrintNew("Shutting down Lua for the evaluated scene.\n");
 #ifdef LA_WITH_LUAJIT
+    logPrintNew("Shutting down Lua for the evaluated scene.\n");
     lua_close(ed->L);
 #endif
     memFree(ed->Scene); ed->Scene=0;
@@ -4014,12 +4017,6 @@ tnsObject* tnsEnsurePlayDuplicate(tnsObject* o){
     }elif(o->Type==TNS_OBJECT_INSTANCER){ tnsInstancer* oi=o; tnsEnsurePlayDuplicate(oi->Instance); }
     dup->Flags|=TNS_OBJECT_FLAGS_PLAY_DUPLICATE;
     return o->PlayDuplicate;
-}
-void tnsFreePlayDuplicate(tnsObject* o){
-    for(laListItemPointer* lip=o->ChildObjects.pFirst;lip;lip=lip->pNext){ tnsFreePlayDuplicate(lip->p); }
-    if(o->Type==TNS_OBJECT_ROOT){ tnsRootObject* ro=o; laAnimationClearRetarget(&ro->ActionRetarget); }
-    memFree(o->PlayDuplicate);
-    o->PlayDuplicate=0;
 }
 
 #ifdef LA_WITH_LUAJIT
@@ -4173,7 +4170,7 @@ void tnsEvaluateNewNode(tnsEvaluateData* ed, tnsObject* ob){
     tnsEvaluatedScene* s=ed->Scene;
     tnsEvaluatedNode* en=tnsAcquireEvaluateNode(ed); en->Target=ob;
     if(ob->Type==TNS_OBJECT_ROOT){ tnsRootObject* ro=ob;
-        en->ActionRetarget=laAnimationCopyRetargetFrom(ro->ActionRetarget);
+        en->ActionRetarget=laAnimationCopyRetargetFrom(ro->ActionRetarget); en->ActionRetarget->DetachedInNode = 1;
     }
     tnsMultiply44d(en->Mat,ed->MatArr[ed->NextMat-1],ob->GlobalTransform);
     if(s->CurrentChild) lstInsertItemBefore(&s->CurrentParent->Children,en,s->CurrentChild);
