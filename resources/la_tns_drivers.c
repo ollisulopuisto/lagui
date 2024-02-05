@@ -143,7 +143,6 @@ void tnsui_MakeTransformNode(laUiList *uil, laPropPack *This, laPropPack *Extra,
     laEndRow(uil,b);
 }
 
-
 void IDN_ActionPlayerInit(tnsActionPlayerNode* n, int NoCreate){
     if(NoCreate){ return; }
     strSafeSet(&n->Base.Name,"Make Transform");

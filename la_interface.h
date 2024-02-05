@@ -1813,7 +1813,16 @@ STRUCTURE(laSynth){
 
     SYSLOCK Lock;
     int Playing;
-    real AudioEvalTime;
+    real EvalTime;
+    int EvalSamples;
+};
+
+STRUCTURE(laSynthNodeInput){
+    laBaseNode Base;
+    laNodeOutSocket* OutTime;
+    laNodeOutSocket* OutTrigger;
+    real* rTime;
+    real* rTrigger;
 };
 
 STRUCTURE(laSynthNodeFM){
@@ -1874,6 +1883,7 @@ STRUCTURE(laSynthNodeOutput){
 STRUCTURE(laSynthNodeEnvelope){
     laBaseNode Base;
     laNodeInSocket* Trigger,*Gate; real rGate; int bTrigger; int Triggered;
+    laNodeInSocket* Restart;
     laNodeInSocket* Attack;  real rAttack,iAttack;
     laNodeInSocket* Delay;   real rDelay,iDelay;
     laNodeInSocket* Sustain; real rSustain,iSustain;
