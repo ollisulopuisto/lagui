@@ -1810,11 +1810,15 @@ STRUCTURE(laSynth){
     laSafeString* Name;
     laRackPage* Page;
     real Length;
+    u16bit Poly,MaxPoly;
 
     SYSLOCK Lock;
     int Playing;
     real EvalTime;
     int EvalSamples;
+
+    int PolyCount;
+    laListHandle PolyphonicInstances;
 };
 
 STRUCTURE(laSynthNodeInput){
@@ -1925,7 +1929,6 @@ STRUCTURE(laAudioDevice){
 };
 
 STRUCTURE(laAudio){
-    int AudioAny;
     int Paused;
     
     laListHandle Synths;
@@ -1940,7 +1943,6 @@ STRUCTURE(laAudio){
     laListHandle AudioDevices;
     laSynth* AudioEvalSynth;
     real AudioFrameInterval;
-    real AudioEvalTime; uint64_t AudioEvalTotalSamples;
     real* AudioSamples; int NextAudioSample,AudioSampleRate;
 };
 
@@ -1965,6 +1967,11 @@ void laStartAudio();
 void laPauseAudio();
 void laStopAudio();
 void laResetAudio();
+
+laSynth* laFindSynth(const char* Name);
+void la_SynthAddPolyInstance(laSynth* s);
+void la_SynthRemovePolyInstance(laSynth* s, laSynth* inst);
+void laSynthTriggerNew(laSynth* s);
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1

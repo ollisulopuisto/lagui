@@ -405,7 +405,7 @@ int OPCHK_IsAnyPointSelected(laPropPack *This, laStringSplitor *ss){
     if(This && This->EndInstance){
         laCanvasExtra* ex=This->EndInstance; laUiItem* ui=ex->ParentUi;
         tnsObject*root=ui?ui->PP.EndInstance:0; if(!root) return 0;
-        if(root->Active->Type!=TNS_OBJECT_SHAPE) return 0;
+        if(root->Active && root->Active->Type!=TNS_OBJECT_SHAPE) return 0;
         tnsShapeObject* so=root->Active; return tnsShapeAnySelected(so);
     }
     return 0;

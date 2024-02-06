@@ -89,6 +89,7 @@ extern "C"{
 #endif
 
 extern const char* LA_LUA_LIB_COMMON;
+extern const char* LA_LUA_LIB_AUDIO;
 
 #ifdef __cplusplus
 }

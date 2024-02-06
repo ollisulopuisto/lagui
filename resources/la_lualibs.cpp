@@ -56,3 +56,14 @@ end
 
 ffi = require("ffi")
 )";
+
+
+extern "C" const char* LA_LUA_LIB_AUDIO=R"(
+ffi.cdef[[
+
+typedef struct laSynth laSynth;
+
+laSynth* laFindSynth(const char* Name);
+void laSynthTriggerNew(laSynth* s);
+]]
+)";
