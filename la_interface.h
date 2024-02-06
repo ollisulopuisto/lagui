@@ -1829,6 +1829,15 @@ STRUCTURE(laSynthNodeInput){
     real* rTrigger;
 };
 
+STRUCTURE(laSynthNodePulse){
+    laBaseNode Base;
+    laNodeInSocket* InTrigger; int iTrigger;
+    laNodeInSocket* InWidth; real rWidth,rInfluence;
+    laNodeInSocket* InGate; real rGate;
+    laNodeOutSocket* Out; real *rOut;
+    int Triggered; real EvalSamples;
+};
+
 STRUCTURE(laSynthNodeFM){
     laBaseNode Base;
     int Slow;
