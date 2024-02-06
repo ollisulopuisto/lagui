@@ -583,6 +583,11 @@ NEED_STRUCTURE(laNodeInSocket);
 NEED_STRUCTURE(laNodeOutSocket);
 NEED_STRUCTURE(laAction);
 
+#define TNS_PAGE_TRIGGER_PROCESS 0
+#define TNS_PAGE_TRIGGER_KEYBOARD 1
+#define TNS_PAGE_TRIGGER_MOUSE 2
+#define TNS_PAGE_TRIGGER_CONTROLLER 3
+
 STRUCTURE(tnsTransformNode){
     laBaseNode Base;
     laNodeInSocket* Mat;

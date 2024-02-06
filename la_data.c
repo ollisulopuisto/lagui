@@ -1838,7 +1838,7 @@ laEnumItem *laGetEnumFromIdentifier(laEnumProp *p, char *Identifier){
     for (ei = p->Items.pFirst; ei; ei = ei->Item.pNext){
         if (!strcmp(ei->Identifier, Identifier)) return ei;
     }
-    return 0;
+    return p->Items.pFirst;
 }
 int laEnumHasIcon(laPropPack *pp){
     laEnumProp *p = pp->LastPs->p;

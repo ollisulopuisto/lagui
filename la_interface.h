@@ -327,6 +327,7 @@ STRUCTURE(LA){
     u8bit LastControllerKey, LastControllerKeyDevice, ControllerHasNewKey;
     u8bit LastControllerAxis, LastControllerAxisDevice, ControllerHasNewAxis;
 
+    laEvent* CurrentInputEvent;
     laInputProcessF InputProcess;
     laListHandle Windows;
     laListHandle WastedPanels;
@@ -1624,9 +1625,6 @@ extern laNodeCategory* LA_NODE_CATEGORY_COLOR;
 #define LA_VECTOR_MATH_OP_LEN 8
 #define LA_VECTOR_MATH_OP_NORMALIZE 9
 
-#define LA_PAGE_TRIGGER_ALWAYS 0
-#define LA_PAGE_TRIGGER_NONE   1
-
 NEED_STRUCTURE(tnsObject)
 STRUCTURE(laRackPage){
     laListItem Item;
@@ -1650,6 +1648,12 @@ STRUCTURE(laNodeRack){
     laRackPage* ParentPage;
     int RackType;
     laNodeRack* Duplicated;
+};
+STRUCTURE(laKeyboardNode){
+    laBaseNode Base;
+    laNodeOutSocket* IsKey; int iIsKey;
+    laNodeOutSocket* KeyDown; int iKeyDown;
+    laNodeOutSocket* Key; int iKey;
 };
 NEED_STRUCTURE(laInputControllerNode);
 STRUCTURE(laInputControllerNodeSocket){

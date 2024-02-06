@@ -7382,7 +7382,7 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
     int Result = 0;
     laConfirmData *ConfirmData = 0, *NextConfirmData = 0;
 
-    if(MAIN.InputProcess){ MAIN.InputProcess(e); }
+    if(MAIN.InputProcess){ MAIN.CurrentInputEvent=e; MAIN.InputProcess(e); MAIN.CurrentInputEvent=0; }
 
     a = Operators->pFirst;
 

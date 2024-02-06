@@ -3908,11 +3908,11 @@ eval_inst_cleanup:
     ed->OverrideID=origid; ed->FillOutline=origoutline;
 }
 
-void tnsRunNode(tnsEvaluatedNode* en, char* func, tnsObject* root){
+void tnsRunNode(tnsEvaluatedNode* en, int func, tnsObject* root){
     T->Runtime.CurrentEN = en;
     tnsObject* ob=root; // should be the same as en->Target.
     for(laRackPage* rp=ob->Drivers->Pages.pFirst;rp;rp=rp->Item.pNext){
-        if(!rp->Eval.pFirst) continue;
+        if(!rp->Eval.pFirst || rp->TriggerMode!=func) continue;
         laRunPage(rp, 1);
     }
 }
@@ -3929,7 +3929,7 @@ void tnsEvaluateThisObject(tnsObject *o, tnsEvaluateData* ed){
             CP=ed->Scene->CurrentParent; CC=ed->Scene->CurrentChild;
             ed->Scene->CurrentParent=ed->Scene->CurrentChild; ed->Scene->CurrentChild=ed->Scene->CurrentParent->Children.pFirst;
         }elif(o->Type==TNS_OBJECT_ROOT){ tnsEvaluatedNode* en=ed->Scene->CurrentChild;
-            tnsRunNode(en,"any",o);
+            tnsRunNode(en,TNS_PAGE_TRIGGER_PROCESS,o);
 #ifdef LA_WITH_LUAJIT
             tnsLuaEnsureNode(ed->L,en->LuaID,o);
             tnsLuaRunNode(ed->L,en,"run",o);
@@ -4282,10 +4282,16 @@ int tnsEvaluateObjectTreeEvent(tnsEvaluateData* ed_play, tnsEvaluatedNode* en, l
     for(tnsEvaluatedNode* lip=en->Children.pFirst;lip;lip=lip->Item.pNext){
         if(tnsEvaluateObjectTreeEvent(ed_play, lip, e)){ stop=1; }
     }
-    //tnsRunNode(en,"input",en->Target);
+    if(en->Target->Type==TNS_OBJECT_ROOT){
+        if(e->type&LA_KEYBOARD_EVENT){
+            tnsRunNode(en,TNS_PAGE_TRIGGER_KEYBOARD,en->Target);
+        }elif(e->type&LA_MOUSE_EVENT){
+            tnsRunNode(en,TNS_PAGE_TRIGGER_MOUSE,en->Target);
+        }
 #ifdef LA_WITH_LUAJIT
-    if(!stop){ return tnsLuaRunNodeEvent(ed_play->L,en,en->Target,e); }
+        if(!stop){ return tnsLuaRunNodeEvent(ed_play->L,en,en->Target,e); }
 #endif
+    }
 }
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     tnsEvaluatedInstance* ei; int next=0;
