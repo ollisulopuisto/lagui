@@ -3522,6 +3522,9 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
     int IsPart;
     laUDFContentNode *ucni = Parent;
 
+    ma_device_stop(&MAIN.Audio->AudioDevice);
+    laSpinLock(&MAIN.Audio->AudioStatusLock);
+
     MAIN.IsReadingUDF = 1;
 
     la_ReadBuffer(udf, sizeof(LA_UDF_IDENTIFIER) - 1, Identifier);
@@ -3582,6 +3585,8 @@ int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent)
     laHideProgress();
 
     MAIN.IsReadingUDF = 0;
+
+    laSpinUnlock(&MAIN.Audio->AudioStatusLock);
 
     return EStatus;
 }

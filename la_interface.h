@@ -1900,6 +1900,13 @@ STRUCTURE(laSynthNodeQuantize){
     int EnabledBits[12];
 };
 
+STRUCTURE(laSynthNodeDriver){
+    laBaseNode Base;
+    laNodeInSocket* Prev; laNodeOutSocket* Next;
+    laNodeInSocket* InTransport; int iTransport;
+    laNodeInSocket* InReset; int iReset,AlreadyReset; // on rising edge
+    laSynth* Target;
+};
 
 #include "miniaudio.h"
 
@@ -1919,6 +1926,7 @@ STRUCTURE(laAudioDevice){
 
 STRUCTURE(laAudio){
     int AudioAny;
+    int Paused;
     
     laListHandle Synths;
     laSynth* CurrentSynth;
@@ -1952,6 +1960,11 @@ void la_AudioPreFrame();
 void laRebuildSynthGraphs(int current_only);
 void laInitAudio();
 void laDeinitAudio();
+
+void laStartAudio();
+void laPauseAudio();
+void laStopAudio();
+void laResetAudio();
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
@@ -2426,7 +2439,7 @@ laNodeOutSocket* laCreateOutSocket(void* NodeParentOptional, char* label, int Da
 laNodeInSocket* laCreateInSocket(char* label, int DataType);
 void laDestroyInSocket(laNodeInSocket* s);
 void laDestroyOutSocket(laNodeOutSocket* s);
-laNodeCategory* laAddNodeCategory(char* Name,laUiDefineFunc* Ui,int ForRackTypes);
+laNodeCategory* laEnsureNodeCategory(char* Name,laUiDefineFunc* Ui,int ForRackTypes);
 void laNodeCategoryAddNodeTypes(laNodeCategory* nc, ...);
 void laDestroyRack(laNodeRack* rr);
 laRackPage* laDuplicateRackPage(laRackPage* new_optional, laRackPage* from);
