@@ -1135,11 +1135,14 @@ void *memAcquireH(laMemoryPool *Handle){
 void *memAcquire_(int Size, int Hyper){
     laMemoryPool *mp;
     u8bit Buckle = Size;
+    laSpinLock(&MAIN.MemLock);
     mp = MAIN.GlobalMemPool.Entries[Buckle].pFirst;
     while (mp && (mp->NodeSize != Size || mp->Hyperlevel!=Hyper))
         mp = mp->Item.pNext;
     if (!mp) mp = memInitPool(Size, Hyper);
-    return memAcquireH(mp);
+    void* ret=memAcquireH(mp); 
+    laSpinUnlock(&MAIN.MemLock);
+    return ret;
 }
 void *memAcquireSimple(int Size){
     void *mpn = memAcquire_(Size, 0);
@@ -1174,6 +1177,8 @@ void memFree(void *Data){
     if(level==1) { mp = ((laMemNode*)head)->InPool; laDataBlockNoLongerExists(Data,&((laMemNode*)head)->Users); }
     if(level==0) { mp = ((laMemNode0*)head)->InPool; }
     laMemoryPool *mph = mp->PoolRoot;
+    
+    laSpinLock(&MAIN.MemLock);
 
     //lstRemoveItem(&mp->MemoryNodes, head);
     mp->UsedCount--;
@@ -1186,6 +1191,7 @@ void memFree(void *Data){
         lstRemoveItem(&mph->Pools, mp);
         FreeMem(mp);
     }
+    laSpinUnlock(&MAIN.MemLock);
     //if (!mph->Pools.pFirst) {
     //	mph->CountPerPool = 0;
     //	mph->NodeSize = 0;

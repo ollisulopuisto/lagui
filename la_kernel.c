@@ -923,6 +923,8 @@ int laGetReadyWith(laInitArguments* ia){
     //signal(SIGSEGV,la_HandlerSIGSEGV);
 #endif
 
+    laSpinInit(&MAIN.MemLock);
+
     memcpy(&MAIN.InitArgs,ia,sizeof(laInitArguments));
     if(MAIN.InitArgs.GLMajor>4||MAIN.InitArgs.GLMajor<1){ MAIN.InitArgs.GLMajor=3; }
     if(MAIN.InitArgs.GLMinor<1){ MAIN.InitArgs.GLMinor=3; }

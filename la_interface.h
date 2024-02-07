@@ -477,6 +477,7 @@ STRUCTURE(LA){
     laUiDefineFunc AboutAuthor;
     const char* MenuProgramName;
 
+    SYSLOCK MemLock;
     laHash256 GlobalMemPool;
     int ByteCount;
     int TotalByteCount;
@@ -1925,6 +1926,13 @@ STRUCTURE(laSynthNodeDriver){
     laSynth* Target;
 };
 
+STRUCTURE(laSynthNodeTrigger){
+    laBaseNode Base;
+    laNodeInSocket* Prev; laNodeOutSocket* Next;
+    laNodeInSocket* InTrigger; int Triggered,TriggerEdge,iTrigger;
+    laSynth* Target;
+};
+
 #include "miniaudio.h"
 
 STRUCTURE(laAudioChannel){
@@ -1948,6 +1956,8 @@ STRUCTURE(laAudio){
     laSynth* CurrentSynth;
 
     laListHandle Channels;
+
+    laListHandle PolyLaterTrigger;
 
     SYSLOCK AudioStatusLock;
     ma_context MiniAudioContext;
@@ -1985,6 +1995,7 @@ laSynth* laFindSynth(const char* Name);
 void la_SynthAddPolyInstance(laSynth* s);
 void la_SynthRemovePolyInstance(laSynth* s, laSynth* inst);
 void laSynthTriggerNew(laSynth* s);
+void laSynthTriggerLater(laSynth* s);
 
 #define LA_INPUT_CONTROLLER_NODE_MODE_BTN 0
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
