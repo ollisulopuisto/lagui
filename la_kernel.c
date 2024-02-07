@@ -2684,6 +2684,7 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
         MAIN.CurrentPanel=w->MaximizedUiPanel; laPanel* p=w->MaximizedUiPanel; int DrawState_=0;
         la_SetPropMathcerContext(p);
         if(p->Refresh){
+            if (!p->BT) p->BT = &_LA_THEME_PANEL;
             tnsUseShader(T->immShader);tnsEnableShaderv(T->immShader);
             if(MAIN.EnableColorManagement){
                 tnsUniformOutputColorSpace(T->immShader,w->OutputColorSpace);
