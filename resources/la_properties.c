@@ -997,6 +997,18 @@ tnsMaterial* tnsget_FirstMaterial(void* unused1, void* unused2){
 tnsMaterial* tnsgetactive_SlotMaterial(tnsMaterialSlot* ms, void* unused){
     return ms->Material;
 }
+tnsCamera* tnsget_CameraInRoot(tnsRootObject* ro, void* unused){
+    for(tnsObject* o=T->World->AllObjects.pFirst;o;o=o->Item.pNext){ if(o->InRoot!=ro) continue;
+        if(o->Type==TNS_OBJECT_CAMERA) return o;
+    }
+    return 0;
+}
+tnsCamera* tnsgetnext_CameraInRoot(tnsCamera* c, void* unused){
+    for(tnsObject* o=c->Base.Item.pNext;o;o=o->Item.pNext){ if(o->InRoot!=c->Base.InRoot) continue;
+        if(o->Type==TNS_OBJECT_CAMERA) return o;
+    }
+    return 0;
+}
 
 laPropContainer* tnsget_ObjectType(tnsObject* o){
     switch(o->Type){
@@ -1301,7 +1313,7 @@ void la_RegisterTNSProps(){
         laAddSubGroup(p, "base", "Base", "Object base", "tns_object",0,0,0,0,0,0,0,0,0,0,0,LA_UDF_LOCAL);
         laAddSubGroup(p, "__actions__", "Actions", "Animation actions", "la_animation_action",0,0,0,-1,0,laget_CurrentAnimationAction,0,laset_CurrentAnimationAction,0,0,offsetof(tnsRootObject, Actions), 0);
         laAddSubGroup(p, "__action_props__", "Action Props", "Action properties", "la_animation_prop",0,0,0,-1,0,0,0,0,0,0,offsetof(tnsRootObject, ActionProps), 0);
-        laAddSubGroup(p, "active_camera", "Active Camera", "Active camera of this root object", "tns_object",0,0,0,offsetof(tnsRootObject, ActiveCamera),0,0,0,0,0,0,0,LA_UDF_REFER|LA_READ_ONLY);
+        laAddSubGroup(p, "active_camera", "Active Camera", "Active camera of this root object", "tns_object",0,0,0,offsetof(tnsRootObject, ActiveCamera),tnsget_CameraInRoot,0,tnsgetnext_CameraInRoot,0,0,0,0,LA_UDF_REFER);
         ep = laAddEnumProperty(p, "is_2d", "Is 2D", "Is 2D root object", 0,0,0,0,0,offsetof(tnsRootObject, Is2D), 0,tnsset_RootObjectIs2D,0,0,0,0,0,0,0,0);{
             laAddEnumItemAs(ep, "3D", "3D", "Root object is in 3D", 0, 0);
             laAddEnumItemAs(ep, "2D", "2D", "Root object is in 2D", 1, 0);
