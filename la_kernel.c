@@ -1387,7 +1387,7 @@ void laEnsureUserPreferences(){
     laClearUDFRegistries();
     while(MAIN.ResourceFolders.pFirst){ laRemoveResourceFolder(MAIN.ResourceFolders.pFirst); }
     while(MAIN.InputMapping->InputMappings.pFirst){ laRemoveInputMapping(MAIN.InputMapping->InputMappings.pFirst); }
-    laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE,0);
+    laExtractUDF(udf,0,LA_UDF_MODE_OVERWRITE);
     laCloseUDF(udf);
     la_RemoveDuplicatedScreenConf();
     la_RemoveDuplicatedControllers();

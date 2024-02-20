@@ -531,15 +531,8 @@ int OPMOD_FileBrowserConfirm(laOperator *a, laEvent *e){
     return LA_RUNNING;
 }
 
-void la_DestroyUDFContentNodeTreeRecursive(laUDFContentNode* ucn, int FreeRoot);
 void OPEXT_UDFOperation(laOperator *a, laEvent *e){
     laUDFPreviewExtra *upe = a->CustomData;
-    laUDFContentNode *ucni, *NextUCNI;
-    for (ucni = upe->ContentNodes.pFirst; ucni; ucni = NextUCNI){
-        NextUCNI = ucni->Item.pNext;
-        la_FreePropStepCache(ucni->PP.Go);
-        la_DestroyUDFContentNodeTreeRecursive(ucni, 1);
-    }
     memFree(upe);
 }
 int OPINV_UDFRead(laOperator *a, laEvent *e){
@@ -558,7 +551,7 @@ int OPMOD_UDFRead(laOperator *a, laEvent *e){
             if (upe->UDF){
                 laFreeNewerDifferences();
                 laFreeOlderDifferences(1);
-                laExtractUDF(upe->UDF, m, upe->Append?LA_UDF_MODE_APPEND:LA_UDF_MODE_OVERWRITE, 0);
+                laExtractUDF(upe->UDF, m, upe->Append?LA_UDF_MODE_APPEND:LA_UDF_MODE_OVERWRITE);
                 laCloseUDF(upe->UDF);
                 laRecordEverythingAndPush(); laNotifyUsers("la.differences");
                 return LA_FINISHED;
@@ -2296,8 +2289,7 @@ void la_RegisterBuiltinOperators(){
     at = laCreateOperatorType("LA_udf_read", "Read", "Read a UDF file", 0, 0, OPEXT_UDFOperation, OPINV_UDFRead, OPMOD_UDFRead, U'📑', LA_ACTUATOR_SYSTEM);
     pc = laDefineOperatorProps(at, 0);
     at->UiDefine = laui_LinkerPanel;
-    laAddSubGroup(pc, "root_nodes", "UDF Nodes", "List Of All Linkable/Appendable Nodes In The File", "udf_content_node",0, 0, laui_LinkerSelectionProp, -1, 0, 0, 0, 0, 0, 0, offsetof(laUDFPreviewExtra, ContentNodes), 0);
-
+    
     at = laCreateOperatorType("LA_udf_save_instance", "Save Instance", "Save a instance as a UDF block", 0, 0, OPEXT_UDFOperation, OPINV_UDFSaveInstance, OPMOD_UDFSaveInstance, U'📑', LA_ACTUATOR_SYSTEM);
 
     at = laCreateOperatorType("LA_managed_save", "Save as", "Save managed data blocks", 0, 0, OPEXT_ManagedSave, OPINV_ManagedSave, OPMOD_ManagedSave, U'🖫', LA_ACTUATOR_SYSTEM);

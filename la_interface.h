@@ -580,8 +580,6 @@ STRUCTURE(LA){
 
     //laThemeColor *ConditionStackColors[6];
 
-    laUDFContentNode TEST_Link;
-
     laListHandle MediaFiles;
 
     int GraphNeedsRebuild; // current mechanism only allows global.
@@ -2179,7 +2177,6 @@ STRUCTURE(laFileBrowser){
 
 STRUCTURE(laUDFPreviewExtra){
     laUDF *UDF;
-    laListHandle ContentNodes;
     int Opened;
     int Append;
 };

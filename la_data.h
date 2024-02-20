@@ -438,11 +438,17 @@ STRUCTURE(laPtrSyncCommand){
     laUID ReadNUID;
 };
 
+STRUCTURE(laUDFPropQuickSeek){
+    laListItem Item;
+    laSafeString *Path;
+    off_t QuickSeek;
+};
 STRUCTURE(laUDFPropSegment){
     laListItem Item;
     laPropPack *PPP;
     laPropPack PP;
     laSafeString *Path;
+    off_t WriteQuickSeek;
 };
 STRUCTURE(laUDFH2Instance){
     laListItem Item;
@@ -451,6 +457,7 @@ STRUCTURE(laUDFH2Instance){
 };
 STRUCTURE(laUDF){
     int Opened;
+    int Extensions;
     FILE *DiskFile;
     laSafeString *FileName;
 
@@ -458,6 +465,7 @@ STRUCTURE(laUDF){
     laUDFH2Instance* CurrentH2Instance;
     
     laListHandle PropsToOperate;
+    laListHandle QuickSeeks;
     //laListHandle  PointerSync;
     //laListHandle  PointerRecording;
     short NumSegmets;
@@ -505,24 +513,7 @@ STRUCTURE(laManagedUDF){
 STRUCTURE(laManagedSaveProp){
     laListItem Item;
     laSafeString* Path;
-};
-NEED_STRUCTURE(laUDFContentInstance);
-STRUCTURE(laUDFContentNode){
-    laListItem Item;
-    laListHandle Instances;
-    laSafeString *Identifier;
-    laSafeString *FullPath;
-    unsigned long FileSeek;
-    laPropPack PP;
-    laPropStep FakePS;
-    laUDFContentInstance *Parent;
-};
-STRUCTURE(laUDFContentInstance){
-    laListItem Item;
-    laSafeString *Identifier;
-    u64bit FileSeek;
-    laUDFContentNode *Parent;
-    laListHandle Children;
+    laListHandle SaveAlongside;
 };
 
 
@@ -722,8 +713,11 @@ STRUCTURE(laActionRetarget){
 
 #define LA_UDF_EXTENSION_FLOAT32 (1<<0)
 #define LA_UDF_EXTENSION_RAW (1<<1)
+#define LA_UDF_EXTENSION_QUICK_SEEK (1<<2)
 
-#define LA_UDF_EXTENSION_BITS (LA_UDF_EXTENSION_RAW)
+#define LA_UDF_EXTENSIONS_ENABLED (LA_UDF_EXTENSION_RAW|LA_UDF_EXTENSION_QUICK_SEEK)
+
+#define LA_UDF_ALL_EXTENSIONS 0xffff
 
 #define LA_UDF_MARK_TIMESTAMP 3
 
@@ -985,14 +979,18 @@ int laWriteProp(laUDF *udf, char *Path);
 int laWritePropP(laUDF *udf, laPropPack *pp);
 int laPackUDF(laUDF *udf, int UseInstanceList, int DoBackup);
 
-void laSaveProp(char* path);
+laManagedSaveProp* laSaveProp(char* path);
+void laSaveAlongside(laManagedSaveProp* parent, char* path);
 void laClearSaveProp();
 
 int laRegisterModifications(int ReturnIfAnyMod, int ReturnIfAnyEmpty, int* rempty, int RegisterToUDF);
 
 laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRef, laManagedUDF** UseManaged);
 void laCloseUDF(laUDF *udf);
-int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode, laListHandle *Parent);
+void laExtractProp(laUDF *udf, char* Path);
+int laExtractUDF(laUDF *udf, laManagedUDF* mUDF, int Mode);
+
+int laExtractQuickRaw(FILE* fp, char* path, uint8_t** buf, size_t* size);
 
 int laLoadHyperResources(char* uid_search);
 
