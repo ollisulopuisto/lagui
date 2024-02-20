@@ -3732,7 +3732,7 @@ int la_ReadPropQuickSeek(laUDF *udf){
         la_ReadString(udf,buf); strSafeSet(&qs->Path,buf);
         qs->QuickSeek = la_ReadLong(udf);
         lstAppendItem(&udf->QuickSeeks,qs);
-        logPrint("    QuickSeek 0x%x %s\n",qs->QuickSeek,SSTR(qs->Path));
+        //logPrint("    %dx QuickSeeks\n",qs->QuickSeek,SSTR(qs->Path));
     }
 }
 
