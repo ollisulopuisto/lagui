@@ -102,6 +102,9 @@
 #define LA_KEY_ALT       (1<<22)
 #define LA_KEY_DELETE    (1<<23)
 #define LA_KEY_TAB       (1<<24)
+
+#define LA_SIGNAL_EVENT  (1<<31)
+
 #ifdef _WIN32
 #define XK_F1  1
 #define XK_F2  2
@@ -1465,11 +1468,11 @@ STRUCTURE(laInputMappingBundle){
     laInputMapping* CurrentInputMapping;
 };
 
-#define LA_SIGNAL_NEW 1
-#define LA_SIGNAL_DELETE 2
-#define LA_SIGNAL_CONFIRM 3
-#define LA_SIGNAL_UNDO 4
-#define LA_SIGNAL_REDO 5
+#define LA_SIGNAL_NEW 10000
+#define LA_SIGNAL_DELETE 10001
+#define LA_SIGNAL_CONFIRM 10002
+#define LA_SIGNAL_UNDO 10003
+#define LA_SIGNAL_REDO 10004
 
 STRUCTURE(laCustomSignal){
     laListItem Item;
