@@ -947,6 +947,8 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
     laUiItem* left=laMakeEmptyGroup(uil, cl, "left", 0); ul=left->Page; left->Flags|=LA_UI_FLAGS_NO_DECAL; ul->HeightCoeff=-1;
     ulc=laFirstColumn(ul);
 
+    laShowItem(ul,ulc,Operator,"show_backups")->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+
     b=laOnConditionThat(ul,ulc,laPropExpression(Operator,"use_type"));{
         u = laMakeGroup(ul, ulc, "Use Format", 0)->Page; c = laFirstColumn(u);
         laShowItemFull(u,c,Operator,"available_extensions",0,0,laui_IdentifierOnly,0)->Flags|=LA_UI_FLAGS_NO_DECAL;

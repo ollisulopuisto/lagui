@@ -2172,6 +2172,7 @@ STRUCTURE(laFileBrowser){
     char UseExtension[64];
     int UseType;
     int FilterType;
+    int ShowBackups;
     laStringSplitor* ss_filter_extensions;
 };
 
