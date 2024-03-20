@@ -68,6 +68,9 @@
 #define SYSTEMDISPLAY int
 #define PATH_MAX 4096
 #define SYSLOCK CRITICAL_SECTION
+#ifndef off_t
+typedef long off_t;
+#endif
 #endif
 
 #ifdef LA_WITH_LUAJIT

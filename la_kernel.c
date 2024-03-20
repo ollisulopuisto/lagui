@@ -1469,6 +1469,7 @@ void laRemoveCustomSignal(laCustomSignal* cs){
     strSafeDestroy(&cs->Name); lstRemoveItem(&MAIN.CustomSignals,cs); memFree(cs);
 }
 
+void la_SendSignalEvent(SYSWINDOW* hwnd, int signal);
 void la_SendSignalsFromEvent(laEvent* e){
     laInputMapping* im = MAIN.InputMapping->CurrentInputMapping;
     if(!im){return;}
