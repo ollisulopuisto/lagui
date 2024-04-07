@@ -3131,7 +3131,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
   }
   uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
   if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target) {
-    //printf("%d %d EXIT\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
+    //printf("%d %d EXITC\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
     return LA_FINISHED;
   }
 
@@ -3219,6 +3219,15 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
     }
 
     if (!laIsInUiItem(ui, e->x, e->y)){
+        return LA_FINISHED;
+    }
+
+    int lx = e->x, ly = e->y;
+    laUiList *ToUil =
+        a->ToPanel->MenuRefer ? a->ToPanel->MenuRefer : &a->ToPanel->UI;
+    laUiList* uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
+    if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target) {
+        //printf("%d %d EXIT\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
         return LA_FINISHED;
     }
 

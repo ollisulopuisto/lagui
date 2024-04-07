@@ -750,7 +750,8 @@ int OPINV_ManagedSave(laOperator *a, laEvent *e){
         if(strSame(strGetArgumentString(a->ExtraInstructionsP, "quiet"),"true")){
             int empty=0; laRegisterModifications(0,1,&empty,0);
             if(strSame(strGetArgumentString(a->ExtraInstructionsP, "ignore_unassigned"),"true")) empty=0;
-            if(!empty){ laSaveManagedUDF(); return LA_FINISHED; }
+            int modified_only=0; if(strSame(strGetArgumentString(a->ExtraInstructionsP, "modified_only"),"true")) modified_only=1;
+            if(!empty){ laSaveManagedUDF(modified_only); return LA_FINISHED; }
         }
         if(strSame(strGetArgumentString(a->ExtraInstructionsP, "on_exit"),"true")){ OnExit=1; }
     }
@@ -1911,6 +1912,9 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
         }
         if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); }
         return LA_FINISHED_PASS;
+    }
+    if(((e->type==LA_KEY_DOWN && e->key==LA_KEY_ESCAPE)||(e->type==LA_R_MOUSE_DOWN)) && p->CloseWhenMovedOut==2){
+        la_StopUiOperatorService(p); laDestroySinglePanel(p,0); return LA_FINISHED;
     }
 
     int NoPrimaryUI=(p==MAIN.CurrentWindow->MaximizedUiPanel);

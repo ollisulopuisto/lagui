@@ -3950,11 +3950,12 @@ void laClearManagedUDF(){
     while(m=MAIN.ManagedUDFs.pFirst){ laStopManageUDF(m); }
 }
 
-void laSaveManagedUDF(){
+void laSaveManagedUDF(int ModifiedOnly){
     laRegisterModifications(0,0,0,1);
     if(MAIN.PreSave){ MAIN.PreSave(); }
     for(laManagedUDF* m=MAIN.ManagedUDFs.pFirst;m;m=m->Item.pNext){
         if(!m->udf) continue;
+        if(ModifiedOnly && !m->udf->Modified){ continue; }
         if(m->udf->PropsToOperate.pFirst){ laPackUDF(m->udf, 1, 1); }
         laCloseUDF(m->udf);// just in case
     }
