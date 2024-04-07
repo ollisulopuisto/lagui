@@ -19,6 +19,18 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Auto Switch","自动切换",
+"Per screen config","针对每个屏幕设置：",
+"Will remove input mapping","将删除映射",
+"Will remove this key map entry","将删除该映射条目",
+"Select Signal","选择信号",
+"Press a key:","按任意键：",
+"Select Key","选择按键",
+"Joystick","手柄",
+"Keyboard","键盘",
+"New Entry","新条目",
+"New Mapping","新建映射",
+"Warning Color:","警告颜色：",
 "Viewport:","视口：",
 "Halftone Factor","半调色程度",
 "Halftone Size","半调色尺寸",
@@ -165,7 +177,7 @@ static const char *entries[]={
 "Controllers","控制器",
 "Data Manager","数据管理",
 "System","系统",
-"Input Mapper","输入映射",
+"Input Mapping","输入映射",
 "Terminal","终端",
 "Controlling","控制",
 "Tools","工具",

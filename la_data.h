@@ -91,6 +91,9 @@ typedef void (*laContainerResetF)(void *);
 typedef void (*laContainerUndoTouchedF)(void *, u64bit hint);
 typedef void (*laContainerpUDFPropagateF)(void *, void* udf, int Force);
 
+typedef void (*laPreSaveF)();
+typedef void (*laPostSaveF)();
+
 typedef int (*laActionHolderVerifyF)(void* Holder, laPropContainer* HolderType, void* inst, laPropContainer* InstType);
 
 #define LA_PROP_GENERAL_ROOT (1<<7)
@@ -1009,6 +1012,8 @@ void laClearManagedUDF();
 void laSaveManagedUDF();
 
 void laPropagateUDF(laPropContainer* pc, void* inst, int force);
+
+void laSetSaveCallback(laPreSaveF PreSave, laPostSaveF PostSave);
 
 //================== manifest
 

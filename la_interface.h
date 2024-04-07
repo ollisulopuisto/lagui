@@ -519,6 +519,8 @@ STRUCTURE(LA){
     laHash65536* DBInstLink;
 
     laDiffPushEverythingF PushEverything;
+    laPreSaveF PreSave;
+    laPostSaveF PostSave;
 
     laAnimation* Animation;
 
@@ -823,7 +825,7 @@ extern laProp* LA_PROP_CONTROLLER;
 #define LA_UI_NORMAL  0
 #define LA_UI_ACTIVE  (1<<0)
 #define LA_UI_EDITING  (1<<1)
-#define LA_UI_DISABLED (1<<8)
+#define LA_UI_DISABLED (1<<30)
 
 #define LA_BT_NORMAL LA_UI_NORMAL
 #define LA_BT_ACTIVE LA_UI_ACTIVE
@@ -839,6 +841,8 @@ extern laProp* LA_PROP_CONTROLLER;
 #define LA_BT_SVERTEX (LA_BT_VERTEX|LA_BT_SELECTED)
 #define LA_BT_SEDGE   (LA_BT_EDGE|LA_BT_SELECTED)
 #define LA_BT_SFACE   (LA_BT_FACE|LA_BT_SELECTED)
+#define LA_BT_WARNING (1<<12)
+#define LA_UI_WARNING LA_BT_WARNING
 
 #define LA_UI_TAG_IS_OFFSCREEN  (1<<0)
 #define LA_UI_TAG_CAVANS_SCALED (1<<1)
@@ -856,6 +860,7 @@ STRUCTURE(laTheme){
     real ColorBkg[4];
     real Color[4];
     real AccentColor[4];
+    real WarningColor[4];
     real SelectionColor[4];
     real CursorColor[4];
     real InactiveMix;

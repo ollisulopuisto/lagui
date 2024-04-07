@@ -144,8 +144,9 @@ void la_RegisterMainThemes(){
     t = laDesignTheme("Classic Light", "YimingWu");{
         LA_SET3(t->Color, 0.58,0.58,0.55);
         LA_SET3(t->AccentColor, 0.27,0.47,0.79);
+        LA_SET3(t->WarningColor, 0.9,0.45,0.2);
         t->InactiveMix=0.7; t->InactiveSaturation=0.2;
-        t->CursorAlpha=0.9; t->SelectionAlpha=0.3;
+        t->CursorAlpha=0.9; t->SelectionAlpha=0.5;
         t->WireBrightness=0.5; t->WireSaturation=0.6; t->WireTransparency=0.65;
         t->EdgeBrightness=0.65; t->EdgeTransparency=0.8; t->VertexBrightness=0.65, t->VertexTransparency=0.9;
         t->SelectedFaceTransparency=0.6,t->SelectedEdgeTransparency=0.9, t->SelectedVertexTransparency=1.0;
@@ -186,8 +187,9 @@ void la_RegisterMainThemes(){
     t = laDesignTheme("Classic Dark", "YimingWu");{
         LA_SET3(t->Color, 0.5,0.4,0.3);
         LA_SET3(t->AccentColor, 0.17,0.74,0.49);
+        LA_SET3(t->WarningColor, 0.9,0.45,0.2);
         t->InactiveMix=0.7; t->InactiveSaturation=0.2;
-        t->CursorAlpha=0.9; t->SelectionAlpha=0.3;
+        t->CursorAlpha=0.9; t->SelectionAlpha=0.4;
         t->WireBrightness=0.6; t->WireSaturation=0.7; t->WireTransparency=0.65;
         t->EdgeBrightness=0.05; t->EdgeTransparency=0.8; t->VertexBrightness=0.05, t->VertexTransparency=0.9;
         t->SelectedFaceTransparency=0.6,t->SelectedEdgeTransparency=0.9, t->SelectedVertexTransparency=1.0;
