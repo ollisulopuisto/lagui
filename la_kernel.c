@@ -6407,8 +6407,8 @@ laUiList *la_DetectUiListRecursive(laUiList *uil, int x, int y, int LimH,
         }
 
         if ((ui->Type == _LA_UI_FIXED_GROUP || ui->Type == _LA_UI_TAB) && (ui->Subs.pFirst || ui->Page)){
-            if (ui->Page->HeightCoeff) CPB = ui->B;
-            else CPB = ui->Page->B;
+            if (ui->Page->HeightCoeff) CPB = ui->B+ui->Page->PanY;
+            else CPB = ui->Page->B+ui->Page->PanY;
             if (ui->Page->ScrollerShownV && laIsInBound(x, y, ui->R - LA_SCROLL_W - bt->RP*2, ui->R, ui->Page->U, CPB)){
                 if (ScrollUil) *ScrollUil = ui->Page; if (ParentUi) *ParentUi = ui;
             }elif (ui->Page->ScrollerShownH && laIsInBound(x, y, ui->Page->L, ui->Page->R, ui->B - LA_SCROLL_W - bt->BP*2, ui->B)){
@@ -7418,7 +7418,7 @@ int la_HandleSingleEvent(laEvent *e, laListHandle *Operators){
 
     while (1){
         if (!a) break;
-
+        
         if (a->StopNow){
             NextA = a->Item.pNext;
             if (a->Type->Exit) a->Type->Exit(a, Result);

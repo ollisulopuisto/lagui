@@ -903,7 +903,7 @@ void laui_FileBrowserFileItem(laUiList *uil, laPropPack *This, laPropPack *OP_UN
     laShowItemFull(uil, clrl, This, "name", LA_WIDGET_STRING_PLAIN, 0, 0, 0);
     ui = laOnConditionThat(uil, clrr, laNot(laPropExpression(This, "is_folder")));{
         laShowItemFull(uil, clrrl, This, "time_modified.time_string", LA_WIDGET_STRING_PLAIN, 0, 0, 0);
-        laShowItem(uil, clrrr, This, "size")->Flags|=LA_UI_FLAGS_NO_DECAL;
+        laShowItemFull(uil, clrrr, This, "size_string",LA_WIDGET_STRING_PLAIN,0,0,0)->Flags|=LA_TEXT_ALIGN_RIGHT;
     }
     laEndCondition(uil, ui);
     //laShowSeparator(uil,cll)
@@ -932,11 +932,18 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
     laUiList *u; laUiItem *b; laUiList *ul;
 
     laSplitColumn(uil, col, 0.25);
-    cl = laLeftColumn(col, 10);
-    cr = laRightColumn(col, 0);
+    cl = laLeftColumn(col, 10); cr = laRightColumn(col, 0);
 
-    laShowItemFull(uil, cl, Operator, "folder_up", LA_WIDGET_BUTTON_NO_CONFIRM, 0 ,0,0);
+    laUiItem* row=laBeginRow(uil,cl,0,0);
+    laShowItemFull(uil, cl, Operator, "refresh", LA_WIDGET_BUTTON_NO_CONFIRM,0,0,0);
+    laShowItemFull(uil, cl, Operator, "folder_up", LA_WIDGET_BUTTON_NO_CONFIRM,0,0,0)->Expand=1;
+    laEndRow(uil,row);
     laShowItem(uil, cr, Operator, "path")->Expand=1;
+
+    row=laBeginRow(uil,cl,0,0);
+    laShowSeparator(uil,cl)->Expand=1;
+    laShowItemFull(uil, cl, Operator, "new_directory", LA_WIDGET_BUTTON_NO_CONFIRM,0,0,0);
+    laEndRow(uil,row);
 
     laUiItem* r=laBeginRow(uil,cr,0,0);
     laShowItem(uil, cr, Operator, "file_name")->Expand=1;
@@ -970,9 +977,9 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
     laSplitColumn(u, clr, 0.7); clrl = laLeftColumn(clr, 0); clrr = laRightColumn(clr, 0);
     laSplitColumn(u, clrr, 0.5); clrrl = laLeftColumn(clrr, 0); clrrr = laRightColumn(clrr, 0);
     laShowColumnAdjuster(u, c);
-    laShowLabel(u, clrl, "File Name", 0, 0);
-    laShowLabel(u, clrrl, "Last Modified On", 0, 0);
-    laShowLabel(u, clrrr, "File Size", 0, 0);
+    laShowItemFull(u, clrl,Operator, "sort_name",0,"text=File Name",0,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
+    laShowItemFull(u, clrrl,Operator, "sort_time",0,"text=Last Modified On",0,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
+    laShowItemFull(u, clrrr,Operator, "sort_size",0,"text=Size",0,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
     laShowItem(u, c, Operator, "file_list")->Flags|=LA_UI_FLAGS_NO_DECAL;
 }
 void laui_LinkerPanel(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){

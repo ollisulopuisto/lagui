@@ -2148,6 +2148,7 @@ STRUCTURE(laFileItem){
     int IsFolder;
     char Name[1024];
     int Size;
+    int Timestamp;
     laTimeInfo TimeModified;
     int Type;
 };
@@ -2164,10 +2165,18 @@ STRUCTURE(laBookmarkedFolder){
     char Path[1024];
 };
 
+#define LA_FILE_SORT_NAME     0
+#define LA_FILE_SORT_NAME_REV 1
+#define LA_FILE_SORT_TIME     2
+#define LA_FILE_SORT_TIME_REV 3
+#define LA_FILE_SORT_SIZE     4
+#define LA_FILE_SORT_SIZE_REV 5
+
 STRUCTURE(laFileBrowser){
     laListItem Hyper;
-    char Path[1024];
+    char Path[2048];
     char FileName[512];
+    char TempStr[512];
     laDiskItem *RootDisk;
     laFileItem *Active;
     laListHandle FileList;
@@ -2181,6 +2190,7 @@ STRUCTURE(laFileBrowser){
     int UseType;
     int FilterType;
     int ShowBackups;
+    int SortBy;
     laStringSplitor* ss_filter_extensions;
 };
 

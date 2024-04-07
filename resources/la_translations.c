@@ -19,8 +19,11 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"New Directory","新文件夹",
+"Bytes","字节",
+"Show Backups","显示备份文件",
 "Auto Switch","自动切换",
-"Per screen config","针对每个屏幕设置：",
+"Per screen config:","针对每个屏幕设置：",
 "Will remove input mapping","将删除映射",
 "Will remove this key map entry","将删除该映射条目",
 "Select Signal","选择信号",

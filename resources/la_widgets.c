@@ -222,7 +222,7 @@ int la_ValueGetMinWidth(laUiItem *ui){
 int la_LabelGetMinWidth(laUiItem *ui){
     laBoxedTheme *bt = *ui->Type->Theme;
     if(ui->Flags&LA_UI_MIN_WIDTH){ return LA_RH; }
-    int strw=tnsStringGetWidth(transLate(ui->Display->Ptr), 0, ui->Flags&LA_TEXT_MONO);
+    int strw=tnsStringGetWidth(transLate(SSTR(ui->Display)), 0, ui->Flags&LA_TEXT_MONO);
     if(ui->Type==_LA_UI_MENU_ROOT && strw<LA_RH)strw=LA_RH;
     return (strw + bt->LM + bt->RM);
 }
@@ -1027,7 +1027,7 @@ void la_LabelDraw(laUiItem *ui, int h){
 
     //int State = ui->Instructions ? (strArgumentMatch(ui->Instructions, "disabled", "true") ? LA_THEME_DISABLED : LA_UI_NORMAL) : LA_UI_NORMAL;
 
-    tnsDrawStringAuto(transLate(ui->Display->Ptr),
+    tnsDrawStringAuto(transLate(SSTR(ui->Display)),
         IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):(IsHighlight?laAccentColor(LA_BT_TEXT):laThemeColor(bt,LA_BT_TEXT)),
         ui->L, ui->R, ui->U, ui->Flags);
 }
@@ -1397,15 +1397,15 @@ void la_DrawColumnAdjusterRecursive(int U, int B, laColumn *c, int W, tnsVector3
         la_DrawColumnAdjusterRecursive(U, B, c->RS, W, color, LeftMost);
     }else{
         if(c->IL==LeftMost) return;
-        tnsDrawStringAuto("❘", color, c->IL-LA_RH, c->IL+LA_RH, U, LA_TEXT_ALIGN_CENTER);
+        tnsDrawStringAuto("⌉⌈", color, c->IL-LA_RH, c->IL+LA_RH, U, LA_TEXT_ALIGN_CENTER);
     }
 }
 void la_ColumnAdjusterDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
 
     tnsUseNoTexture();
-    tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-    la_DrawColumnAdjusterRecursive(ui->U, ui->U + LA_RH, ui->C, (bt->LM+bt->RM)/2, laThemeColor(bt, LA_BT_BORDER), ui->C->IL);
+    tnsColor4dv(laThemeColor(bt,LA_BT_TEXT));
+    la_DrawColumnAdjusterRecursive(ui->U, ui->U + LA_RH, ui->C, (bt->LM+bt->RM)/2, laThemeColor(bt, LA_BT_TEXT), ui->C->IL);
 }
 void la_ColumnViewerDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -3119,7 +3119,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
   }
   uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
   if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target) {
-    // printf("EXIT\n");
+    printf("%d %d EXIT\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
     return LA_FINISHED;
   }
 
