@@ -955,7 +955,17 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
     laUiItem* left=laMakeEmptyGroup(uil, cl, "left", 0); ul=left->Page; left->Flags|=LA_UI_FLAGS_NO_DECAL; ul->HeightCoeff=-1;
     ulc=laFirstColumn(ul);
 
-    laShowItem(ul,ulc,Operator,"show_backups")->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+    laFileBrowser* fb=Operator->EndInstance;
+    if(fb){
+        laUiItem* b=laOnConditionThat(ul,ulc,laPropExpression(Operator,"show_thumbnail"));
+        laShowImage(ul,ulc,fb->Thumbnail,5);
+        laEndCondition(ul,b);
+    }
+    
+    r=laBeginRow(ul,ulc,1,0);
+    laShowItemFull(ul,ulc,Operator,"show_thumbnail",0,"text=Thumbnail",0,0)->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+    laShowItemFull(ul,ulc,Operator,"show_backups",0,"text=Backups",0,0)->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+    laEndRow(ul,r);
 
     b=laOnConditionThat(ul,ulc,laPropExpression(Operator,"use_type"));{
         u = laMakeGroup(ul, ulc, "Use Format", 0)->Page; c = laFirstColumn(u);

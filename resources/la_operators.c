@@ -381,7 +381,32 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     la_FileBrowserRebuildList(fb);
     fb->FileName[0] = 0;
 
+    fb->Thumbnail = tnsNewImage(0);
+    fb->ShowThumbnail = 1;
+
     return fb;
+}
+void la_FileBrowserGetFullPath(laFileBrowser *fb,char* buf){
+    buf[0]=0; int plen;
+    if (!fb->SelectFolder && fb->FileName[0] == U'\0') return;
+    plen = strlen(fb->Path);
+    if (fb->Path[plen - 1] != LA_PATH_SEP) strcat(fb->Path, LA_PATH_SEPSTR);
+    strCopyFull(buf, fb->Path);
+    strcat(buf, fb->FileName);
+}
+void la_FileBrowserRefreshThumbnail(laFileBrowser* fb){
+    char buf[2048]="file://"; char md5[128];
+    la_FileBrowserGetFullPath(fb,buf+strlen(buf));
+    md5String(buf,md5); toHexString(md5,fb->MD5);
+    sprintf(buf,"%s/.cache/thumbnails/normal/%s.png", getenv("HOME"),fb->MD5);
+    FILE *fp=fopen(buf,"rb"); char* data=0;
+    if(fp){
+        fseek(fp, 0, SEEK_END); u64bit SeekEnd = ftell(fp); fseek(fp, 0, SEEK_SET);
+        data = calloc(1, SeekEnd); fread(data, SeekEnd, 1, fp);
+        tnsRefreshImage(fb->Thumbnail,data);
+    }else{
+        tnsRefreshImage(fb->Thumbnail,0);
+    }
 }
 void laset_FileBrowserSelectFile(laFileBrowser *fb, laFileItem *fi, int State){
     int len;
@@ -399,15 +424,8 @@ void laset_FileBrowserSelectFile(laFileBrowser *fb, laFileItem *fi, int State){
             strCopyFull(fb->FileName, fi->Name);
         }
         fb->Active = fi;
+        la_FileBrowserRefreshThumbnail(fb);
     }
-}
-void la_FileBrowserGetFullPath(laFileBrowser *fb,char* buf){
-    buf[0]=0; int plen;
-    if (!fb->SelectFolder && fb->FileName[0] == U'\0') return;
-    plen = strlen(fb->Path);
-    if (fb->Path[plen - 1] != LA_PATH_SEP) strcat(fb->Path, LA_PATH_SEPSTR);
-    strCopyFull(buf, fb->Path);
-    strcat(buf, fb->FileName);
 }
 int la_FileBrowserConfirm(laOperator *a, laFileBrowser *fb){
     char buf[2048];
@@ -475,6 +493,9 @@ void* laset_FileBrowserExtension(laFileBrowser* fb, laExtensionType* et){
 }
 void laset_FileBrowserShowBackups(laFileBrowser* fb, int show){
     fb->ShowBackups = show; la_FileBrowserRebuildList(fb); laRecalcCurrentPanel();
+}
+void laset_FileBrowserShowThumbnail(laFileBrowser* fb, int show){
+    fb->ShowThumbnail = show; if(show){ la_FileBrowserRefreshThumbnail(fb); } laRecalcCurrentPanel();
 }
 void laset_FileBrowserSortName(laFileBrowser* fb, int s){
     if(fb->SortBy==LA_FILE_SORT_NAME) fb->SortBy=LA_FILE_SORT_NAME_REV;
@@ -550,6 +571,7 @@ void OPEXT_FileBrowser(laOperator *a, int mark){
     while (f=lstPopItem(&fb->FileList)) memFree(f);
     while (f=lstPopItem(&fb->Bookmarks)) memFree(f);
     strDestroyStringSplitor(&fb->ss_filter_extensions);
+    tnsRemoveImage(fb->Thumbnail);
     memFree(fb);
 }
 int OPMOD_FileBrowser(laOperator *a, laEvent *e){
@@ -2420,8 +2442,12 @@ void la_RegisterBuiltinOperators(){
         laAddStringProperty(p, "path", "Path", "Bookmark path", 0, 0, 0, 0, 0, offsetof(laBookmarkedFolder, Path), 0, 0, 0, 0, LA_UDF_LOCAL);
     }
     ep = laAddEnumProperty(pc, "show_backups", "Show Backups", "Show backup files", 0, 0, 0, 0, 0, offsetof(laFileBrowser, ShowBackups), 0, laset_FileBrowserShowBackups, 0, 0, 0, 0, 0, 0, 0,0);{
-        laAddEnumItemAs(ep, "NONE", "None", "Don't show backup files", 0, 0);
+        laAddEnumItemAs(ep, "NONE", "None", "Don't show backup files", 0, U'~');
         laAddEnumItemAs(ep, "SHOWN", "Shown", "Show backup files", 1, U'~');
+    }
+    ep = laAddEnumProperty(pc, "show_thumbnail", "Show Thumbnail", "Show Thumbnail", 0, 0, 0, 0, 0, offsetof(laFileBrowser, ShowThumbnail), 0, laset_FileBrowserShowThumbnail, 0, 0, 0, 0, 0, 0, 0,0);{
+        laAddEnumItemAs(ep, "NONE", "None", "Don't show thumbnail files", 0, U'🖼');
+        laAddEnumItemAs(ep, "SHOWN", "Shown", "Show thumbnail files", 1, U'🖼');
     }
     ep = laAddEnumProperty(pc, "sort_name", "Name", "Sort by names",LA_WIDGET_ENUM_CYCLE, 0, 0, 0, 0, 0, laget_FileBrowserSortName,laset_FileBrowserSortName, 0, 0, 0, 0, 0, 0, 0,0);{
         laAddEnumItemAs(ep, "NONE", "None", "Don't sort", 0, 0);

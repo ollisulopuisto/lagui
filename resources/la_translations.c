@@ -21,7 +21,8 @@
 static const char *entries[]={
 "New Directory","新文件夹",
 "Bytes","字节",
-"Show Backups","显示备份文件",
+"Thumbnail","缩略图",
+"Backups","备份文件",
 "Auto Switch","自动切换",
 "Per screen config:","针对每个屏幕设置：",
 "Will remove input mapping","将删除映射",

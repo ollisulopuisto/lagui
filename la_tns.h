@@ -1365,9 +1365,12 @@ void tnsUseHalftone(real Use);
 
 void tnsUniformUseOffset(tnsShader* s, int use);
 
+void tns_ImageToTexture(tnsImage* im);
 tnsImage* tnsNewImage(void* MemPNG);
 void tnsUseImage(tnsImage* im);
 void tnsStopUsingImage(tnsImage* im);
+void tnsRefreshImage(tnsImage* im,void* data);
+void tnsRemoveImage(tnsImage* im);
 
 void tnsSetRayShaderUniformTextures(tnsOffscreen* doff);
 int tnsInit2DTexture(tnsTexture *t, GLint glInternalFormat, int w, int h, int Multisample);

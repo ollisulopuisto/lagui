@@ -2177,6 +2177,8 @@ STRUCTURE(laFileBrowser){
     char Path[2048];
     char FileName[512];
     char TempStr[512];
+    char MD5[128];
+    tnsImage* Thumbnail;
     laDiskItem *RootDisk;
     laFileItem *Active;
     laListHandle FileList;
@@ -2190,6 +2192,7 @@ STRUCTURE(laFileBrowser){
     int UseType;
     int FilterType;
     int ShowBackups;
+    int ShowThumbnail;
     int SortBy;
     laStringSplitor* ss_filter_extensions;
 };

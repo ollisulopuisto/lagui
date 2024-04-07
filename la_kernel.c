@@ -4244,7 +4244,7 @@ laUiItem *laShowItemFull(laUiList *uil, laColumn *c, laPropPack *Base, const cha
 }
 laUiItem *laShowImage(laUiList *uil, laColumn *c, tnsImage* Image, int Height){
     laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
-    ui->C = c; ui->Extra=Image;
+    ui->C = c; memAssignRef(ui,&ui->Extra,Image);
     ui->Type=_LA_UI_IMAGE; ui->Type->Init(ui);
     ui->SymbolID=Height;
     lstAppendItem(&uil->UiItems, ui);

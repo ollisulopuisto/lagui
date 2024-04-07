@@ -192,8 +192,9 @@ int la_SocketGetHeight(laUiItem *ui){
     if(ui->Flags&(LA_UI_SOCKET_LABEL_N|LA_UI_SOCKET_LABEL_S))return 2; return 1;
 }
 int la_ImageGetHeight(laUiItem *ui){
+    tnsImage* im=ui->Extra;
     if(ui->Flags&LA_UI_IMAGE_FULL_W){
-        tnsImage* im=ui->Extra;
+        if(!im->Texture){ return 1; }
         int W=im->Texture->Width, H=im->Texture->Height;
         real CW=MAIN.CurrentWindow->CW-LA_RH*4, CH=MAIN.CurrentWindow->CH-LA_RH*4;
         real ra=1;
@@ -202,8 +203,8 @@ int la_ImageGetHeight(laUiItem *ui){
         W/=ra; H/=ra;
         return H/LA_RH+1;
     }
-    if(!ui->SymbolID) ui->SymbolID=3;
-    return ui->SymbolID;
+    if(ui->SymbolID) return ui->SymbolID;
+    return 1;
 }
 
 int la_ColorSelectorGetMinWidth(laUiItem *ui){
@@ -1503,7 +1504,18 @@ void la_MapperDraw(laUiItem *ui, int h){
 void la_ImageDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     tnsImage* im=ui->Extra;
-    if(!im->Texture) return;
+    if(!im->Texture) { tns_ImageToTexture(im); }
+    if(!im->Texture) {
+        tnsUseNoTexture();
+        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
+        tnsPackAs(GL_LINE_LOOP);
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->B);
+        tnsVertex2d(ui->R, ui->U); tnsVertex2d(ui->L, ui->B);
+        tnsPackAs(GL_LINES);
+        return;
+    }
     int W=im->Texture->Width, H=im->Texture->Height;
     int Full=ui->Flags&LA_UI_IMAGE_FULL_W;
     real r=(real)(ui->R-ui->L)/W; if(r<1){W*=r;H*=r;}
@@ -3119,7 +3131,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
   }
   uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
   if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target) {
-    printf("%d %d EXIT\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
+    //printf("%d %d EXIT\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
     return LA_FINISHED;
   }
 
