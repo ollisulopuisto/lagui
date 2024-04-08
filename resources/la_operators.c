@@ -939,6 +939,7 @@ STRUCTURE(laKeyDetectorData){
     int pad;
     int IsController;
     int Key;
+    int SpecialKeyBit;
     int Button, Axis, Device;
     laSafeString* Str;
 };
@@ -958,9 +959,9 @@ int OPMOD_InputMappingEntrySelectKey(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMappingEntry* ime=a->This->EndInstance;
     laKeyDetectorData* kdd=a->CustomData; if(!kdd){ return LA_FINISHED; }
     char buf[64],*_next=buf;
-    if(e->type == LA_KEY_DOWN || e->type == LA_KEY_UP){
-        kdd->Key = e->key; laToUTF8(e->key,buf,&_next); *_next=0; strSafeSet(&kdd->Str,buf); kdd->IsController=0;
-        laNotifyInstanceUsers(kdd);
+    if(e->type == LA_KEY_DOWN){
+        kdd->Key = e->key; la_InputMappingGetKeyName(kdd->Key,e->SpecialKeyBit,buf); strSafeSet(&kdd->Str,buf); kdd->IsController=0;
+        laNotifyInstanceUsers(kdd); kdd->SpecialKeyBit=e->SpecialKeyBit;
         return LA_RUNNING;
     }elif(e->type == LA_EMPTY){
         if(MAIN.ControllerHasNewAxis){
@@ -975,7 +976,7 @@ int OPMOD_InputMappingEntrySelectKey(laOperator *a, laEvent *e){
         if(a->ConfirmData->Mode == LA_CONFIRM_OK){
             strSafeSet(&ime->Key,SSTR(kdd->Str));
             if(kdd->IsController){ ime->DeviceType = LA_INPUT_DEVICE_JOYSTICK; ime->Axis=kdd->Axis; ime->Button=kdd->Button; ime->JoystickDevice = kdd->Device; }
-            else{ ime->DeviceType = LA_INPUT_DEVICE_KEYBOARD; ime->KeyValue = kdd->Key; }
+            else{ ime->DeviceType = LA_INPUT_DEVICE_KEYBOARD; ime->KeyValue = kdd->Key; ime->SpecialKeyBits=kdd->SpecialKeyBit; }
             laNotifyInstanceUsers(ime);
         }
         return LA_FINISHED_PASS;
@@ -2128,6 +2129,9 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
     }
 
     if (!laIsInPanel(p, e->x, e->y) && !uid->TargetIndexVali){ 
+        if(e->type&LA_STATE_DOWN){
+            p->AnimationRatio=0; p->AnimationMode=LA_PANEL_ANIMATION_FLASH; laRedrawCurrentPanel();
+        }
         if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); } return LA_RUNNING; 
     }
 

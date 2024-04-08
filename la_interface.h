@@ -103,6 +103,24 @@
 #define LA_KEY_DELETE    (1<<23)
 #define LA_KEY_TAB       (1<<24)
 
+#define LA_KEY_EXTRA     (1<<25)
+#define LA_KEY_NUM1      (LA_KEY_EXTRA+1)
+#define LA_KEY_NUM2      (LA_KEY_EXTRA+2)
+#define LA_KEY_NUM3      (LA_KEY_EXTRA+3)
+#define LA_KEY_NUM4      (LA_KEY_EXTRA+4)
+#define LA_KEY_NUM5      (LA_KEY_EXTRA+5)
+#define LA_KEY_NUM6      (LA_KEY_EXTRA+6)
+#define LA_KEY_NUM7      (LA_KEY_EXTRA+7)
+#define LA_KEY_NUM8      (LA_KEY_EXTRA+8)
+#define LA_KEY_NUM9      (LA_KEY_EXTRA+9)
+#define LA_KEY_NUM0      (LA_KEY_EXTRA+10)
+#define LA_KEY_NUMPLUS   (LA_KEY_EXTRA+11)
+#define LA_KEY_NUMMINUS  (LA_KEY_EXTRA+12)
+#define LA_KEY_NUMMULT   (LA_KEY_EXTRA+13)
+#define LA_KEY_NUMDIVIDE (LA_KEY_EXTRA+14)
+#define LA_KEY_NUMDOT    (LA_KEY_EXTRA+15)
+#define LA_KEY_NUMENTER  (LA_KEY_EXTRA+16)
+
 #define LA_SIGNAL_EVENT  (1<<31)
 
 #ifdef _WIN32
@@ -1254,6 +1272,7 @@ STRUCTURE(laUiConditionNode){
 #define LA_PANEL_ANIMATION_DISSOVE 3
 #define LA_PANEL_ANIMATION_COLLAPSE 4
 #define LA_PANEL_ANIMATION_MINIMIZE 5
+#define LA_PANEL_ANIMATION_FLASH 126
 #define LA_PANEL_ANIMATION_DESTROY 127
 
 NEED_STRUCTURE(laOperator);
@@ -1478,6 +1497,12 @@ STRUCTURE(laInputMappingBundle){
 #define LA_SIGNAL_CONFIRM 10002
 #define LA_SIGNAL_UNDO 10003
 #define LA_SIGNAL_REDO 10004
+#define LA_SIGNAL_OPEN 10005
+#define LA_SIGNAL_SAVE 10006
+#define LA_SIGNAL_SAVE_AS 10007
+#define LA_SIGNAL_LAYOUT_NEXT 10008
+#define LA_SIGNAL_LAYOUT_PREV 10009
+#define LA_SIGNAL_FULLSCREEN 10010
 
 STRUCTURE(laCustomSignal){
     laListItem Item;
@@ -2252,10 +2277,14 @@ void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras
 void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
 void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);
 
+void la_InputMappingGetKeyName(int key, int special, char* name);
+int la_InputMappingGetKeyFromName(char* name, int* special);
 laCustomSignal* laFindSignal(char* Name);
+laCustomSignal* laFindSignalByID(int ID);
 void laInputMappingUpdateSignal(laInputMappingEntry* ime);
 laInputMapping* laNewInputMapping(char* Name);
 laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* Signal);
+laInputMappingEntry* laNewInputMappingEntryP(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, int Signal);
 void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e);
 void laRemoveInputMapping(laInputMapping* im);
 

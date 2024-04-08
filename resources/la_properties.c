@@ -2106,10 +2106,23 @@ void la_RegisterDefaultSignals(){
     laNewCustomSignal("la.confirm",LA_SIGNAL_CONFIRM);
     laNewCustomSignal("la.undo",LA_SIGNAL_UNDO);
     laNewCustomSignal("la.redo",LA_SIGNAL_REDO);
+    laNewCustomSignal("la.open",LA_SIGNAL_OPEN);
+    laNewCustomSignal("la.save",LA_SIGNAL_SAVE);
+    laNewCustomSignal("la.save_as",LA_SIGNAL_SAVE_AS);
+    laNewCustomSignal("la.layout_next",LA_SIGNAL_LAYOUT_NEXT);
+    laNewCustomSignal("la.layout_prev",LA_SIGNAL_LAYOUT_PREV);
+    laNewCustomSignal("la.fullscreen",LA_SIGNAL_FULLSCREEN);
 
-    laInputMapping* im = laNewInputMapping("Default");
-    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"a",LA_KEY_SHIFT,"la.new");
-    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"x",0,"la.delete");
-    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"z",LA_KEY_CTRL,"la.undo");
-    laNewInputMappingEntry(im,LA_INPUT_DEVICE_KEYBOARD,0,"z",LA_KEY_CTRL|LA_KEY_SHIFT,"la.redo");
+    laInputMapping* im=laNewInputMapping("Default");
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"z",LA_KEY_CTRL,LA_SIGNAL_UNDO);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"z",LA_KEY_CTRL|LA_KEY_SHIFT,LA_SIGNAL_REDO);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"o",LA_KEY_CTRL,LA_SIGNAL_OPEN);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"s",LA_KEY_CTRL,LA_SIGNAL_SAVE);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"s",LA_KEY_CTRL|LA_KEY_SHIFT,LA_SIGNAL_SAVE_AS);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"Right",LA_KEY_CTRL,LA_SIGNAL_LAYOUT_NEXT);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"Left",LA_KEY_CTRL,LA_SIGNAL_LAYOUT_PREV);
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"F11",0,LA_SIGNAL_FULLSCREEN);
+    
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"a",LA_KEY_SHIFT,"la.new");
+    laNewInputMappingEntryP(im,LA_INPUT_DEVICE_KEYBOARD,0,"x",0,"la.delete");
 }

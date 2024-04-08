@@ -1630,8 +1630,14 @@ void laui_InputMapping(laUiList *uil, laPropPack *This, laPropPack *Extra, laCol
     laUiItem* b=laBeginRow(uil,c,0,0);
     laShowItem(uil,c,This,"new_entry");
     laEndRow(uil,b);
+    laShowSeparator(uil,c);
     
     laShowItemFull(uil,c,This,"entries",0,0,laui_InputMappingEntry,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
+
+    laShowSeparator(uil,c);
+    b=laBeginRow(uil,c,0,0);
+    laShowItem(uil,c,This,"new_entry");
+    laEndRow(uil,b);
 }
 void laui_InputMappingBundle(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil);
