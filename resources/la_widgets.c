@@ -964,6 +964,7 @@ void la_ButtonDraw(laUiItem *ui, int h){
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int IconOnly=ui->Flags&LA_UI_FLAGS_ICON;
     int IsHighlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
+    int IsWarning=ui->Flags&LA_UI_FLAGS_WARNING;
 
     if (ui->PP.LastPs && ui->PP.LastPs->p){
         ap = ui->PP.LastPs->p;
@@ -982,7 +983,9 @@ void la_ButtonDraw(laUiItem *ui, int h){
 
     if(!NoDecal){
         tnsUseNoTexture();
-        tnsColor4dv(ui->State==LA_UI_NORMAL?(IsHighlight?laAccentColor(LA_BT_NORMAL):laThemeColor(bt, ui->State)):laThemeColor(bt, ui->State));
+        tnsColor4dv(ui->State==LA_UI_NORMAL?(
+                IsHighlight?laAccentColor(LA_BT_NORMAL):(IsWarning?laAccentColor(LA_BT_WARNING):laThemeColor(bt, ui->State)))
+            :laThemeColor(bt, ui->State));
         tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
         tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
         tnsPackAs(GL_TRIANGLE_FAN);
