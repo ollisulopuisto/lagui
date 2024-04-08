@@ -1298,6 +1298,14 @@ void la_FreeKeyMapItem(laKeyMapItem* kmi);
 
 void laShutoff(int SavePrefereces){
     if(MAIN.SavePreferenceOnExit && SavePrefereces){ laSaveUserPreferences(); }
+
+    //for(laPropContainer* pc=MAIN.PropContainers.pFirst;pc;pc=pc->Item.pNext){
+    //     transLate(pc->Description);
+    //    for(laProp* p=pc->Props.pFirst;p;p=p->Item.pNext){
+    //         transLate(p->Description);
+    //    }
+    //}
+
     transDumpMissMatchRecord("TranslationDump.txt");
 
     if(MAIN.Cleanup) MAIN.Cleanup();
