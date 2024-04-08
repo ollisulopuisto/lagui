@@ -1994,6 +1994,7 @@ void la_ImageUiDestroy(laUiItem *ui){
 #ifdef LA_WITH_PNG
     tnsStopUsingImage(im);
 #endif
+    //memAssignRef(ui, &ui->Extra, 0);
 }
 void la_MeterUiInit(laUiItem *ui){
     la_GeneralUiInit(ui); ui->SymbolID = 20; ui->TemplateContext = 1000;

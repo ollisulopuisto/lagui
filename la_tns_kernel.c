@@ -2065,7 +2065,8 @@ void tnsStopUsingImage(tnsImage* im){
 }
 void tnsRemoveImage(tnsImage* im){
     while(im->UserCount) tnsStopUsingImage(im);
-    free(im->MemPNG); lstRemoveItem(&T->Images,im); memFree(im);
+    if(im->MemPNG) free(im->MemPNG);
+    lstRemoveItem(&T->Images,im); memFree(im);
 }
 
 #endif //png

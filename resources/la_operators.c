@@ -195,12 +195,18 @@ int la_AcceptFileFormat(laFileBrowser* fb, char* format){
 }
 
 typedef int (*FileSortCompF)(laFileItem* f1,laFileItem* f2);
+#ifdef _WIN32
+#define strverscmp strcmp
+#endif
 int la_filecompname(laFileItem* f1,laFileItem* f2){ return strverscmp(f2->Name, f1->Name); }
 int la_filecompnamerev(laFileItem* f1,laFileItem* f2){ return strverscmp(f1->Name, f2->Name); }
 int la_filecomptime(laFileItem* f1,laFileItem* f2){ return f1->Timestamp - f2->Timestamp; }
 int la_filecomptimerev(laFileItem* f1,laFileItem* f2){ return f2->Timestamp - f1->Timestamp; }
 int la_filecompsize(laFileItem* f1,laFileItem* f2){ return f1->Size - f2->Size; }
 int la_filecompsizerev(laFileItem* f1,laFileItem* f2){ return f2->Size - f1->Size; }
+#ifdef _WIN32
+#undef strverscmp
+#endif
 void la_SortFiles(laFileBrowser* fb, laListHandle* files){
     laListHandle tmp={0}; laFileItem* fi;
     FileSortCompF comp = 0;
@@ -309,6 +315,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
             FileTimeToSystemTime(&(FindFileData.ftLastWriteTime), &stUTC);
             SystemTimeToTzSpecificLocalTime(NULL, &stUTC, &stLocal);
 
+            fi->Timestamp = (uint64_t)FindFileData.ftLastWriteTime.dwHighDateTime|((uint64_t)(FindFileData.ftLastWriteTime.dwLowDateTime)<<32);
             fi->TimeModified.Year = stLocal.wYear;
             fi->TimeModified.Month = stLocal.wMonth;
             fi->TimeModified.Day = stLocal.wDay;
@@ -381,7 +388,7 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     la_FileBrowserRebuildList(fb);
     fb->FileName[0] = 0;
 
-    fb->Thumbnail = tnsNewImage(0);
+    memAssignRef(fb, &fb->Thumbnail, tnsNewImage(0));
     fb->ShowThumbnail = 1;
 
     return fb;
@@ -395,6 +402,7 @@ void la_FileBrowserGetFullPath(laFileBrowser *fb,char* buf){
     strcat(buf, fb->FileName);
 }
 void la_FileBrowserRefreshThumbnail(laFileBrowser* fb){
+#ifdef __linux__
     char buf[2048]="file://"; char md5[128];
     la_FileBrowserGetFullPath(fb,buf+strlen(buf));
     md5String(buf,md5); toHexString(md5,fb->MD5);
@@ -407,6 +415,7 @@ void la_FileBrowserRefreshThumbnail(laFileBrowser* fb){
     }else{
         tnsRefreshImage(fb->Thumbnail,0);
     }
+#endif
 }
 void laset_FileBrowserSelectFile(laFileBrowser *fb, laFileItem *fi, int State){
     int len;

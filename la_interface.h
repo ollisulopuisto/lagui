@@ -2173,7 +2173,7 @@ STRUCTURE(laFileItem){
     int IsFolder;
     char Name[1024];
     int Size;
-    int Timestamp;
+    uint64_t Timestamp;
     laTimeInfo TimeModified;
     int Type;
 };
