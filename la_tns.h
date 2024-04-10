@@ -928,6 +928,7 @@ STRUCTURE(tnsEdgeHash){
 
 void tnsSetuptnsFontManager();
 
+char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material);
 tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int GeometryShaderID);
 int tnsNewGeometryShader(char *Content);
 int tnsNewFragmentShader(char *Content);
