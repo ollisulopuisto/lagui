@@ -945,9 +945,14 @@ void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack
     laShowItemFull(uil, cl, Operator, "new_directory", LA_WIDGET_BUTTON_NO_CONFIRM,0,0,0);
     laEndRow(uil,row);
 
-    laUiItem* r=laBeginRow(uil,cr,0,0);
-    laShowItem(uil, cr, Operator, "file_name")->Expand=1;
-    laShowItem(uil, cr, Operator, "confirm")->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_NO_CONFIRM;
+    laSplitColumn(uil,cr,0.5);
+    laColumn *fnamel=laLeftColumn(cr,0),*fnamer=laRightColumn(cr,15);
+
+    laShowItem(uil, fnamel, Operator, "file_name");
+    laUiItem* r=laBeginRow(uil,fnamer,0,0);
+    laShowLabel(uil,fnamer,"🔍",0,0);
+    laUiItem* ui=laShowItem(uil, fnamer, Operator, "filter_name"); ui->Expand=1; ui->Flags|=LA_UI_FLAGS_IMMEDIATE_INPUT;
+    laShowItem(uil, fnamer, Operator, "confirm")->Flags|=LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_NO_CONFIRM;
     laEndRow(uil,r);
 
     laShowSeparator(uil,col);

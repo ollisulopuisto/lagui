@@ -866,6 +866,7 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
     int IconOnly=ui->Flags&LA_UI_FLAGS_ICON;
     int NoEvent=ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int Highlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
+    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
     // norm      e1
     // expand    e1 e2 e3
     // expand vertical  (vertical)
@@ -920,8 +921,8 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
             }
             _B=_U+LA_RH; _R=_L+_W;
 
-            int ExtraState=ui->State;
-            if(IsExpand&&!IsCycle){ use_ei = ei; ei=ei->Item.pNext; ExtraState=(use_ei==Data[i])?LA_BT_ACTIVE:0; }
+            int ExtraState=IsDisabled?LA_BT_DISABLED:ui->State;
+            if(IsExpand&&!IsCycle){ use_ei = ei; ei=ei->Item.pNext; ExtraState=(use_ei==Data[i])?LA_BT_ACTIVE:ExtraState; }
             else{ use_ei = Data[i]; if(Highlight && Data[i]->Index!=0){ ExtraState=LA_BT_ACTIVE; } }
 
             if(!NoDecal){

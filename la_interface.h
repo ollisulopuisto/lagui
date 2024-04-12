@@ -2204,6 +2204,7 @@ STRUCTURE(laFileBrowser){
     char FileName[512];
     char TempStr[512];
     char MD5[128];
+    char FilterName[512];
     tnsImage* Thumbnail;
     laDiskItem *RootDisk;
     laFileItem *Active;
