@@ -298,8 +298,12 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
 
     if (hFind == INVALID_HANDLE_VALUE){ return; }
 
+    char buf[1024]; if (fb->FilterName[0]) { strToLower(fb->FilterName); }
     while (1) {
-        if(fb->FilterName[0] && !strcasestr(FindFileData.cFileName,fb->FilterName)){goto findnext;}
+        if (fb->FilterName[0]) {
+            strcpy(buf, FindFileData.cFileName); strToLower(buf);
+            if (!strstr(buf, fb->FilterName)) { goto findnext; }
+        }
         if (FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             if (FindFileData.cFileName[0] != '.') {
                 fi = memAcquireSimple(sizeof(laFileItem));
@@ -2294,6 +2298,7 @@ int OPINV_RefreshScreens(laOperator *a, laEvent *e){
     la_GetDPI(MAIN.win);
 #endif
 #ifdef _WIN32
+    la_GetDPI(MAIN.CurrentWindow);
 #endif
     return LA_FINISHED;
 }
