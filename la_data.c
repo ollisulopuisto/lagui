@@ -3625,6 +3625,9 @@ void laSaveAlongside(laManagedSaveProp* parent, char* path){
     if(!msp){ msp=memAcquireSimple(sizeof(laManagedSaveProp)); lstAppendItem(&parent->SaveAlongside, msp); }
     strSafeSet(&msp->Path, path);
 }
+void laSetThumbnailProp(char* path){
+    strSafeSet(&MAIN.ThumbnailProp,path);
+}
 void laClearSaveProp(){
     laManagedSaveProp* m; while(m=lstPopItem(&MAIN.ManagedSaveProps)) {
         laManagedSaveProp* ma; while(ma=lstPopItem(&m->SaveAlongside)){ strSafeDestroy(&ma->Path); memFree(ma); }

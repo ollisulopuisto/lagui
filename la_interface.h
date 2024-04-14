@@ -448,6 +448,7 @@ STRUCTURE(LA){
     //laHash256 CustomCommandHash;
     laSafeString* SignalFilter;
     laListHandle CustomSignals;
+    laSafeString* ThumbnailProp;
 
     laListHandle ExtraExtensions;
     laListHandle ExtraPreferencePaths;

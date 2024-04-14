@@ -984,6 +984,7 @@ int laPackUDF(laUDF *udf, int UseInstanceList, int DoBackup);
 
 laManagedSaveProp* laSaveProp(char* path);
 void laSaveAlongside(laManagedSaveProp* parent, char* path);
+void laSetThumbnailProp(char* path);
 void laClearSaveProp();
 
 int laRegisterModifications(int ReturnIfAnyMod, int ReturnIfAnyEmpty, int* rempty, int RegisterToUDF);
