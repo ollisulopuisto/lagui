@@ -500,6 +500,7 @@ STRUCTURE(LA){
     const char* MenuProgramName;
 
     SYSLOCK MemLock;
+    SYSLOCK OpsLock;
     laHash256 GlobalMemPool;
     int ByteCount;
     int TotalByteCount;

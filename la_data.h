@@ -81,8 +81,10 @@ typedef void *(*laSubUIThemeF)(void* parent, void* inst); // return a theme, MAI
 typedef int (*laSubUIGapF)(void* parent, void* inst);
 typedef void (*laSubUICategoryF)(void* parent, void* inst, char *copy_result, char** direct_result);
 typedef void* (*laRawGetF)(void *, int* r_size, int* return_is_a_copy);
+typedef void (*laRawMultiGetF)(void *, int* r_chunks, uint32_t* r_sizes, void** pointers); // max 128 chunks
+typedef int (*laRawMultiCanGetF)(void *);
 typedef int (*laRawGetSizeF)(void *);
-typedef void (*laRawSetF)(void *, void* data, int copy_size);
+typedef void (*laRawSetF)(void *, void* data, uint32_t copy_size);
 
 typedef void (*laContainerPostReadFunc)(void *);
 typedef laPropContainer* (*laGetNodeTypeFunc)(void *);
@@ -372,6 +374,7 @@ STRUCTURE(laOperatorProp){
 STRUCTURE(laRawProp){
     laProp Base;
     laRawGetF RawGet;
+    laRawMultiGetF RawMultiGet; laRawMultiCanGetF RawMultiCanGet;
     laRawSetF RawSet;
     laRawGetSizeF RawGetSize;
 };
@@ -842,7 +845,7 @@ int laActuateProp(laPropPack *This, laPropPack *RunPP, laOperator *OptionalFrom,
 int laGetIntRange(laPropPack *pp, int *min, int *max);
 int laGetFloatRange(laPropPack *pp, real *min, real *max);
 void* laGetRaw(laPropPack *pp, int* r_size, int* return_is_a_copy);
-int laSetRaw(laPropPack *pp, void* data, int _size);
+int laSetRaw(laPropPack *pp, void* data, uint32_t _size);
 
 int laTryGetInstanceIdentifier(void* Instance, laPropContainer* pc, char* identifier, char** here);
 
@@ -927,6 +930,7 @@ laProp *laAddOperatorProperty(laPropContainer *Container, const char *Identifier
                               const char *OperatorID, uint32_t IconID, laWidget* DefaultWidget);
 
 laProp *laAddRawProperty(laPropContainer *Container, const char *Identifier, const char *Name, const char *Description, int OffsetSize, laRawGetSizeF GetSize, laRawGetF RawGet, laRawSetF RawSet, u64bit Tag);
+void laRawPropertyExtraFunctions(laProp* p, laRawMultiGetF MultiGet, laRawMultiCanGetF CanMultiGet);
 
 //void laPropertySignal(laProp* p, int Throw, int Catch);
 

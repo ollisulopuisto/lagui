@@ -779,12 +779,13 @@ int la_GetDPI(HWND win){
 #define PROGRESSW (LA_RH*15)
 
 void laShowProgress(real p1, real p2){
+    laSpinLock(&MAIN.OpsLock);
     laBoxedTheme *bt = _LA_THEME_TAB; real* fg=laThemeColor(bt,LA_BT_TEXT); real* bg=laThemeColor(bt,LA_BT_NORMAL);
     if(!MAIN.Progress.Called){
         laRecordTime(&MAIN.Progress.TimeCalled); MAIN.Progress.Called=1;
     }else{
         laTimeRecorder tm; laRecordTime(&tm);
-        real t=laTimeElapsedSecondsf(&tm,&MAIN.Progress.TimeCalled); if(t<0.1) return;
+        real t=laTimeElapsedSecondsf(&tm,&MAIN.Progress.TimeCalled); if(t<0.1){ laSpinUnlock(&MAIN.OpsLock); return; }
         memcpy(&MAIN.Progress.TimeCalled,&tm,sizeof(laTimeRecorder));
         if(!MAIN.Progress.Shown){
              int ww=PROGRESSW+LA_RH*2;
@@ -834,10 +835,12 @@ void laShowProgress(real p1, real p2){
     MSG msg;
     while (PeekMessage(&msg, 0, 0, 0, PM_REMOVE)){ TranslateMessage(&msg); DispatchMessage(&msg); };
 #endif
+    laSpinUnlock(&MAIN.OpsLock);
 }
 void laHideProgress(){
+    laSpinLock(&MAIN.OpsLock);
     if(!MAIN.Progress.Shown){
-        MAIN.Progress.Called=0; return;
+        MAIN.Progress.Called=0; laSpinUnlock(&MAIN.OpsLock); return;
     }
     laTimeRecorder tm; laRecordTime(&tm);
     real t=laTimeElapsedSecondsf(&tm,&MAIN.Progress.TimeCalled);
@@ -850,6 +853,7 @@ void laHideProgress(){
     ShowWindow(MAIN.Progress.w,SW_HIDE);
     if(MAIN.CurrentWindow) UpdateWindow(MAIN.CurrentWindow->win);
 #endif
+    laSpinUnlock(&MAIN.OpsLock);
 }
 
 //=======================
@@ -935,6 +939,7 @@ int laGetReadyWith(laInitArguments* ia){
 #endif
 
     laSpinInit(&MAIN.MemLock);
+    laSpinInit(&MAIN.OpsLock);
 
     memcpy(&MAIN.InitArgs,ia,sizeof(laInitArguments));
     if(MAIN.InitArgs.GLMajor>4||MAIN.InitArgs.GLMajor<1){ MAIN.InitArgs.GLMajor=3; }
@@ -1373,6 +1378,9 @@ void laShutoff(int SavePrefereces){
 
     hshFree(&MAIN.DBInstMemLeft);
     memNoLonger();
+
+    laSpinDestroy(&MAIN.MemLock);
+    laSpinDestroy(&MAIN.OpsLock);
 
 #ifdef LA_WITH_LUAJIT
     lua_close(MAIN.L);
