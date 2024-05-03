@@ -2353,6 +2353,24 @@ out_error:
     return 0;
 #endif //linux
 }
+int laEnsureDir(const char *dir) {
+#ifdef __linux__
+    char tmp[1024]; char *p = NULL; size_t len;
+    snprintf(tmp, sizeof(tmp),"%s",dir);
+    len = strlen(tmp);
+    if (tmp[len - 1] == '/') tmp[len - 1] = 0;
+    for (p = tmp + 1; *p; p++){
+        if (*p == '/') { *p = 0;
+            mkdir(tmp, S_IRWXU | S_IRWXG | S_IRWXO);
+            *p = '/';
+        }
+    }
+    mkdir(tmp, S_IRWXU | S_IRWXG | S_IRWXO);
+    struct stat statbuf;
+    if(stat(dir, &statbuf) != 0){ return 0; }
+    return S_ISDIR(statbuf.st_mode);
+#endif
+}
 
 //======================================================[ translation ]
 

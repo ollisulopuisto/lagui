@@ -734,6 +734,7 @@ void strBackspace(laStringEdit* se);
 void strMoveView(laStringEdit *se, int DownLines, int RightCharacters);
 
 int laCopyFile(char *to, char *from);
+int laEnsureDir(const char *dir);
 
 void transNewLanguage(const char * LanguageID);
 void transSetLanguage(const char * LanguageID);
