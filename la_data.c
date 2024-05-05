@@ -2792,6 +2792,8 @@ void la_WriteRawProp(laUDF *udf, laPropPack *pp){
             if(totalsize){
                 for(int i=0;i<chunks;i++){ if(sizes[i] && pointers[i]){ la_WriteSized(udf,pointers[i],sizes[i]); free(pointers[i]); } }
             }
+        }else{
+            la_WriteUInt(udf,0); // no size
         }
         return;
     }
