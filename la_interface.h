@@ -224,7 +224,7 @@ STRUCTURE(laEvent){
     uint32_t Input;
 
     int GoodPressure,IsEraser,HasTwist;
-    real Pressure,Orientation,Deviation,Twist;
+    real Pressure,Orientation,Deviation,Twist,Hover;
 
     void *Localized;
 };
@@ -395,7 +395,7 @@ STRUCTURE(LA){
 #ifdef _WIN32
     HINSTANCE hinstance;
     HDC hdc;
-    int WinTabAvailable, WinTabOpened, WinTabMaxPenPressure, WinTabMaxEraserPressure;
+    int WinTabAvailable, WinTabOpened, WinTabMaxPenPressure, WinTabMaxEraserPressure, WinTabMaxHover;
 #endif
 #ifdef __linux__
     Window* win;
@@ -414,7 +414,7 @@ STRUCTURE(LA){
     int InkOrWinTab;
     int WacomDeviceStylus; real StylusPressure, StylusOrientation, StylusDeviation, StylusMaxPressure;
     int WacomDeviceEraser; real EraserPressure, EraserOrientation, EraserDeviation, EraserMaxPressure;
-    int StylusHasTwist; real StylusTwist;
+    int StylusHasTwist; real StylusTwist; real StylusHover;
     int PointerIsEraser,IsPen;
     int evLastX,evLastY;
 
