@@ -23,13 +23,19 @@
 
 #include <time.h>
 
+#if defined(__linux__) && !defined(LAGUI_ANDROID)
+#define LA_LINUX
+#endif
+
 #ifdef LA_USE_GLES
 #include <EGL/egl.h>
-#include <GL/gl.h>
-	#ifdef LA_ANDROID
+	#ifdef LAGUI_ANDROID
 	#include <android/window.h>             // Required for: AWINDOW_FLAG_FULLSCREEN definition and others
     #include <android_native_app_glue.h>    // Required for: android_app struct and activity management
     #include <jni.h>                        // Required for: JNIEnv and JavaVM [Used in OpenURL()]
+	#include <GLES3/gl3.h>
+	#else
+	#include <GL/gl.h>
 	#endif
 #else
 #include <GL/glew.h>
@@ -42,7 +48,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <ctype.h>
-#ifdef __linux__
+
+#ifdef LA_LINUX
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
@@ -58,6 +65,7 @@
 #define SYSTEMDISPLAY Display
 #define SYSLOCK pthread_spinlock_t
 #endif
+
 #ifdef _WIN32
 #include <Windows.h>
 #include "Shlwapi.h"
@@ -71,6 +79,15 @@
 #ifndef off_t
 typedef long off_t;
 #endif
+#endif
+
+#ifdef LAGUI_ANDROID
+#define SYSWINDOW ANativeWindow*
+#define SYSGLCONTEXT EGLContext
+#define SYSTEMDC EGLSurface
+#define SYSTEMRC EGLDevice
+#define SYSTEMDISPLAY EGLDisplay
+#define SYSLOCK int
 #endif
 
 #ifdef LA_WITH_LUAJIT

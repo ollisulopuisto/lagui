@@ -17,21 +17,27 @@ endif()
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR})
 
-find_package(OpenGL REQUIRED)
-find_package(X11 REQUIRED)
-find_package(Freetype REQUIRED)
-find_package(GLEW REQUIRED)
-find_package(LuaJIT)
-find_package(PNG)
+if(${LAGUI_ANDROID} EQUAL True)
+    find_package(OpenGL REQUIRED)
+    find_package(X11 REQUIRED)
+    find_package(Freetype REQUIRED)
+    find_package(GLEW REQUIRED)
+    find_package(LuaJIT)
+    find_package(PNG)
+endif()
 
 SET(LAGUI_USE_LUAJIT true CACHE BOOL "Whether to use LuaJIT in LaGUI")
-if(${LuaJIT_FOUND} AND ${LAGUI_USE_LUAJIT})
+if((${LuaJIT_FOUND}) AND (${LAGUI_USE_LUAJIT}))
     add_definitions(-DLA_WITH_LUAJIT)
 endif()
 
 SET(LAGUI_USE_PNG true CACHE BOOL "Whether to use PNG in LaGUI")
-if(${PNG_FOUND} AND ${LAGUI_USE_PNG})
+if((${PNG_FOUND}) AND (${LAGUI_USE_PNG}))
     add_definitions(-DLA_WITH_PNG)
+endif()
+
+if(${LAGUI_ANDROID})
+    add_definitions(-DLAGUI_ANDROID)
 endif()
 
 set(CMAKE_THREAD_PREFER_PTHREAD ON)
@@ -49,6 +55,11 @@ file(GLOB HEADER_FILES
 
 add_definitions(-DLAGUI_FONT_CUSTOM_PATH=\"${LAGUI_FONT_CUSTOM_PATH}\")
 add_definitions(-w)
+
+if(${LAGUI_ANDROID})
+    INCLUDE_DIRECTORIES(${FREETYPE_SRC_DIR}/include)
+    INCLUDE_DIRECTORIES(${ANDROID_NDK}/sources/android/native_app_glue)
+endif()
 
 include_directories(
 	${CMAKE_SOURCE_DIR}

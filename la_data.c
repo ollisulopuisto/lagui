@@ -1341,7 +1341,7 @@ int laSetIntArraySingle(laPropPack *pp, int index, int n){
     if (p->Base.DetachedPP.LastPs){
         p->Detached[index] = n;
         laNotifyUsersPP(pp);
-        return;
+        return 1;
     }
     if (!pp->LastPs->UseInstance) return 0;
     if (pp->LastPs->p->PropertyType & LA_PROP_INT){
@@ -2074,7 +2074,7 @@ int laTryGetInstanceIdentifier(void* Instance, laPropContainer* pc, char* identi
         elif(p->PropertyType&LA_PROP_INT){ int r[16]={0}; laGetIntArray(&PP,r); sprintf("(%s=%d)",p->Identifier,r[0]); }
         elif(p->PropertyType&LA_PROP_FLOAT){ real r[16]={0}; laGetFloatArray(&PP,r); sprintf("(%s=%lf)",p->Identifier,r[0]); }
         elif(p->PropertyType&LA_PROP_ENUM){  laEnumItem *r[16]={0}; laGetEnumArray(&PP,r); sprintf("(%s=%lf)",p->Identifier,r[0]?r[0]->Identifier:"?"); }
-        else{ sprintf("(%.6x)",identifier); }
+        else{ sprintf("(%.6x)",identifier,Instance); }
         return 1;
     }
     return 0;
@@ -2216,7 +2216,7 @@ int laValidateProperties(){
         pc->validated=1;
     }
     if(!pass){
-        printf("laValidateHyper2 Failed:\n"); printf(errors->Ptr);
+        printf("laValidateHyper2 Failed:\n"); printf("%s",SSTR(errors));
     }
     return pass;
 }
@@ -3646,7 +3646,7 @@ void la_MakeDummyManagedUDF(){
     }
 }
 laManagedSaveProp* laSaveProp(char* path){
-    if(!path || !path[0]) return; laManagedSaveProp* msp=0;
+    if(!path || !path[0]) return 0; laManagedSaveProp* msp=0;
     for(laManagedSaveProp* m=MAIN.ManagedSaveProps.pFirst;m;m=m->Item.pNext){
         if(!strcmp(m->Path->Ptr,path)){ msp=m; break; }
     }

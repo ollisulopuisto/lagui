@@ -18,23 +18,30 @@
 
 #pragma once
 
-#ifdef LA_USE_GLES
-#include <EGL/egl.h>
-#include <GL/gl.h>
+#ifdef LAGUI_ANDROID
+    #include <GLES3/gl3.h>
+    #include <EGL/egl.h>
 #else
-#include <GL/glew.h>
-#include <GL/gl.h>
+    #ifdef LA_USE_GLES
+    #include <EGL/egl.h>
+    #include <GL/gl.h>
+    #else
+    #include <GL/glew.h>
+    #include <GL/gl.h>
+    #endif
 #endif
 
 #ifdef __linux__
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <X11/Xresource.h>
-#include <X11/Xlocale.h>
-#include <X11/XKBlib.h>
-#include <X11/Xatom.h>
-#include <GL/glx.h>
-#include <GL/glext.h>
+#ifndef LAGUI_ANDROID
+    #include <X11/Xlib.h>
+    #include <X11/Xutil.h>
+    #include <X11/Xresource.h>
+    #include <X11/Xlocale.h>
+    #include <X11/XKBlib.h>
+    #include <X11/Xatom.h>
+    #include <GL/glx.h>
+    #include <GL/glext.h>
+#endif
 #endif
 #ifdef _WIN32
 #include <GL/wglew.h>
@@ -299,7 +306,7 @@ STRUCTURE(laExtraPreferencePage){
 STRUCTURE(laProgressDisplay){
     char String[256];
     SYSWINDOW w;
-#ifdef __linux__
+#ifdef LA_LINUX
     GC gc;
     XGCValues gc_values;
 #endif
@@ -374,7 +381,7 @@ STRUCTURE(LA){
 
     char *InputBuf; int InputBufNext, InputBufMax;
     int32_t *InputBufU; int InputBufUNext, InputBufUMax;
-#ifdef __linux__
+#ifdef LA_LINUX
     Atom MsgDelWindow;
     Atom bufid;
     Atom fmtid;
@@ -397,7 +404,7 @@ STRUCTURE(LA){
     HDC hdc;
     int WinTabAvailable, WinTabOpened, WinTabMaxPenPressure, WinTabMaxEraserPressure, WinTabMaxHover;
 #endif
-#ifdef __linux__
+#ifdef LA_LINUX
     Window* win;
     XVisualInfo* xvi;
 #ifdef LA_USE_GLES
@@ -2252,7 +2259,7 @@ void la_NotifyGLDebugChanges();
 void laSetWindowCursor(int id);
 void laRenameWindow(laWindow* wnd, char* name);
 
-#ifdef __linux__
+#ifdef LA_LINUX
 int la_GetDPI(Window* root_win);
 void la_ScanWacomDevices(SYSTEMDISPLAY *display, int deviceid);
 #endif

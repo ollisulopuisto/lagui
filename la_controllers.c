@@ -20,7 +20,7 @@
 
 #include <math.h>
 
-#ifdef __linux__
+#ifdef LA_LINUX
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -61,7 +61,7 @@ int la_IdentifyControllerInternalType(char* name){
 
 void la_EnsureControllerNames(laController* c){
     laPropContainer*pc=la_EnsureSubTarget(LA_PROP_CONTROLLER,c);
-    if(!pc){ return c; }
+    if(!pc){ return; }
     for(laProp* p=pc->Props.pFirst;p;p=p->Item.pNext){
         if(p->PropertyType & LA_PROP_INT && p->Offset){ int off=p->Offset;
             if(off >= offsetof(laController,AxisValues[0]) && off <= offsetof(laController,AxisValues[LA_JS_MAX_AXES-1])){
@@ -109,7 +109,7 @@ void la_ReadControllerAxisLimit(laController* c, int i, int Min, int Max){
 }
 
 int la_ControllerButtonToMap(int btn){
-#ifdef __linux__
+#ifdef LA_LINUX
     if(btn<BTN_MISC) return -1;
     if(btn<=BTN_GEAR_UP) return btn-BTN_MISC;
     if(btn<BTN_DPAD_UP) return -1;
@@ -126,7 +126,7 @@ int la_ControllerButtonToIndex(laController* c,int btn){
     int map=la_ControllerButtonToMap(btn); if(map<0) return -1; return c->ButtonsMap[map];
 }
 int la_ControllerAxisToMap(int abs){
-#ifdef __linux__
+#ifdef LA_LINUX
     if(abs<ABS_X) return -1; if(abs>ABS_MAX) return -1;
     return abs;
 #endif
@@ -155,7 +155,7 @@ int laControllerIDGetButton(int id, char* name){
 }
 
 void la_InitControllers(){
-#ifdef __linux__
+#ifdef LA_LINUX
     char path[32]="/dev/input/js";
     char name[128]={0};
     int numpos=strlen(path);
@@ -203,7 +203,7 @@ void la_InitControllers(){
 }
 
 void la_UpdateControllerStatus(){
-#ifdef __linux__
+#ifdef LA_LINUX
     struct input_event event; int HasEvent=0;
     for(laController* c=MAIN.Controllers.pFirst;c;c=c->Item.pNext){ if(c->Error) continue;
         if(!c->Error && !c->fd){ c->fd=open(SSTR(c->Path), O_RDWR | O_NONBLOCK); if(c->fd<0){ c->Error=1; } continue; }
@@ -260,7 +260,7 @@ void la_RefreshControllers(){
 }
 int OPINV_RefreshControllers(laOperator* a, laEvent* e){
     la_RefreshControllers();
-#ifdef __linux__
+#ifdef LA_LINUX
     la_ScanWacomDevices(MAIN.dpy,XIAllDevices);
 #endif
 #ifdef _WIN32
@@ -288,7 +288,7 @@ int OPMOD_RemoveController(laOperator* a, laEvent* e){
 
 void lapost_Controller(laController* c){
     c->InternalType = la_IdentifyControllerInternalType(SSTR(c->Name));
-#ifdef __linux__
+#ifdef LA_LINUX
     c->fd=open(SSTR(c->Path),O_RDWR | O_NONBLOCK); if(c->fd<0){ c->Error=1; }
 #endif
 }
