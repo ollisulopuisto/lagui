@@ -1133,7 +1133,7 @@ void la_MultiStringDraw(laUiItem *ui, int h){
         tnsColor4d(LA_COLOR3(laThemeColor(bt,LA_BT_BORDER)),0.8);
         tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->L+NumberWidth, ui->U);
         tnsVertex2d(ui->L, ui->B); tnsVertex2d(ui->L+NumberWidth, ui->B);
-        tnsPackAs(GL_QUADS);
+        tnsPackAs(GL_TRIANGLE_STRIP);
 
         if(!(se->CursorLine<se->ViewStartLine||se->CursorLine>se->ViewStartLine+se->ViewHeight)){
             int LineU=(se->CursorLine-se->ViewStartLine)*LA_RH+ui->U;
@@ -1145,7 +1145,7 @@ void la_MultiStringDraw(laUiItem *ui, int h){
             tnsColor4dv(ui->State==LA_UI_ACTIVE?laAccentColor(LA_BT_TEXT):laThemeColor(bt,LA_BT_TEXT_NORMAL));
             tnsVertex2d(ui->L, LineU); tnsVertex2d(ui->L+NumberWidth, LineU);
             tnsVertex2d(ui->L, LineU+LA_RH); tnsVertex2d(ui->L+NumberWidth, LineU+LA_RH);
-            tnsPackAs(GL_QUADS);
+            tnsPackAs(GL_TRIANGLE_STRIP);
         }
     }else{
         NumberWidth=bt->LM;
@@ -1181,7 +1181,7 @@ void la_MultiStringDraw(laUiItem *ui, int h){
             tnsColor4dv(ui->State==LA_UI_ACTIVE?laAccentColor(LA_BT_TEXT):laThemeColor(bt,LA_BT_TEXT_NORMAL));
             tnsVertex2d(_L+Dist-w2-d, LineU); tnsVertex2d(_L+Dist+w2-d, LineU);
             tnsVertex2d(_L+Dist-w2-d, LineU+LA_RH); tnsVertex2d(_L+Dist+w2-d, LineU+LA_RH);
-            tnsPackAs(GL_QUADS);
+            tnsPackAs(GL_TRIANGLE_STRIP);
         }
         Line++;
         tnsFlush();
@@ -1294,7 +1294,7 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     tnsColorArray4d(colors, 26);
     tnsVertexArray2d(verts, 26);
     tnsIndexArray(index, 26);
-    tnsPackAs(GL_QUAD_STRIP);
+    tnsPackAs(GL_TRIANGLE_STRIP);
 
     tnsMakeArc2d(&verts[26], 12, c, ui->U + r, r + bt->LM + h, -pi_4, pi_4);
     tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
@@ -1594,7 +1594,7 @@ void la_ValueMeterType1Draw(laUiItem *ui, int h){
         tnsPackAs(GL_LINE_LOOP);
 
         if(!NoLabel){
-            if(Len==1){ sprintf(buf,ui->PP.LastPs->p->Name); } else{ if(i<8)sprintf(buf,prefix[i]); }
+            if(Len==1){ sprintf(buf,"%s",ui->PP.LastPs->p->Name); } else{ if(i<8)sprintf(buf,"%s",prefix[i]); }
             if(buf[0]) tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT), _L + bt->LM, _R - bt->RM, _U, ui->Flags);//, ui->ExtraInstructions);
         }
         if(IsVertical){

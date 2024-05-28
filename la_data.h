@@ -102,7 +102,6 @@ typedef int (*laActionHolderVerifyF)(void* Holder, laPropContainer* HolderType, 
 #define LA_PROP_SUB (1<<8)
 #define LA_PROP_INT (1<<9)
 #define LA_PROP_FLOAT (1<<10)
-#define LA_PROP_STRING (1<<11)
 #define LA_PROP_ENUM (1<<12)
 #define LA_PROP_STRING (1<<13)
 #define LA_PROP_ARRAY (1<<14)

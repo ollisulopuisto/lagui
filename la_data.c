@@ -2224,6 +2224,9 @@ int laValidateProperties(){
 //==================================[RW]
 
 void la_GetWorkingDirectoryInternal(){
+#ifdef LAGUI_ANDROID
+    strSafeSet(&MAIN.WorkingDirectory, ""); return;
+#endif
     char mbuf[2048]; getcwd(mbuf,2048);
     int len=strlen(mbuf);if(mbuf[len]!=LA_PATH_SEP){ mbuf[len]=LA_PATH_SEP; mbuf[len+1]=0; }
     strSafeSet(&MAIN.WorkingDirectory, mbuf);

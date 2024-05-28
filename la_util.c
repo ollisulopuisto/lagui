@@ -62,7 +62,7 @@ struct tm *laGetFullTime(){
 }
 
 void laRecordTime(laTimeRecorder *tr){
-#ifdef __linux__
+#ifdef LA_LINUX
     clock_gettime(CLOCK_REALTIME, &tr->ts);
 #endif
 #ifdef _WIN32
@@ -70,13 +70,16 @@ void laRecordTime(laTimeRecorder *tr){
 #endif
 }
 real laTimeElapsedSecondsf(laTimeRecorder *End, laTimeRecorder *Begin){
-#ifdef __linux__
-    real sec=End->ts.tv_sec-Begin->ts.tv_sec; sec+=((End->ts.tv_nsec-Begin->ts.tv_nsec)/1e9);
+    real sec=0;
+#ifdef LA_LINUX
+    sec=End->ts.tv_sec-Begin->ts.tv_sec; sec+=((End->ts.tv_nsec-Begin->ts.tv_nsec)/1e9);
 #endif
 #ifdef _WIN32
     LARGE_INTEGER perfCnt; QueryPerformanceFrequency(&perfCnt);
-    real sec = ((real)(End->tm.QuadPart - Begin->tm.QuadPart))/ perfCnt.QuadPart;
+    sec = ((real)(End->tm.QuadPart - Begin->tm.QuadPart))/ perfCnt.QuadPart;
 #endif
+#ifdef LAGUI_ANDROID
+#endif 
     return sec;
 }
 
@@ -2325,7 +2328,7 @@ int laCopyFile(char *to, char *from){
 #ifdef _WIN32
     if(CopyFile(from, to, 0)) return 1; return 0;
 #endif
-#ifdef __linux__
+#ifdef LA_LINUX
     int fd_to, fd_from; char buf[4096];
     ssize_t nread; int saved_errno;
 
@@ -2354,7 +2357,7 @@ out_error:
 #endif //linux
 }
 int laEnsureDir(const char *dir) {
-#ifdef __linux__
+#ifdef LA_LINUX
     char tmp[1024]; char *p = NULL; size_t len;
     snprintf(tmp, sizeof(tmp),"%s",dir);
     len = strlen(tmp);
@@ -2440,7 +2443,7 @@ void transState(void *UNUSED, int val){
 
 void laOpenInternetLink(char *url){
     laSafeString* s=0;
-#ifdef __linux__
+#ifdef LA_LINUX
     strSafePrint(&s, "xdg-open %s", url);
 #endif
 #ifdef _WIN32
@@ -2508,7 +2511,7 @@ void laSpinUnlock(SYSLOCK* lock) {
     LeaveCriticalSection(lock);
 }
 #endif
-#ifdef __linux__
+#ifdef LA_LINUX
 void laSpinInit(SYSLOCK* lock) {
     pthread_spin_init(lock, 0);
 }
@@ -2520,6 +2523,20 @@ void laSpinLock(SYSLOCK* lock) {
 }
 void laSpinUnlock(SYSLOCK* lock) {
     pthread_spin_unlock(lock);
+}
+#endif
+#ifdef LAGUI_ANDROID
+void laSpinInit(SYSLOCK* lock) {
+    return;
+}
+void laSpinDestroy(SYSLOCK* lock) {
+    return;
+}
+void laSpinLock(SYSLOCK* lock) {
+    return;
+}
+void laSpinUnlock(SYSLOCK* lock) {
+    return;
 }
 #endif
 
@@ -2671,3 +2688,14 @@ int terLoadLine(char* buf, int firstline){
     logPrint(buf); return 0;
 }
 #endif //luajit
+
+#ifdef LAGUI_ANDROID
+void glPointSize(real a){
+    return;
+}
+void glDrawBuffer(GLenum mode){
+    GLenum b={GL_NONE};
+    glDrawBuffers(1,b);
+}
+
+#endif

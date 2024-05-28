@@ -212,9 +212,15 @@ void la_RootObjectDraw(laBoxedTheme *bt, tnsObject *root, laUiItem* ui){
             tnsDrawObjectTree(root,TNS_EVAL_LAYER_SOLID|Do2DInstance,&de,e->AsPlayer);
             
             glLineWidth(7);  tnsUniformUseOffset(T->immShader,-100);
-            glDepthMask(GL_FALSE); glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+            glDepthMask(GL_FALSE);
+#ifndef LAGUI_ANDROID
+            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+#endif
             tnsDrawObjectTree(root,TNS_EVAL_LAYER_OUTLINE|Do2DInstance,0,e->AsPlayer);
-            glDepthMask(GL_TRUE); glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+            glDepthMask(GL_TRUE);
+#ifndef LAGUI_ANDROID
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+#endif
             glLineWidth(1); tnsUniformUseOffset(T->immShader,0);
 
             tnsEvaluateData* ed=e->AsPlayer?(&root->EvaluatedPlay):(&root->Evaluated);

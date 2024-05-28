@@ -1934,7 +1934,7 @@ int OPINV_RemoveRootObject(laOperator *a, laEvent *e){
 int OPINV_NewMaterial(laOperator *a, laEvent *e){
     tnsMaterial* mat=tnsCreateMaterial("Material"); laRecordDifferences(0,"tns.world.materials");
     laDetachedTrySet("material",mat); laNotifyUsers("tns.world.materials");
-    if(!a->This || !a->This->EndInstance){ laPushDifferences("New material",0); return; }
+    if(!a->This || !a->This->EndInstance){ laPushDifferences("New material",0); return LA_FINISHED; }
     laPropContainer* pc=la_EnsureSubTarget(a->This->LastPs->p,a->This->EndInstance);
     if(pc==TNS_PC_OBJECT_MESH){
         tnsMeshObject* mo=a->This->EndInstance; if(mo->CurrentMaterial){

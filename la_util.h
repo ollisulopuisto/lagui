@@ -27,18 +27,15 @@
 #define LA_LINUX
 #endif
 
-#ifdef LA_USE_GLES
-#include <EGL/egl.h>
-	#ifdef LAGUI_ANDROID
-	#include <android/window.h>             // Required for: AWINDOW_FLAG_FULLSCREEN definition and others
-    #include <android_native_app_glue.h>    // Required for: android_app struct and activity management
-    #include <jni.h>                        // Required for: JNIEnv and JavaVM [Used in OpenURL()]
-	#include <GLES3/gl3.h>
-	#else
-	#include <GL/gl.h>
-	#endif
+#ifdef LAGUI_ANDROID
+#include <android/window.h>             // Required for: AWINDOW_FLAG_FULLSCREEN definition and others
+#include <android_native_app_glue.h>    // Required for: android_app struct and activity management
+#include <jni.h>                        // Required for: JNIEnv and JavaVM [Used in OpenURL()]
+#include <GLES3/gl3.h>
+#include <stdio.h>
+#define fopen(name, mode) android_fopen(name, mode)
+FILE *android_fopen(const char *fileName, const char *mode);
 #else
-#include <GL/glew.h>
 #include <GL/gl.h>
 #endif
 
@@ -56,9 +53,12 @@
 #include <wchar.h>
 #define SYSWINDOW Window
 #ifdef LA_USE_GLES
-	#define SYSGLCONTEXT EGLContext
+#include <EGL/egl.h>
+#define SYSGLCONTEXT EGLContext
 #else
-	#define SYSGLCONTEXT GLXContext
+#include <GL/glew.h>
+#include <GL/gl.h>
+#define SYSGLCONTEXT GLXContext
 #endif
 #define SYSTEMDC DC
 #define SYSTEMRC RC
@@ -82,7 +82,8 @@ typedef long off_t;
 #endif
 
 #ifdef LAGUI_ANDROID
-#define SYSWINDOW ANativeWindow*
+typedef ANativeWindow* lpsyswindow;
+#define SYSWINDOW lpsyswindow
 #define SYSGLCONTEXT EGLContext
 #define SYSTEMDC EGLSurface
 #define SYSTEMRC EGLDevice
@@ -808,7 +809,7 @@ void toHexString(char* text, char* hex);
 void laOpenInternetLink(char* url);
 
 #define SEND_PANIC_ERROR(msg) \
-	{printf(msg); exit(0);}
+	{logPrintNew(msg); exit(0);}
 
 #ifdef _WIN32
 void usleep(unsigned int usec);
@@ -820,3 +821,9 @@ void laSpinLock(SYSLOCK* lock);
 void laSpinUnlock(SYSLOCK* lock);
 
 int terLoadLine(char* buf, int firstline);
+
+
+#ifdef LAGUI_ANDROID
+void glPointSize(real a);
+void glDrawBuffer(GLenum mode);
+#endif

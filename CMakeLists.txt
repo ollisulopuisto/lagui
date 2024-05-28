@@ -32,7 +32,7 @@ if((${LuaJIT_FOUND}) AND (${LAGUI_USE_LUAJIT}))
 endif()
 
 SET(LAGUI_USE_PNG true CACHE BOOL "Whether to use PNG in LaGUI")
-if((${PNG_FOUND}) AND (${LAGUI_USE_PNG}))
+if(${LAGUI_USE_PNG})
     add_definitions(-DLA_WITH_PNG)
 endif()
 
@@ -57,6 +57,7 @@ add_definitions(-DLAGUI_FONT_CUSTOM_PATH=\"${LAGUI_FONT_CUSTOM_PATH}\")
 add_definitions(-w)
 
 if(${LAGUI_ANDROID})
+    INCLUDE_DIRECTORIES(${PNG_SRC_DIR})
     INCLUDE_DIRECTORIES(${FREETYPE_SRC_DIR}/include)
     INCLUDE_DIRECTORIES(${ANDROID_NDK}/sources/android/native_app_glue)
 endif()

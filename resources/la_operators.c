@@ -195,7 +195,7 @@ int la_AcceptFileFormat(laFileBrowser* fb, char* format){
 }
 
 typedef int (*FileSortCompF)(laFileItem* f1,laFileItem* f2);
-#ifdef _WIN32
+#if defined (_WIN32) || defined (LAGUI_ANDROID)
 #define strverscmp strcmp
 #endif
 int la_filecompname(laFileItem* f1,laFileItem* f2){ return strverscmp(f2->Name, f1->Name); }
@@ -242,7 +242,7 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     u64bit TotalSpace = 0;
     real Ratio = 0;
 
-#ifdef __linux__
+#ifdef LA_LINUX
     if (fb->Path[len - 1] != U'/') strcat(fb->Path, "/");
     struct dirent **NameList=0;
     int NumFiles=scandir(fb->Path,&NameList,0,versionsort);
@@ -378,7 +378,7 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_type"))){ sscanf(arg,"%d",&fb->FilterType); }
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "use_type"))){ sscanf(arg,"%d",&fb->UseType); }
 
-#ifdef __linux__
+#ifdef LA_LINUX
     char BookmarkPath[1024];
     strcat(strcpy(BookmarkPath, getenv("HOME")), "/.config/gtk-3.0/bookmarks");
     FILE* f=fopen(BookmarkPath, "r");
@@ -422,7 +422,7 @@ void la_FileBrowserRefreshThumbnail(laFileBrowser* fb){
             }
         }
     }
-#ifdef __linux__
+#ifdef LA_LINUX
     char buf[2048]="file://"; char md5[128];
     la_FileBrowserGetFullPath(fb,buf+strlen(buf));
     md5String(buf,md5); toHexString(md5,fb->MD5);
@@ -579,7 +579,7 @@ void la_FileBrowserUpLevel(laFileBrowser *fb){
 void la_FileBrowserNewDirectory(laFileBrowser* fb,char* path){
     char* p=fb->Path;
     int len =strlen(p);
-#ifdef __linux__
+#ifdef LA_LINUX
     if (p[len - 1] != U'/') strcat(p, "/");
     char usepath[2048]; sprintf(usepath,"%s%s",p,path);
     if(!mkdir(usepath,S_IRWXU | S_IRWXG | S_IRWXO)){
@@ -675,7 +675,7 @@ int OPINV_FileBrowserConfirm(laOperator *a, laEvent *e){
         laFileBrowser* fb=a->This->EndInstance;
         if(fb->WarnFileExists){
             char path[2048]; la_FileBrowserGetFullPath(fb, path);
-#ifdef __linux__
+#ifdef LA_LINUX
             if(access(path, F_OK)==0)
 #endif
 #ifdef _WIN32
@@ -1246,7 +1246,7 @@ int OPINV_Fullscreen(laOperator *a, laEvent *e){
     int full=1;
     if(strArgumentMatch(a->ExtraInstructionsP,"restore","true")){ full=0; }
     if(strArgumentMatch(a->ExtraInstructionsP,"toggle","true")){ full=w->IsFullScreen?0:1; }
-#ifdef __linux__
+#ifdef LA_LINUX
     XClientMessageEvent msg = {
         .type = ClientMessage, .display = MAIN.dpy, .window = w->win,
         .message_type = XInternAtom(MAIN.dpy, "_NET_WM_STATE", True), .format = 32,
@@ -1775,7 +1775,7 @@ int la_GenericTopPanelProcessing(laOperator* a, laEvent* e){
     return 0;
 }
 int la_GeneratePasteEvent(laWindow* w){
-#ifdef __linux__
+#ifdef LA_LINUX
     XConvertSelection(MAIN.dpy, MAIN.bufid, MAIN.fmtid, MAIN.propid, w->win, CurrentTime);
 #endif
 }
@@ -2307,7 +2307,7 @@ int OPINV_TranslationDumpMisMatch(laOperator *a, laEvent *e){
 }
 
 int OPINV_RefreshScreens(laOperator *a, laEvent *e){
-#ifdef __linux__
+#ifdef LA_LINUX
     la_GetDPI(MAIN.win);
 #endif
 #ifdef _WIN32

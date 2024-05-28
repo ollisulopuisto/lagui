@@ -21,6 +21,8 @@
 #ifdef LAGUI_ANDROID
     #include <GLES3/gl3.h>
     #include <EGL/egl.h>
+    #include <android/input.h>
+    #include <android/keycodes.h> 
 #else
     #ifdef LA_USE_GLES
     #include <EGL/egl.h>
@@ -144,6 +146,7 @@
 #define XK_F11 11
 #define XK_F12 12
 #endif
+#ifdef LA_LINUX
 #define LA_KEY_F1        XK_F1
 #define LA_KEY_F2        XK_F2
 #define LA_KEY_F3        XK_F3
@@ -156,6 +159,21 @@
 #define LA_KEY_F10       XK_F10
 #define LA_KEY_F11       XK_F11
 #define LA_KEY_F12       XK_F12
+#endif
+#ifdef LAGUI_ANDROID
+#define LA_KEY_F1        AKEYCODE_F1
+#define LA_KEY_F2        AKEYCODE_F2
+#define LA_KEY_F3        AKEYCODE_F3
+#define LA_KEY_F4        AKEYCODE_F4
+#define LA_KEY_F5        AKEYCODE_F5
+#define LA_KEY_F6        AKEYCODE_F6
+#define LA_KEY_F7        AKEYCODE_F7
+#define LA_KEY_F8        AKEYCODE_F8
+#define LA_KEY_F9        AKEYCODE_F9
+#define LA_KEY_F10       AKEYCODE_F10
+#define LA_KEY_F11       AKEYCODE_F11
+#define LA_KEY_F12       AKEYCODE_F12
+#endif
 
 #define LA_KEY_SPECIALS (LA_KEY_CTRL|LA_KEY_SHIFT|LA_KEY_ALT)
 
@@ -417,6 +435,19 @@ STRUCTURE(LA){
     XIM im;
     XIC ic;
     int xi_opcode;
+#endif
+#ifdef LAGUI_ANDROID
+    SYSWINDOW* win;
+    EGLConfig BestFBC;
+    EGLDisplay egl_dpy;
+    EGLSurface egl_surf;
+    struct android_app* app;
+    struct android_poll_source *event_source;
+    int AppWidth,AppHeight;
+    int AppReady,AppEnabled;
+    int ContextRebindRequired;
+    AAssetManager *AssetManager;
+    char *InternalDataPath; 
 #endif
     int InkOrWinTab;
     int WacomDeviceStylus; real StylusPressure, StylusOrientation, StylusDeviation, StylusMaxPressure;

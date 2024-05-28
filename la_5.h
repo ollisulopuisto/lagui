@@ -55,6 +55,10 @@
 #include <sys/stat.h>
 #include <time.h>
 
+#if defined (LAGUI_ANDROID) || defined (LA_USE_GLES)
+#define NANOVG_GLES3
+#else
 #define NANOVG_GL3
+#endif
 #include "nanovg.h"
 #include "nanovg_gl.h"

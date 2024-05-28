@@ -721,7 +721,7 @@ void lapost_Panel(laPanel *p){
     }
     if(p->IsMenuPanel){ laui_DefaultMenuBarActual(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0); }
     //if(p->Title) p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
-#ifdef __linux__
+#ifdef LA_LINUX
     XSync(MAIN.dpy,0);
 #endif
 }
