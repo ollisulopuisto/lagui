@@ -19,7 +19,7 @@
 #pragma once
 
 #ifdef LAGUI_ANDROID
-    #include <GLES3/gl3.h>
+    #include <GLES3/gl32.h>
     #include <EGL/egl.h>
     #include <android/input.h>
     #include <android/keycodes.h> 
@@ -2083,6 +2083,7 @@ void laHideProgress();
 void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
 void logPrintNew(char* format, ...);
+void logClear();
 
 #ifdef _WIN32
 LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
@@ -2091,6 +2092,7 @@ LRESULT CALLBACK LA_ProgressWindowProc(HWND hwnd, UINT message, WPARAM wparam, L
 
 void la_RegisterMainOperators();
 void la_RegisterUiOperatorsBasic();
+void la_RegisterViewerOperators();
 void la_RegisterBuiltinOperators();
 void la_RegisterModellingOperators();
 void la_RegisterUiTypesBasic();

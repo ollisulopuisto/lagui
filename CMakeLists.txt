@@ -46,6 +46,10 @@ find_package(Threads REQUIRED)
 
 add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+add_compile_options(-fpermissive
+    -Wno-error=incompatible-function-pointer-types
+    -Wno-error=int-conversion
+)
 
 file(GLOB SOURCE_FILES 
 	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp)

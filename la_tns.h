@@ -1284,6 +1284,8 @@ NEED_STRUCTURE(la3DObjectDrawExtra);
 void tnsDrawShapePointsSelectionID(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de);
 void tnsDrawShapeObject(tnsEvaluatedInstance* ei, la3DObjectDrawExtra* de);
 
+tnsShapeObject* tnsDuplicateShapeObject(tnsShapeObject* from);
+
 void la_RegisterModellingOperators();
 void la_RegisterShapeOperators();
 
@@ -1328,6 +1330,7 @@ void tnsDrawWorld(int W, int H);
 tnsMaterial *tnsCreateMaterial(char *Name);
 tnsMaterial *tnsFindMaterial(char *name);
 tnsMaterialSlot* tnsNewMaterialSlot(tnsObject* o);
+void tnsRemoveMaterial(tnsMaterial* mat);
 void tnsRemoveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 void tnsAssignMaterialSlot(tnsObject* o, tnsMaterialSlot* ms);
 

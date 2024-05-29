@@ -369,7 +369,7 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     laFileBrowser *fb = memAcquire(sizeof(laFileBrowser));
     char* arg=0;
 
-    strcpy(fb->Path, MAIN.WorkingDirectory->Ptr);
+    strcpy(fb->Path, SSTR(MAIN.WorkingDirectory));
 
     if (strArgumentMatch(a->ExtraInstructionsP, "select", "folder")){ fb->SelectFolder = LA_FILE_SELECT_FOLDER; }
     if (strArgumentMatch(a->ExtraInstructionsP, "warn_file_exists", "true")){ fb->WarnFileExists = 1; }

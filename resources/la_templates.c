@@ -1216,11 +1216,12 @@ void laui_RackPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     }laEndCondition(uil,b);
 }
 void laui_NodeCategory(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn* c=laFirstColumn(uil); laNodeCategory* nc=This->EndInstance;
+    laColumn* c=laFirstColumn(uil); laNodeCategory* nc=This?This->EndInstance:0; if(!nc){ return; }
     if(nc->Ui){ nc->Ui(uil,This,Extra,0,context); return; }
-    char buf[256];
+    char buf[512]={0};
     for(laListItemPointer* lip=nc->NodeTypes.pFirst;lip;lip=lip->pNext){
-        laBaseNodeType* nt=lip->p; sprintf(buf,"feedback=%s;text=%s;icon=%lc;",nt->TypeName,nt->Name,nt->Icon?nt->Icon:' ');
+        laBaseNodeType* nt=lip->p; logPrintNew("%d",nt);
+        sprintf(buf,"feedback=%s;text=%s;icon=%lc;",nt->TypeName?nt->TypeName:" ",nt->Name?nt->Name:" ",nt->Icon?nt->Icon:L' ');
         laShowItemFull(uil,c,0,"LA_confirm",0,buf,0,0);
     }
 }

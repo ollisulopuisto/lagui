@@ -2015,6 +2015,7 @@ int OPCHK_RefreshMaterialShader(laPropPack *This, laStringSplitor *ss){
         if(la_EnsureSubTarget(This->LastPs->p,This->EndInstance)==TNS_PC_MATERIAL){ return 1; }
     } return 0;
 }
+void tns_InvalidateMeshWithMaterial(tnsMaterial* m);
 int OPINV_RefreshMaterialShader(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance){ return LA_FINISHED; }
     tnsMaterial* m=a->This->EndInstance;

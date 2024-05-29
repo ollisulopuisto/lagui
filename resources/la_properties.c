@@ -485,6 +485,7 @@ void laread_ConditionNodePropPath(laUiConditionNode *ucn, char *Content, char** 
 void lapost_ConditionNode(laUiConditionNode *ucn){
     lapost_PropPack(&ucn->PP);
 }
+void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
 void laset_ConditionNodeType(laUiConditionNode *ucn, int Type){
     ucn->Type = Type;
     switch (Type){
@@ -667,6 +668,7 @@ void lapost_Window(laWindow *w){
     laStartWindow(w);
 }
 int la_CreateSystemWindow(laWindow *window, int synctovbank);
+void la_AssignWindowPP(laWindow* w);
 void lapostim_Window(laWindow *w){
     w->IsFullScreen=0;
     la_CreateSystemWindow(w,MAIN.Windows.pFirst==MAIN.Windows.pLast);
@@ -686,6 +688,7 @@ void lapost_UiItem(laUiItem *ui){
     lapost_PropPack(&ui->PP);
     //if(ui->Type == _LA_UI_CANVAS) ui->Type->Init(ui);
 }
+void la_AssignPropExtras(laUiItem* ui);
 void lapostim_UiItem(laUiItem *ui){
     if (ui->Type && ui->Type->Init && ui->Type != _LA_UI_CANVAS && ui->Type != &_LA_UI_CONDITION) ui->Type->Init(ui);
     ui->State = ui->State ? ui->State : (ui->Type ? LA_UI_NORMAL : 0);
@@ -725,6 +728,7 @@ void lapost_Panel(laPanel *p){
     XSync(MAIN.dpy,0);
 #endif
 }
+void la_AssignBlockPP(laBlock* b);
 void lapost_Block(laBlock *b){
     la_AssignBlockPP(b);
 }
@@ -771,6 +775,7 @@ void laread_DetachedPropPath(laProp *p, char *content){
     p->DetachedPP.Go = CreateNewBuffer(char, 128);
     strcpy(p->DetachedPP.Go, content);
 }
+int la_GetPropertySize(int Type);
 void lapost_DetachedProp(laProp *Prop){
     laPropContainer *pc = 0;
     laSubProp *np = 0;

@@ -4253,6 +4253,7 @@ laDBInst* la_GetDiffDBInst(laListHandle* NewAdded, laListHandle* Master, void* i
     return 0;
 }
 
+int laIterateDB(laDBInst* parent, laPropPack* pp, laDiff* diff, laDBProp* dp);
 int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, laDiff* diff){
     laProp *p = pp->LastPs->p, *subp = 0;
     laPropIterator pi={0};
