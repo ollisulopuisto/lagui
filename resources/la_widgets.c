@@ -2228,7 +2228,7 @@ int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui){
     switch (e->type){
     case LA_INPUT:
         switch (e->Input){
-        case 0x08: if(strHasSelection(se)) strClearSelection(se); else strBackspace(se); return 1;
+        //case 0x08: if(strHasSelection(se)) strClearSelection(se); else strBackspace(se); return 1;
         case 0x7f: if(strHasSelection(se)) strClearSelection(se); else { strMoveCursor(se,0,0); strBackspace(se); } return 1;
         case 0x09: strInsertChar(se, ' ');strInsertChar(se, ' ');strInsertChar(se, ' ');strInsertChar(se, ' '); return 1;
         case 0x1B: case 0x0D: return 0;
@@ -2242,6 +2242,7 @@ int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui){
         case LA_KEY_ARRRIGHT: strMoveCursor(se, 0, Select); return 1;
         case LA_KEY_ARRUP: strMoveCursorLine(se, 1, Select); return 1;
         case LA_KEY_ARRDOWN: strMoveCursorLine(se, 0, Select); return 1;
+        case LA_KEY_BACKSPACE: if(strHasSelection(se)) strClearSelection(se); else strBackspace(se); return 1;
         }
         break;
     case LA_L_MOUSE_DOWN:
@@ -2324,11 +2325,11 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
             if (!laIsInUiItem(ui, e->x, e->y)){
                 strEndEdit(&uit->Edit, 1);
                 uit->On = 0;
-                laRedrawCurrentPanel();
+                laRedrawCurrentPanel(); la_DisplayKeyboard(0);
                 return LA_FINISHED;
             }
             if (strHasSelection(uit->Edit)) strDeselectAll(uit->Edit);
-            else strSelectLineAll(uit->Edit);
+            else strSelectLineAll(uit->Edit); la_DisplayKeyboard(1);
             return LA_RUNNING;
         }
         uit->LastX = e->x;
@@ -2375,7 +2376,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
                 uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
                 strPrintIntAfter(buf, 32, uit->TargetIndexVali);
                 strBeginEdit(&uit->Edit,buf);
-                strSelectLineAll(uit->Edit);
+                strSelectLineAll(uit->Edit); la_DisplayKeyboard(1);
             }
         }
         uit->Dragging = 0;
@@ -2446,11 +2447,11 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
             if (!laIsInUiItem(ui, e->x, e->y)){
                 strEndEdit(&uit->Edit, 1);
                 uit->On = 0;
-                laRedrawCurrentPanel();
+                laRedrawCurrentPanel(); la_DisplayKeyboard(0);
                 return LA_FINISHED;
             }
             if (strHasSelection(uit->Edit)) strDeselectAll(uit->Edit);
-            else strSelectLineAll(uit->Edit);
+            else strSelectLineAll(uit->Edit); la_DisplayKeyboard(1);
             return LA_RUNNING;
         }
         if (laIsPropertyReadOnly(&ui->PP)) return LA_RUNNING_PASS;
@@ -2499,7 +2500,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
                 uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
                 strPrintFloatAfter(buf, 32, 5, IsRad?deg(uit->TargetIndexValf):uit->TargetIndexValf);
                 strBeginEdit(&uit->Edit,buf);
-                strSelectLineAll(uit->Edit);
+                strSelectLineAll(uit->Edit); la_DisplayKeyboard(1);
             }
         }
         uit->Dragging = 0;
@@ -2922,7 +2923,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
                 buf=strEndEdit(&uit->Edit, 0);
                 laSetString(&ui->PP, buf); free(buf);
                 laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-                ui->State = LA_UI_NORMAL;
+                ui->State = LA_UI_NORMAL; la_DisplayKeyboard(0);
                 laRedrawCurrentPanel();
                 return LA_FINISHED_PASS;
             }
@@ -2945,16 +2946,16 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
             laRedrawCurrentPanel();
             if(!IsTerminal){
                 laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-                ui->State = LA_UI_NORMAL;
+                ui->State = LA_UI_NORMAL; la_DisplayKeyboard(0);
                 return LA_FINISHED_PASS;
             }else{
                 laGetString(&ui->PP, _buf, &buf);
-                strBeginEdit(&uit->Edit,buf);
+                strBeginEdit(&uit->Edit,buf); la_DisplayKeyboard(1);
                 MAIN.IsTerminalEnter=0;
                 return LA_RUNNING;
             }
         }else if (e->key == LA_KEY_ESCAPE && ui->State != LA_UI_NORMAL){
-            ui->State = LA_UI_NORMAL;
+            ui->State = LA_UI_NORMAL; la_DisplayKeyboard(0);
             laRedrawCurrentPanel();
             return LA_FINISHED;
         }
@@ -2967,7 +2968,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
             if(laIsPropertyReadOnly(&ui->PP)) return LA_RUNNING;
             ui->State = LA_UI_EDITING;
             laGetString(&ui->PP, _buf, &buf);
-            strBeginEdit(&uit->Edit,buf);
+            strBeginEdit(&uit->Edit,buf); la_DisplayKeyboard(1);
             strSelectLineAll(uit->Edit);
         }elif (ui->State == LA_UI_EDITING){
             if (strHasSelection(uit->Edit)) strDeselectAll(uit->Edit);

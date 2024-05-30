@@ -447,7 +447,8 @@ STRUCTURE(LA){
     int AppReady,AppEnabled;
     int ContextRebindRequired;
     AAssetManager *AssetManager;
-    char *InternalDataPath; 
+    char *InternalDataPath;
+    char *ExternalDataPath;
 #endif
     int InkOrWinTab;
     int WacomDeviceStylus; real StylusPressure, StylusOrientation, StylusDeviation, StylusMaxPressure;
@@ -707,7 +708,7 @@ STRUCTURE(laWindow){
 
     SYSWINDOW* win;
     SYSGLCONTEXT glc;
-#ifdef LA_USE_GLES
+#if defined(LA_USE_GLES) && !defined(LAGUI_ANDROID)
     EGLSurface egl_surf;
 #endif
     int GLDebugNeedsUpdate;
@@ -2619,6 +2620,9 @@ real laGetConfirmFloat(laOperator *a);
 void laGetConfirmString(laOperator *a, char *buf);
 void *laGetConfirmUserData(laOperator *a);
 //int laInvokeSub(laProp* From, char * ID, laEvent* e, void* inst);
+
+void la_DisplayKeyboard(bool pShow);
+void la_HideNavBar();
 
 void laFinalizeOperators();
 

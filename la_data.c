@@ -3790,7 +3790,7 @@ laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRe
 
     strSafeSet(&udf->FileName, FileName);
 
-    udf->DiskFile = fopen(udf->FileName->Ptr, "rb");
+    udf->DiskFile = fopen(SSTR(udf->FileName), "rb");
     if (!udf->DiskFile) return 0;
 
     if(ReadToMemory){ la_ReadUDFToMemory(udf); fclose(udf->DiskFile); udf->DiskFile = 0; }
@@ -3912,7 +3912,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
     char Final[2048];
     int NumFiles=-1;
     int len = strlen(rootpath);
-    if (rootpath[len - 1] != LA_PATH_SEP) strcat(rootpath, LA_PATH_SEPSTR);
+    if (len && rootpath[len - 1] != LA_PATH_SEP) strcat(rootpath, LA_PATH_SEPSTR);
 #ifdef __linux__
     struct dirent **NameList=0;
     NumFiles=scandir(rootpath,&NameList,0,alphasort);
@@ -3922,6 +3922,7 @@ void laRefreshUDFResourcesIn(char* rootpath){
         char *format = strGetLastSegment(d->d_name, '.'); int file_okay=0;
         for(laExtensionType* et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){ if(et->FileType==LA_FILETYPE_UDF && strSame(et->Extension,format)){file_okay=1;break;} }
         if(!file_okay) continue;
+
 
         struct stat s;
         sprintf(Final, "%s%s",rootpath,d->d_name);
@@ -3975,8 +3976,11 @@ void laRefreshUDFRegistries(){
     laClearUDFRegistries();
     char LookupM[PATH_MAX];
     for(laResourceFolder* rf = MAIN.ResourceFolders.pFirst;rf;rf=rf->Item.pNext){
-        if(!rf->Path) continue;
-        realpath(rf->Path->Ptr, LookupM);
+#ifdef LAGUI_ANDROID
+        sprintf(LookupM,"%s/%s",MAIN.InternalDataPath,SSTR(rf->Path));
+#else
+        realpath(SSTR(rf->Path), LookupM);
+#endif
         laRefreshUDFResourcesIn(LookupM);
     }
 }

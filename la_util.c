@@ -2392,7 +2392,7 @@ void transSetLanguage(const char *LanguageID){
         return;
     }
     for (tn = MAIN.Translation.Languages.pFirst; tn; tn = tn->Item.pNext){
-        if (!strcmp(tn->LanguageName->Ptr, LanguageID)){
+        if (!strcmp(SSTR(tn->LanguageName), LanguageID)){
             MAIN.Translation.CurrentLanguage = tn; return;
         }
     }

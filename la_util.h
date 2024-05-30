@@ -35,8 +35,6 @@
 #include <stdio.h>
 #define fopen(name, mode) android_fopen(name, mode)
 FILE *android_fopen(const char *fileName, const char *mode);
-#else
-#include <GL/gl.h>
 #endif
 
 #include "ft2build.h"

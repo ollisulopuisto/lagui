@@ -242,7 +242,12 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     u64bit TotalSpace = 0;
     real Ratio = 0;
 
-#ifdef LA_LINUX
+#ifdef __linux__
+
+#ifdef LAGUI_ANDROID
+#define versionsort alphasort
+#endif
+
     if (fb->Path[len - 1] != U'/') strcat(fb->Path, "/");
     struct dirent **NameList=0;
     int NumFiles=scandir(fb->Path,&NameList,0,versionsort);
@@ -369,7 +374,15 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     laFileBrowser *fb = memAcquire(sizeof(laFileBrowser));
     char* arg=0;
 
+#ifdef LAGUI_ANDROID
+    strcpy(fb->Path, MAIN.ExternalDataPath);
+    laBookmarkedFolder* bf=memAcquireSimple(sizeof(laBookmarkedFolder));
+    strcpy(bf->Path,fb->Path); strcpy(bf->Name,strGetLastSegment(fb->Path,"External")); lstAppendItem(&fb->Bookmarks,bf);
+    bf=memAcquireSimple(sizeof(laBookmarkedFolder));
+    strcpy(bf->Path,MAIN.InternalDataPath); strcpy(bf->Name,"Internal"); lstAppendItem(&fb->Bookmarks,bf);
+#else
     strcpy(fb->Path, SSTR(MAIN.WorkingDirectory));
+#endif
 
     if (strArgumentMatch(a->ExtraInstructionsP, "select", "folder")){ fb->SelectFolder = LA_FILE_SELECT_FOLDER; }
     if (strArgumentMatch(a->ExtraInstructionsP, "warn_file_exists", "true")){ fb->WarnFileExists = 1; }
@@ -511,11 +524,13 @@ void* laget_FileBrowserAcceptedExtensionsFrist(laFileBrowser* fb, laPropIterator
     for(laExtensionType*et=MAIN.ExtraExtensions.pFirst;et;et=et->Item.pNext){
         if(et->FileType==fb->UseType){ return et; }
     }
+    return 0;
 }
 void* laget_FileBrowserAcceptedExtensionsNext(laExtensionType* et, laPropIterator* pi){
     for(laExtensionType*iet=et->Item.pNext;iet;iet=iet->Item.pNext){
         if(et->FileType==iet->FileType){ return iet; }
     }
+    return 0;
 }
 void* laset_FileBrowserExtension(laFileBrowser* fb, laExtensionType* et){
     if(fb->UseType && fb->FileName[0] && et){ char* ext=strGetLastSegment(fb->FileName,'.');
@@ -523,6 +538,7 @@ void* laset_FileBrowserExtension(laFileBrowser* fb, laExtensionType* et){
         elif(strcmp(et->Extension,ext)){ sprintf(ext,"%s",et->Extension); }
         la_FileBrowserRebuildList(fb); laRecalcCurrentPanel();
     }
+    return 0;
 }
 void laset_FileBrowserShowBackups(laFileBrowser* fb, int show){
     fb->ShowBackups = show; la_FileBrowserRebuildList(fb); laRecalcCurrentPanel();
