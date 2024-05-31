@@ -17,7 +17,7 @@ endif()
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR})
 
-if(${LAGUI_ANDROID} EQUAL True)
+if(NOT (${LAGUI_ANDROID}))
     find_package(OpenGL REQUIRED)
     find_package(X11 REQUIRED)
     find_package(Freetype REQUIRED)
@@ -46,10 +46,13 @@ find_package(Threads REQUIRED)
 
 add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+
+if((${LAGUI_ANDROID}))
 add_compile_options(-fpermissive
     -Wno-error=incompatible-function-pointer-types
     -Wno-error=int-conversion
 )
+endif()
 
 file(GLOB SOURCE_FILES 
 	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp)

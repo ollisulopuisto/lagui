@@ -658,8 +658,9 @@ void main(){
 
 extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 310 es
 precision highp float;
-uniform highp sampler2D TexColor;\
-uniform highp sampler2DMS TexColorMS;\
+uniform highp sampler2D TexColor;
+uniform highp usampler2D TexColorUI;
+uniform highp sampler2DMS TexColorMS;
 uniform int TextureMode;
 uniform int ColorMode;
 uniform int MultiplyColor;
@@ -727,7 +728,10 @@ void main(){
         for(int i=0;i<SampleAmount;i++){ vec4 res=texelFetch(TexColorMS, ivec2(fUV * vec2(texSize)),i); if(res[0]>-1e19) color+=res; };
         color/=float(SampleAmount);
         if(MultiplyColor!=0){color*=fColor;}
-    }
+    }else if(TextureMode==4){
+		color=vec4(texture(TexColorUI,fUV.st))/vec4(65535.);
+        if(MultiplyColor!=0){color*=fColor;}
+	}
     if(UseNormal!=0){
 		color.a=HalftoneSingle(color.a,htsize,rad(7.),0.);
 		if(color.a==0.) discard;

@@ -101,7 +101,7 @@ struct _tnsShader{
     int iUseNormal;
 
     int iTexColor,iTexNormal,iTexGPos;
-    int iTexColorMS;
+    int iTexColorMS,iTexColorU;
     int iMultiplyColor, StateMultiplyColor;
     int iTextureMode, StateTextureMode, iColorMode,iHCYGamma;
     int iSampleAmount, StateSampleAmount;
@@ -309,6 +309,7 @@ struct _tnsTexture
     GLuint GLTexHandle;
     GLint GLTexBitsType; //like GL_RGBA
     GLuint GLTexType; //like GL_TEXTURE_2D
+    int IsUIntTexture;
     int Multisample;
     int Width;
     int Height;
@@ -1410,6 +1411,8 @@ void tnsDraw2DTextureArg(tnsTexture *t,
                          real x_upper_right, real y_upper_right, int w, int h,
                          real *MultiplyColor,
                          real LPadding, real RPadding, real TPadding, real BPadding);
+
+void tnsGet2DTextureSubImage(tnsTexture* t, int xoffset, int yoffset, uint32_t width, uint32_t height, int format, int type, size_t bufSize, void *pixels);
 
 int tnsTextureMemorySize(tnsTexture *t, int mem);
 

@@ -151,6 +151,10 @@ struct _##a
 #define LA_HYPER_CREATED_TIME(hi) \
 hi->TimeCreated.Year,hi->TimeCreated.Month,hi->TimeCreated.Day,hi->TimeCreated.Hour,hi->TimeCreated.Minute,hi->TimeCreated.Second
 
+#ifdef LA_USE_GLES
+#define glUniform1f la_glUniform1f // nvidia bug or something
+void la_glUniform1f(int location, float v0);
+#endif
 
 typedef double real;
 typedef unsigned long long u64bit;

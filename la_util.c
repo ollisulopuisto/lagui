@@ -1959,11 +1959,11 @@ void strSafeAppend(laSafeString **ss, char *Content){
     (*ss)->Ptr=mem;
 }
 void strSafePrint(laSafeString **ss, char *Format, ...){
-    char content[512]; va_list va; va_start(va, Format); vsprintf(content, Format, va); va_end(va);
+    char content[1024]; va_list va; va_start(va, Format); vsprintf(content, Format, va); va_end(va);
     strSafeAppend(ss,content);
 }
 void strSafePrintV(laSafeString **ss, char *Format, va_list args){
-    char content[512]; va_list va; vsprintf(content, Format, args);
+    char content[1024]; va_list va; vsprintf(content, Format, args);
     strSafeAppend(ss,content);
 }
 
