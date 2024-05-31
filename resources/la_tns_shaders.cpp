@@ -658,6 +658,7 @@ void main(){
 
 extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 310 es
 precision highp float;
+precision highp int;
 uniform highp sampler2D TexColor;
 uniform highp usampler2D TexColorUI;
 uniform highp sampler2DMS TexColorMS;
