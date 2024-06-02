@@ -146,7 +146,7 @@
 #define XK_F11 11
 #define XK_F12 12
 #endif
-#ifdef LA_LINUX
+#if defined(LA_LINUX) || defined(_WIN32)
 #define LA_KEY_F1        XK_F1
 #define LA_KEY_F2        XK_F2
 #define LA_KEY_F3        XK_F3

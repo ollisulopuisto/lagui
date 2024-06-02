@@ -567,10 +567,11 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     SYSWINDOW hwnd = la_CreateWindowX11(window->X, window->Y, window->W, window->H, window->Title->Ptr, SyncToVBlank, &glc, egl_surf);
 #endif
 #ifdef _WIN32
-    SYSWINDOW hwnd = la_CreateWindowAndroid();
+    SYSWINDOW hwnd = la_CreateWindowWin32(window->X, window->Y, window->W, window->H, window->Title->Ptr, SyncToVBlank, &glc);
 #endif
 
 #ifdef LAGUI_ANDROID
+    la_CreateWindowAndroid();
     window->win = 1;
     window->glc = MAIN.glc;
 #else
