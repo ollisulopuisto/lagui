@@ -1358,6 +1358,8 @@ int laGetReadyWith(laInitArguments* ia){
     la_RegenerateWireColors();
 
     laAnimationRegisterHolderPath("tns.world.root_objects_as_root");
+    
+    if(MAIN.InitArgs.EnableLogStdOut){ MAIN.EnableLogStdOut=1; }
 
     logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;
