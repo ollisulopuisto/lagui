@@ -44,9 +44,6 @@
 #include <X11/Xcursor/Xcursor.h>
 #include <X11/cursorfont.h>
 #include <GL/glx.h>
-#ifdef LA_USE_GLES
-#include <GLES3/gl3.h>
-#endif
 #endif
 #ifdef _WIN32
 #include <GL/wglew.h>

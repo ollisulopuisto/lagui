@@ -52,6 +52,8 @@ FILE *android_fopen(const char *fileName, const char *mode);
 #define SYSWINDOW Window
 #ifdef LA_USE_GLES
 #include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <GLES3/gl3ext.h>
 #define SYSGLCONTEXT EGLContext
 #else
 #include <GL/glew.h>
