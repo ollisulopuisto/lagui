@@ -299,6 +299,9 @@ struct _tnsMain {
     }Runtime;
 };
 
+#define TNS_CHROMA_COMPRESSION_YUYV 1
+#define TNS_CHROMA_COMPRESSION_UYVY 2
+
 typedef struct _tnsTexture tnsTexture;
 struct _tnsTexture
 {
@@ -311,6 +314,7 @@ struct _tnsTexture
     GLuint GLTexType; //like GL_TEXTURE_2D
     int IsUIntTexture;
     int Multisample;
+    int ChromaCompression;
     int Width;
     int Height;
     int Slices;

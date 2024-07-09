@@ -219,7 +219,7 @@ SYSWINDOW la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncTo
     XStoreName(MAIN.dpy, win, title);
 
 #ifdef LA_USE_GLES
-    static const EGLint ctx_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+    static const EGLint ctx_attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE };
     (*r_glc)=eglCreateContext(MAIN.egl_dpy, MAIN.BestFBC, MAIN.glc, ctx_attribs );
     if (!(*r_glc)){ printf("\n\tcannot create gl context\n\n"); exit(0); }
     EGLSurface* surf=egl_surf;

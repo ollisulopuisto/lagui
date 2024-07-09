@@ -1875,7 +1875,14 @@ void tnsUseMaskTexture(tnsTexture *t){
 void tnsUseTexture(tnsTexture *t){
     if(!t){T->StateTextureMode=0; return;}
     if(t->IsUIntTexture){ T->StateTexColor = t; T->StateTextureMode=4; return; }
-    if(t->GLTexType == GL_TEXTURE_2D){ T->StateTexColor = t; T->StateTextureMode=2; }
+    if(t->GLTexType == GL_TEXTURE_2D){
+        T->StateTexColor = t;
+        switch(t->ChromaCompression){
+            case TNS_CHROMA_COMPRESSION_YUYV: T->StateTextureMode = 101; break;
+            case TNS_CHROMA_COMPRESSION_UYVY: T->StateTextureMode = 102; break;
+            default: T->StateTextureMode = 2;
+        }
+    }
 #ifndef LAGUI_ANDROID
     else if(t->GLTexType == GL_TEXTURE_2D_MULTISAMPLE){ T->StateTexColor = t; T->StateTextureMode=3; }
 #endif
