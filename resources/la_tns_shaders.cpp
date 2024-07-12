@@ -534,9 +534,9 @@ vec3 YUV2sRGB(vec3 yuv){
     yuv[0]=1.1643*(yuv[0]-0.0625);
     yuv[1]-=0.5; yuv[2]-=0.5;
 	vec3 rgb;
-    rgb[0] = (yuv[0] + 1.28033 * yuv[2]);
-    rgb[1] = (yuv[0] - 0.21482 * yuv[1] - 0.38059 * yuv[2]);
-    rgb[2] = (yuv[0] + 2.12798 * yuv[1]);
+    rgb[0] = (yuv[0] + 1.793 * yuv[2]);
+    rgb[1] = (yuv[0] - 0.213 * yuv[1] - 0.533 * yuv[2]);
+    rgb[2] = (yuv[0] + 2.112 * yuv[1]);
 	return rgb;
 }
 
