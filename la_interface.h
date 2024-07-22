@@ -1905,8 +1905,12 @@ STRUCTURE(laSynthNodeInput){
     laBaseNode Base;
     laNodeOutSocket* OutTime;
     laNodeOutSocket* OutTrigger;
+    laNodeOutSocket* OutL;
+    laNodeOutSocket* OutR;
     real* rTime;
     real* rTrigger;
+    real* rSamplesL;
+    real* rSamplesR;
 };
 
 STRUCTURE(laSynthNodePulse){
@@ -2041,7 +2045,7 @@ STRUCTURE(laAudio){
     laListHandle AudioDevices;
     laSynth* AudioEvalSynth;
     real AudioFrameInterval;
-    real* AudioSamples; int NextAudioSample,AudioSampleRate;
+    real* InputSamples,*OutputSamples; int NextAudioSample,AudioSampleRate;//,NextInputSample;
 };
 
 
