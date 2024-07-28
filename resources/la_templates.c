@@ -888,6 +888,8 @@ void laui_FileBrowserFileItem(laUiList *uil, laPropPack *This, laPropPack *OP_UN
     laColumn *c = Extra, *cl, *cr, *crl, *crr, *cll, *clr, *clrl, *clrr, *clrrl, *clrrr;
     laUiItem *ui;
 
+    if (!c) { c = laFirstColumn(uil); }
+
     laSplitColumn(0, c, 0.1);
     cll = laLeftColumn(c, 1);
     clr = laRightColumn(c, 0);
