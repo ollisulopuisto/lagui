@@ -388,7 +388,13 @@ char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material){
     c=strSub(c1,"#with LA_SHADER_LIB_FXAA",LA_SHADER_LIB_FXAA); free(c1);
     c1=strSub(c,"#with TNS_SHADER_MATERIAL",Material?Material:""); free(c);
     c=strSub(c1,"#with TNS_SHADER_LIBRARY",Library?Library:""); free(c1);
-    return c;
+#ifdef LA_USE_GLES
+    const char uint_texture_selection[] = "#define GLES_UINT_TEXTURE";
+#else
+    const char uint_texture_selection[] = "";
+#endif
+    c1=strSub(c,"#with TNS_GLES_UINT_TEXTURE",uint_texture_selection); free(c);
+    return c1;
 }
 int tnsNewVertexShader(char *Content){
     int status = 0;
