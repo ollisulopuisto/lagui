@@ -489,7 +489,7 @@ void la_glDebugOutput(GLenum source, GLenum type, unsigned int id,
     GLenum severity, GLsizei length, const char* message, const void* userParam) {
 //#ifndef LAGUI_ANDROID
     // ignore non-significant error/warning codes
-    if (id==131169 || id==131185 || id==131218 || id==131204 || id==131076) return;
+    if (id==131169 || id==131185 || id==131218 || id==131204 || id==131076 || id==7||id==8) return;
 
     logPrint("GL %d: %s\n", id, message);
 
