@@ -3338,7 +3338,7 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
 
     if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y))){ return LA_FINISHED_PASS; }
 
-    if (e->type==LA_TIME_IDLE){ return LA_RUNNING_PASS; }
+    if (e->type==LA_TIME_IDLE){ return LA_RUNNING; }
     if (e->type == LA_L_MOUSE_DOWN){
         uit->Dragging=1; MAIN.NextWireColor+=3;
         if(pc==LA_PC_SOCKET_IN)   {
