@@ -1971,7 +1971,7 @@ NEED_STRUCTURE(laAudioChannel);
 
 STRUCTURE(laSynthNodeOutput){
     laBaseNode Base;
-    laNodeInSocket* In;
+    laNodeInSocket* InL,*InR; int IsMono;
     laSafeString* SendName;
     /* Runtime */
     laAudioChannel* Send;
@@ -2019,7 +2019,9 @@ STRUCTURE(laAudioChannel){
     laSafeString* Name;
     real Volume;
     laSafeString* OutputChannel;
-    real Samples[LA_SYNTH_PLEN];
+    real SamplesL[LA_SYNTH_PLEN];
+    real SamplesR[LA_SYNTH_PLEN];
+    int IsMono;
 };
 
 STRUCTURE(laAudioDevice){
@@ -2039,13 +2041,16 @@ STRUCTURE(laAudio){
     laListHandle PolyLaterTrigger;
 
     SYSLOCK AudioStatusLock;
+    ma_backend MiniAudioBackend;
     ma_context MiniAudioContext;
     ma_device AudioDevice;
     laAudioDevice* UsingDevice;
     laListHandle AudioDevices;
     laSynth* AudioEvalSynth;
     real AudioFrameInterval;
-    real* InputSamples,*OutputSamples; int NextAudioSample,AudioSampleRate;//,NextInputSample;
+    real* InputSamplesL,*InputSamplesR;
+    real *OutputSamplesL,*OutputSamplesR;
+    int NextAudioSample,AudioSampleRate;//,NextInputSample;
 };
 
 
@@ -2060,6 +2065,8 @@ laAudioChannel* laNewAudioChannel(char* Name);
 laAudioChannel* laGetAudioChannel(char* Name);
 
 void la_AudioPreFrame();
+
+void laset_MiniAudioBackend(void* unused, int backend);
 
 void laRebuildSynthGraphs(int current_only);
 void laInitAudio();
