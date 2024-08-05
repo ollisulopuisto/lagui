@@ -341,6 +341,7 @@ STRUCTURE(laProgressDisplay){
 
 STRUCTURE(laInitArguments){
     int GLMajor,GLMinor,BufferSamples;
+    int GLESMajor,GLESMinor;
     int UseColorManagement;
     int HasWorldObjects;
     int HasAction;
@@ -413,7 +414,7 @@ STRUCTURE(LA){
 #endif
     laSafeString* CopyPending;
 
-    int GLMajor,GLMinor,BufferSamples;
+    int GLMajor,GLMinor,GLESMajor,GLESMinor,BufferSamples;
     GLuint TempVAO;
     SYSTEMDISPLAY* dpy;
     SYSGLCONTEXT glc;
