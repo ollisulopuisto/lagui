@@ -2297,6 +2297,7 @@ STRUCTURE(laManagedSaveExtra){
     la_UDFAppendSharedTypePointer("" #id, id)
 
 void la_MakeTranslations_zh_hans();
+void la_MakeTranslations_es_ES();
 
 laCanvasTemplate *la_GetCanvasTemplate(char *TargetContainerID, char* TemplateID);
 laPropContainer* laUiHasExtraProps(laUiType *ut, int size, int Hyper);

@@ -1328,6 +1328,7 @@ int laGetReadyWith(laInitArguments* ia){
     laAddExtraExtension(LA_FILETYPE_UDF,"udf",0ll);
 
     la_InitProgressWindow();
+    la_MakeTranslations_es_ES();
     la_MakeTranslations_zh_hans();
 
     //tns_RegisterResourcesForSoftwareRender();
