@@ -7591,7 +7591,7 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
         }
         while(i){
             pt.x = mmpBuf[i].x; pt.y = mmpBuf[i].y; ptLast = pt;
-            if (!ScreenToClient(hwnd, &pt));
+            ScreenToClient(hwnd, &pt);
             la_SendMouseEvent(hwnd, LA_MOUSEMOVE, pt.x, pt.y);
             i--;
         }
