@@ -1040,6 +1040,12 @@ STRUCTURE(laCanvasTemplate){
 #define LA_CANVAS_DISPLAY_SOLID 0
 #define LA_CANVAS_DISPLAY_MATERIAL 1
 
+#ifdef LAGUI_ANDROID
+#define LA_PANEL_DEFAULT_GL_FORMAT GL_RGBA4
+#else
+#define LA_PANEL_DEFAULT_GL_FORMAT GL_RGBA
+#endif
+
 void la_CanvasDefaultOverlay(laUiItem* ui, int h);
 void la_CanvasDrawOverlay(laUiItem *ui, int h);
 void la_CanvasInit(laUiItem *ui);
