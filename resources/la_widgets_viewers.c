@@ -1015,6 +1015,16 @@ int OPINV_3DOr2DViewAdjust(laOperator *a, laEvent *e){
     a->CustomData = ex;
     ex->LastX = e->x; ex->LastY = e->y;
 
+    if(a->Type->Modal == OPMOD_CanvasMove && a->This->EndInstance){
+        laCanvasExtra* cex=a->This->EndInstance;
+        char* str=strGetArgumentString(a->ExtraInstructionsP,"pan");
+        if(strSame(str,"left")){ cex->PanX -= (LA_RH) * cex->ZoomX; }
+        elif(strSame(str,"right")){ cex->PanX += (LA_RH) * cex->ZoomX; }
+        elif(strSame(str,"up")){ cex->PanY += (LA_RH) * cex->ZoomY; }
+        elif(strSame(str,"down")){ cex->PanY -= (LA_RH) * cex->ZoomY; }
+        return LA_FINISHED;
+    }
+
     return LA_RUNNING;
 }
 int OPEXT_3DOr2DViewAdjust(laOperator *a, int Mark){
@@ -1143,6 +1153,10 @@ void la_RegisterUiTypesViewerWidgets(){
     laAssignNewKey(km, 0, "LA_2d_view_zoom", LA_KM_SEL_UI_EXTRA, 0, LA_MOUSE_WHEEL_DOWN, 0, "direction=out");
     laAssignNewKey(km, 0, "LA_2d_view_zoom", LA_KM_SEL_UI_EXTRA, 0, LA_MOUSE_WHEEL_UP, 0, "direction=in");
     laAssignNewKey(km, 0, "LA_2d_view_move", LA_KM_SEL_UI_EXTRA, LA_KEY_ALT, LA_L_MOUSE_DOWN, 0, 0);
+    laAssignNewKey(km, 0, "LA_2d_view_move", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, LA_PANNING_LEFT, "pan=left");
+    laAssignNewKey(km, 0, "LA_2d_view_move", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, LA_PANNING_RIGHT, "pan=right");
+    laAssignNewKey(km, 0, "LA_2d_view_move", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, LA_PANNING_UP, "pan=up");
+    laAssignNewKey(km, 0, "LA_2d_view_move", LA_KM_SEL_UI_EXTRA, 0, LA_KEY_DOWN, LA_PANNING_DOWN, "pan=down");
     laAssignNewKey(km, 0, "LA_2d_view_click", LA_KM_SEL_UI_EXTRA, 0, LA_L_MOUSE_DOWN, 0, 0);
 
 

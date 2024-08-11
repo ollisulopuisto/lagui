@@ -2144,7 +2144,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
 
     lstClearPointer(&Locals);
 
-    if (a->ConfirmData){
+    if (a->ConfirmData && (!p->NoConfirm)){
         laConfirmInt(a, a->ConfirmData->IData, a->ConfirmData->Mode);
         la_StopUiOperatorService(p);
         laDestroySinglePanel(p,0);

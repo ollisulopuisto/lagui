@@ -130,6 +130,7 @@
 #define LA_KEY_NUMDOT    (LA_KEY_EXTRA+15)
 #define LA_KEY_NUMENTER  (LA_KEY_EXTRA+16)
 
+#define LA_KEY_PANNING   (1<<26)
 #define LA_SIGNAL_EVENT  (1<<31)
 
 #ifdef _WIN32
@@ -194,6 +195,10 @@
 #define LA_MOUSE_WHEEL_UP (LA_MOUSE_EVENT | LA_STATE_UP | LA_KEY_MOUSE_SCROLL)
 #define LA_KEY_DOWN (LA_KEYBOARD_EVENT | LA_STATE_DOWN)
 #define LA_KEY_UP (LA_KEYBOARD_EVENT | LA_STATE_UP)
+#define LA_PANNING_LEFT (LA_KEYBOARD_EVENT | LA_KEY_PANNING | LA_KEY_ARRLEFT)
+#define LA_PANNING_RIGHT (LA_KEYBOARD_EVENT | LA_KEY_PANNING | LA_KEY_ARRRIGHT)
+#define LA_PANNING_UP (LA_KEYBOARD_EVENT | LA_KEY_PANNING | LA_KEY_ARRUP)
+#define LA_PANNING_DOWN (LA_KEYBOARD_EVENT | LA_KEY_PANNING | LA_KEY_ARRDOWN)
 
 #define LA_LEFT_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ARRLEFT | LA_STATE_DOWN)
 #define LA_RIGHT_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ARRRIGHT | LA_STATE_DOWN)
@@ -1357,6 +1362,7 @@ STRUCTURE(laPanel){
     char LaterDestroy;
     char CloseWhenMovedOut;
     int Mode;
+    int NoConfirm;
 
     int LiveEditing;
     laUiItem *EditingUi;
@@ -2513,6 +2519,7 @@ laUiItem *laOnConditionThat(laUiList *uil, laColumn *c, laUiConditionNode *Expre
 laUiItem *laOnConditionToggle(laUiList *uil, laColumn *col, laUiDefineFunc define, int Remove, laPropPack *ExtraBase, laPropPack *ExtraThis, laWidget* Widget);
 laUiItem *laEndCondition(laUiList *uil, laUiItem *Beginner);
 laUiItem *laElse(laUiList *uil, laUiItem *Beginner);
+laUiList* laMakeMenuPageEx(laUiList* uil, laColumn* c, const char* Title, int flags);
 laUiList *laMakeMenuPage(laUiList *uil, laColumn *c, const char *Title);
 laUiItem *laShowSeparator(laUiList *uil, laColumn *widest);
 void laFixHeight(laUiList *uil, short Rows);

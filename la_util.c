@@ -2449,6 +2449,30 @@ void laOpenInternetLink(char *url){
 #ifdef _WIN32
     strSafePrint(&s, "start %s", url);
 #endif
+#ifdef LAGUI_ANDROID
+    JNIEnv *env = NULL;
+    JavaVM *vm = MAIN.app->activity->vm;
+    (*vm)->AttachCurrentThread(vm, &env, NULL);
+
+    jstring urlString = (*env)->NewStringUTF(env, url);
+    jclass uriClass = (*env)->FindClass(env, "android/net/Uri");
+    jmethodID uriParse = (*env)->GetStaticMethodID(env, uriClass, "parse", "(Ljava/lang/String;)Landroid/net/Uri;");
+    jobject uri = (*env)->CallStaticObjectMethod(env, uriClass, uriParse, urlString);
+
+    jclass intentClass = (*env)->FindClass(env, "android/content/Intent");
+    jfieldID actionViewId = (*env)->GetStaticFieldID(env, intentClass, "ACTION_VIEW", "Ljava/lang/String;");
+    jobject actionView = (*env)->GetStaticObjectField(env, intentClass, actionViewId);
+    jmethodID newIntent = (*env)->GetMethodID(env, intentClass, "<init>", "(Ljava/lang/String;Landroid/net/Uri;)V");
+    jobject intent = (*env)->AllocObject(env, intentClass);
+
+    (*env)->CallVoidMethod(env, intent, newIntent, actionView, uri);
+    jclass activityClass = (*env)->FindClass(env, "android/app/Activity");
+    jmethodID startActivity = (*env)->GetMethodID(env, activityClass, "startActivity", "(Landroid/content/Intent;)V");
+    (*env)->CallVoidMethod(env, MAIN.app->activity->clazz, startActivity, intent);
+
+    (*vm)->DetachCurrentThread(vm);
+    return;
+#endif
     system(s->Ptr);
     strSafeDestroy(&s);
 
