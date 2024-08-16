@@ -839,12 +839,20 @@ int laEvalSynthGraphs(){
     return any;
 }
 
+void laSetAudioCallback(laAudioCallbackF Callback){
+    MAIN.Audio->Callback = Callback;
+}
+
 void laaudio_DataCallback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount){
     float* out=pOutput,*in=pInput; int Paused; int any=0;
     laSpinLock(&MAIN.Audio->AudioStatusLock);
     Paused = MAIN.Audio->Paused;
     laSpinUnlock(&MAIN.Audio->AudioStatusLock);
     
+    if(MAIN.Audio->Callback){
+        if(MAIN.Audio->Callback(Paused, pInput, pOutput, frameCount)) return;
+    }
+
     if(Paused){ memset(out,0,sizeof(float)*LA_SYNTH_PLEN);
         memset(MAIN.Audio->InputSamplesL,0,sizeof(float)*LA_SYNTH_PLEN);
         memset(MAIN.Audio->InputSamplesR,0,sizeof(float)*LA_SYNTH_PLEN); return;

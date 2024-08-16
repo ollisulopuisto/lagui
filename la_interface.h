@@ -2046,6 +2046,7 @@ STRUCTURE(laAudioDevice){
     laSafeString Name;
 };
 
+typedef int (*laAudioCallbackF)(int Paused, float* input, float* output, uint32_t framecount);
 STRUCTURE(laAudio){
     int Paused;
     
@@ -2067,9 +2068,11 @@ STRUCTURE(laAudio){
     real* InputSamplesL,*InputSamplesR;
     real *OutputSamplesL,*OutputSamplesR;
     int NextAudioSample,AudioSampleRate;//,NextInputSample;
+    
+    laAudioCallbackF Callback;
 };
 
-
+void laSetAudioCallback(laAudioCallbackF Callback);
 int laget_SynthPlaying(laSynth* ss);
 void* laget_FirstAudioDevice(void* unused1,void* unused2);
 void* laget_FirstSynth(void* unused1,void* unused2);
