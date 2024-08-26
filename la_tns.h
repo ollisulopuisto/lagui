@@ -55,6 +55,7 @@ extern const char* LA_SELECTION_FRAGMENT_SHADER;
 
 #define TNS_COLOR_SPACE_SRGB 0
 #define TNS_COLOR_SPACE_CLAY 1
+#define TNS_COLOR_SPACE_D65_P3 2
 
 //typedef real tnsMatrix33d[9];
 

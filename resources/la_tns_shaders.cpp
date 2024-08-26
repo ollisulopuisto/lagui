@@ -518,6 +518,12 @@ vec3 Clay2XYZ(vec3 color){
 				  vec3(0.0270343,0.0706872,0.9911085));
 	return color*mat;
 }
+vec3 D65P32XYZ(vec3 color){
+	mat3 mat=mat3(vec3(0.4865709,0.2656677,0.1982173),
+				  vec3(0.2289746,0.6917385,0.0792869),
+				  vec3(0.0000000,0.0451134,1.0439444));
+	return color*mat;
+}
 vec3 XYZ2sRGB(vec3 xyz){
 	mat3 mat=mat3(vec3(3.2404542,-1.5371385,-0.4985314),
 				  vec3(-0.9692660,1.8760108,0.0415560),
@@ -528,6 +534,12 @@ vec3 XYZ2Clay(vec3 xyz){
 	mat3 mat=mat3(vec3(2.0413690,-0.5649464,-0.3446944),
 				  vec3(-0.9692660,1.8760108,0.0415560),
 				  vec3(0.0134474,-0.1183897,1.0154096));
+	return xyz*mat;
+}
+vec3 XYZ2D65P3(vec3 xyz){
+	mat3 mat=mat3(vec3(2.4934969,-0.9313836,-0.4027108),
+				  vec3(-0.8294890,1.7626641,0.0236247),
+				  vec3(0.0358458,-0.0761724,0.9568845));
 	return xyz*mat;
 }
 vec3 YUV2sRGB(vec3 yuv){
@@ -707,20 +719,24 @@ vec4 ConvertColorSpace(vec4 _rgba){
 	vec3 color=_rgba.rgb;
     if(InputColorSpace!=OutputColorSpace){
         if(ColorMode==0){
-            if(InputColorSpace==0) color=to_linear_srgb(color);
+                 if(InputColorSpace==0) color=to_linear_srgb(color);
             else if(InputColorSpace==1) color=to_linear_clay(color);
+            else if(InputColorSpace==2) color=to_linear_srgb(color);
         } 
         vec3 xyz; if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1.)); color=okhsl_to_linear_srgb(color); }
-        if(InputColorSpace==1){ xyz=Clay2XYZ(color); }
-        if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }
-        if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
-        if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
+             if(InputColorSpace==1){ xyz=Clay2XYZ(color); }
+        else if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }
+        else if(InputColorSpace==2){ xyz=D65P32XYZ(color); }
+             if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
+        else if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
+    	else if(OutputColorSpace==2){ color=to_log_srgb(XYZ2D65P3(xyz)); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
     }else{
         if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1.)); color=okhsl_to_srgb(color); }
         else if(ColorMode==0){ color=color; }
         else{
-            if(OutputColorSpace==0){ color=to_log_srgb(color); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
-            if(OutputColorSpace==1){ color=to_log_clay(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
+                 if(OutputColorSpace==0){ color=to_log_srgb(color); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
+            else if(OutputColorSpace==1){ color=to_log_clay(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
+            else if(OutputColorSpace==2){ color=to_log_srgb(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
         }
     }
     if(ShowStripes!=0){
