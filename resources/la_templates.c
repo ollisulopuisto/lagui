@@ -1470,6 +1470,7 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowSeparator(muil,mc);
             laShowLabel(muil,mcl,"Logs:",0,0);
             laShowItem(muil,mcr,0,"la.user_preferences.enable_log_stdout");
+            laShowItem(muil,mcr,0,"la.user_preferences.enable_performance_overlay");
         }
     }
 }

@@ -366,6 +366,11 @@ STRUCTURE(LA){
     laListItem Hyper;
 
     laListHandle Logs;
+    real PerfCounter[32][32];
+    laSafeString* PerfLogs[32];
+    int NextPerfCounter,NextPerfGroup,ShowPerf;
+    laTimeRecorder FrameStartTime, FrameEndTime;
+
     char* TerminalInput[512];
     laListHandle TerminalHistories;
     int TerminalIncomplete;
@@ -2117,6 +2122,9 @@ void logPrintT(int Type, char* format, ...);
 void logPrint(char* format, ...);
 void logPrintNew(char* format, ...);
 void logClear();
+
+void laPerfRecordV(char* format, va_list v);
+void laPerfRecord(char* format, ...);
 
 #ifdef _WIN32
 LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
