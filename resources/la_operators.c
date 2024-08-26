@@ -23,7 +23,7 @@ extern struct _tnsMain *T;
 
 void la_PanelActiviatorParser(laStringSplitor *ss, uint32_t *IconID, char *DisplayString){
     char *StrArg;
-    if (ss->parts.pFirst){
+    if (ss && ss->parts.pFirst){
         if (StrArg = strGetArgumentString(ss, "text")){
             strCopyFull(DisplayString, StrArg);
         }else if (StrArg = strGetArgumentString(ss, "panel_id")){
@@ -1912,7 +1912,7 @@ int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
         ret= 1;
     }
     if(e->type==LA_M_MOUSE_UP){ ex->TargetIndexVali=0; }
-    if (e->type & LA_KEY_MOUSE_SCROLL || e->type==LA_M_MOUSE_DOWN){
+    if (e->type & LA_KEY_MOUSE_SCROLL || (e->type==LA_M_MOUSE_DOWN) || (e->type&LA_KEY_PANNING)){
         laUiItem *pui = 0; laListHandle levels={0}; int dir;
         if (e->type & LA_STATE_DOWN) dir=1;
         elif (e->type & LA_STATE_UP) dir=-1;

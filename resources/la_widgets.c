@@ -3191,8 +3191,9 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
             &ui->PP,
             &PP); // needed because layout can be switched after set active.
         char *cmd;
-        if ((!(cmd = strGetArgumentString(ui->Instructions, "feedback"))) ||
-            (!strSame(cmd, "NONE"))) {
+        if ((!(ui->Flags&LA_UI_FLAGS_NO_CONFIRM)) &&
+            ((!(cmd = strGetArgumentString(ui->Instructions, "feedback"))) ||
+             (!strSame(cmd, "NONE")))) {
             laConfirmPointer(a, uil->Instance, la_EnsureSubTarget(ui->PP.LastPs->p, uil->Instance), LA_CONFIRM_DATA);
         }
         laSetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance,
