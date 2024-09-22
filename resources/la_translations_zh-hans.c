@@ -19,6 +19,7 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"☰ Menu","☰ 菜单",
 "Remove this resource folder entry","删除该资源文件夹条目",
 "Confirm selection","确认选择",
 "Rotate Viewing Camera","旋转照相机",
