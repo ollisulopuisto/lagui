@@ -816,7 +816,7 @@ STRUCTURE(laUiList){
     short HeightCoeff;
     char ScrollerShownV;
     char ScrollerShownH;
-    uint32_t IconID;
+    uint32_t Flags;
     int AllowScale;
     real Scale; real SaveScale;
 };
@@ -1229,6 +1229,7 @@ STRUCTURE(laWidget){
 #define LA_UI_COLLECTION_SIMPLE_SELECTOR LA_UI_FLAGS_CYCLE
 #define LA_UI_FLAGS_WARNING    (LA_UI_FLAGS_CYCLE)
 #define LA_TEXT_SHADOW         LA_UI_FLAGS_NO_OVERLAY
+#define LA_UI_FLAGS_MENU_FLOAT16 LA_UI_FLAGS_NO_SCROLL_INACTIVE
 
 #define LA_UI_FLAGS_INT_ICON  (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT|LA_UI_FLAGS_ICON)
 #define LA_UI_FLAGS_PLAIN     (LA_UI_FLAGS_NO_DECAL|LA_UI_FLAGS_NO_EVENT)

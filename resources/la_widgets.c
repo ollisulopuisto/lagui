@@ -1254,6 +1254,8 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
 
     tnsFlush();
 
+    tnsUniformColorMode(T->immShader,1); tnsUniformHCYGamma(T->immShader,MAIN.ColorPickerGamma);
+
     int IsClay=ui->Flags&LA_UI_FLAGS_COLOR_SPACE_CLAY;
     int IsP3=ui->Flags&LA_UI_FLAGS_COLOR_SPACE_D65_P3;
     int ShowInfo=0;
@@ -1283,8 +1285,8 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
     tnsVertexArray2d(verts, 146);
     tnsPackAs(GL_TRIANGLE_STRIP);
 
-    tnsUniformColorMode(T->immShader,1); tnsUniformHCYGamma(T->immShader,MAIN.ColorPickerGamma);
     tnsFlush();
+    
     tnsUniformColorMode(T->immShader,0);
 
     tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));

@@ -2435,6 +2435,10 @@ void tnsPackAs(GLenum Mode){
     nc->ColorBegin = nc->ColorEnd = c->ColorEnd;
     nc->TexCoordBegin = nc->TexCoordEnd = c->TexCoordEnd;
     nc->IndexBegin = nc->IndexEnd = c->IndexEnd;
+
+#ifdef LAGUI_ANDROID
+    if(T->NextVert > 255){ tnsFlush(); }
+#endif
 }
 void tnsFlush(){
     tnsShader *cs = T->CurrentShader;
@@ -2459,10 +2463,10 @@ void tnsFlush(){
     }
 
     for (int i=0;i<T->NextCommand;i++){ c=&T->DrawingCommand[i];
-        if (c->LineWidth!=T->SetLineWidth){ glLineWidth(c->LineWidth); T->SetLineWidth=c->LineWidth; }
-        if (c->PointSize!=T->SetPointSize){
+        if (c->LineWidth && c->LineWidth!=T->SetLineWidth){ glLineWidth(c->LineWidth); T->SetLineWidth=c->LineWidth; }
+        if (c->LineWidth && c->PointSize!=T->SetPointSize){
             glPointSize(c->PointSize); T->SetPointSize=c->PointSize;
-            }
+        }
         if (c->ReplaceShader && c->ReplaceShader != T->CurrentShader){
             tnsEnableShaderv(c->ReplaceShader); cs = c->ReplaceShader;
             if (!cs) continue;

@@ -2614,6 +2614,7 @@ void la_PanelDrawToOffsceen(laPanel *p, laUiList *uil){
     if (p->OffScr){ tnsEnsureOffscreenStatus(p->OffScr, p->W,p->H); }
     else{
         int GLFormat=(p->PanelTemplate&&p->PanelTemplate->DefaultGLFormat)?p->PanelTemplate->DefaultGLFormat:LA_PANEL_DEFAULT_GL_FORMAT;
+        if(p->MenuRefer && (p->MenuRefer->Flags&LA_UI_FLAGS_MENU_FLOAT16)){ GLFormat=GL_RGBA16F; }
         p->OffScr = tnsCreate2DOffscreen(GLFormat, p->W, p->H, MAIN.PanelMultisample, 0,0);
     }
     tnsDrawToOffscreen(p->OffScr, 1, 0);
@@ -5300,7 +5301,8 @@ laUiList* laMakeMenuPageEx(laUiList* uil, laColumn* c, const char* Title, int fl
     ui->C = c;
     ui->Flags|=flags;
     lstAppendItem(&uil->UiItems, ui);
-
+    
+    muil->Flags|=flags;
     lstAppendItem(&ui->Subs, muil);
 
     return muil;
