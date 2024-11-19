@@ -2227,7 +2227,13 @@ void la_GetWorkingDirectoryInternal(){
 #ifdef LAGUI_ANDROID
     strSafeSet(&MAIN.WorkingDirectory, ""); return;
 #endif
-    char mbuf[2048]; getcwd(mbuf,2048);
+    char mbuf[2048];
+#ifdef LA_LINUX
+    readlink("/proc/self/exe", mbuf, 2048);
+#endif
+#ifdef _WIN32
+    GetModuleFileName(NULL, mbuf, 2048);
+#endif
     int len=strlen(mbuf);if(mbuf[len]!=LA_PATH_SEP){ mbuf[len]=LA_PATH_SEP; mbuf[len+1]=0; }
     strSafeSet(&MAIN.WorkingDirectory, mbuf);
 }

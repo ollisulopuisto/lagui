@@ -2686,6 +2686,11 @@ void laui_PropOperatorUiDefine(laUiList *uil, laPropPack *This, laPropPack *Unus
 
 int laCopyToClipboard(unsigned char * text);
 
+#ifdef LAGUI_ANDROID
+bool la_check_permission(const char* permission);
+void la_request_permission(const char* permission);
+#endif
+
 extern laUiType *_LA_UI_FIXED_GROUP;
 extern laUiType *_LA_UI_TAB;
 extern laUiType _LA_UI_CONDITION;      //NO PTR

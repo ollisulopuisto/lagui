@@ -380,6 +380,11 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
     strcpy(bf->Path,fb->Path); strcpy(bf->Name,strGetLastSegment(fb->Path,"External")); lstAppendItem(&fb->Bookmarks,bf);
     bf=memAcquireSimple(sizeof(laBookmarkedFolder));
     strcpy(bf->Path,MAIN.InternalDataPath); strcpy(bf->Name,"Internal"); lstAppendItem(&fb->Bookmarks,bf);
+
+    if(!la_check_permission("android.permission.WRITE_EXTERNAL_STORAGE")){
+        la_request_permission("android.permission.WRITE_EXTERNAL_STORAGE");
+    }
+
 #else
     strcpy(fb->Path, SSTR(MAIN.WorkingDirectory));
 #endif
