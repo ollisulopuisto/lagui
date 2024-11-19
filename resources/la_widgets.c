@@ -1371,8 +1371,8 @@ void la_MenuItemDraw(laUiItem *ui, int h){
 }
 void la_ConditionToggleDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
-    char temp[128] = {0};
     char *buf[LA_RAW_CSTR_MAX_LEN];
+    char *buf2[LA_RAW_CSTR_MAX_LEN];
     uint32_t IconID;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
 
@@ -1406,7 +1406,8 @@ void la_ConditionToggleDraw(laUiItem *ui, int h){
             ui->Type->OperatorType->ParseArgs(ui->Instructions, &IconID, buf);
         }
     }
-    if (buf[0]) tnsDrawStringAuto(transLate(buf), laThemeColor(bt, LA_BT_TEXT|UseState), ui->L+bt->LM, ui->R-bt->RM, ui->U, ui->Flags);
+    if (buf[0]){ sprintf(buf2,"%s%s",transLate(buf),(NoDecal&&(ui->State==LA_UI_NORMAL))?" [...]":""); }
+    if (buf2[0]) tnsDrawStringAuto(buf2, laThemeColor(bt, LA_BT_TEXT|UseState), ui->L+bt->LM, ui->R-bt->RM, ui->U, ui->Flags);
     else
         tnsDrawStringAuto(ui->State == LA_UI_ACTIVE ? "⯆" : "⯈", laThemeColor(bt, LA_BT_TEXT|UseState), ui->L+bt->LM, ui->R-bt->RM, ui->U, ui->Flags);
 }

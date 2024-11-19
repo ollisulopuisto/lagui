@@ -1378,6 +1378,8 @@ int laGetReadyWith(laInitArguments* ia){
     MAIN.WireThickness = 5;
     MAIN.WireSaggyness = 0.5;
 
+    MAIN.ManagerFilterInstances = 1;
+
 #ifdef LAGUI_ANDROID
     laAddResourceFolder("");
 #else
@@ -5691,6 +5693,11 @@ laUiList* la_GiveExistingPage(laListHandle* from, void* instance){
     for(laUiList* uil=from->pFirst;uil;uil=uil->Item.pNext){ if(uil->Instance == instance){ lstRemoveItem(from,uil); return uil; } } return 0;
 }
 void la_SwitchThemeQuick(laTheme* t, laTheme* DefaultTheme);
+int laget_Hyper2InstanceModified(void* instance){
+    int level; laMemNodeHyper* m=memGetHead(instance,&level);
+    if(level==2) return m->Modified?1:0;
+    return 1;
+}
 int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast, laPanel *ParentPanel){
     laUiItem *ui; laListHandle TempPages={0}; laUiList* FoundUil;
     laBoxedTheme *bt;
@@ -5885,7 +5892,9 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     }
                 }
                 while (TInstance){
-                    if(uisp->UiFilter && (!uisp->UiFilter(ui->PP.LastPs->UseInstance, TInstance))){
+                    int UiFilterSkip = uisp->UiFilter && (!uisp->UiFilter(ui->PP.LastPs->UseInstance, TInstance));
+                    int ManagerFilterSkip = MAIN.ManagerFilterInstances && (ui->Flags&LA_UI_COLLECTION_MANAGER_FILTER) && (!laget_Hyper2InstanceModified(TInstance));
+                    if(UiFilterSkip || ManagerFilterSkip){
                         TInstance = laGetNextInstance(ui->PP.LastPs->p, TInstance, &pi);
                         Template = ui->Template?ui->Template:laGetPropertyUiDefine(&ui->PP, TInstance);
                         ui->PP.EndInstance = TInstance; continue;

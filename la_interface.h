@@ -576,6 +576,7 @@ STRUCTURE(LA){
     laManagedUDF* DummyManageUDFSingleForce;
     int          ManagerDefaultView;
     int          SetUDFPending;
+    int          ManagerFilterInstances;
     laPropContainer* SaverDummyContainer;
 
     laListHandle DBInstPendingAcquireDBP;
@@ -1249,6 +1250,8 @@ STRUCTURE(laWidget){
 #define LA_UI_SOCKET_LABEL_S LA_TEXT_ALIGN_RIGHT
 #define LA_UI_SOCKET_LABEL_W LA_TEXT_ALIGN_CENTER
 #define LA_UI_SOCKET_LABEL_E LA_TEXT_ALIGN_AUTO
+
+#define LA_UI_COLLECTION_MANAGER_FILTER LA_TEXT_ONE_LINE
 
 extern laWidget* LA_WIDGET_FIXED_GROUP;
 extern laWidget* LA_WIDGET_TAB;
