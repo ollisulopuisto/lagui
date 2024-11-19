@@ -1372,7 +1372,7 @@ void la_MenuItemDraw(laUiItem *ui, int h){
 void la_ConditionToggleDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     char *buf[LA_RAW_CSTR_MAX_LEN];
-    char *buf2[LA_RAW_CSTR_MAX_LEN];
+    char *buf2[LA_RAW_CSTR_MAX_LEN]; buf2[0]=0;
     uint32_t IconID;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
 
