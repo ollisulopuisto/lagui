@@ -404,6 +404,8 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
 
     if (CrossDraw){
         tnsDrawStringAuto("🧹", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->R - LA_RH, ui->R, ui->U, 0);
+    }else{
+        tnsDrawStringAuto("?", laThemeColor(bt, LA_BT_BORDER), ui->L, ui->L+LA_RH, ui->U, LA_TEXT_ALIGN_CENTER);
     }
     if(Simple){
         int R=ui->R; if(ui->Expand || (ui->Flags&LA_UI_FLAGS_EXPAND)){
