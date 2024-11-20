@@ -341,9 +341,11 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iTexColor = glGetUniformLocation(program, "TexColor");
     tns->iTexColorU = glGetUniformLocation(program, "TexColorUI");
     tns->iTexColorMS = glGetUniformLocation(program, "TexColorMS");
+    tns->iTexLut=glGetUniformLocation(program, "TexLut");
     if(tns->iTexColor>=0){glUniform1i(tns->iTexColor, 0);}
     if(tns->iTexColorMS>=0){glUniform1i(tns->iTexColorMS, 1);}
     if(tns->iTexColorU>=0){glUniform1i(tns->iTexColorU, 2);}
+    if(tns->iTexLut>=0){glUniform1i(tns->iTexLut, 3);}
     tns->iTexNormal = glGetUniformLocation(program, "TexNormal");
     tns->iTexGPos = glGetUniformLocation(program, "TexGPos");
     tns->iMultiplyColor = glGetUniformLocation(program, "MultiplyColor");
@@ -354,6 +356,7 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iUseNormal = glGetUniformLocation(program, "UseNormal");
     tns->iOutputColorSpace=glGetUniformLocation(program, "OutputColorSpace");
     tns->iInputColorSpace=glGetUniformLocation(program, "InputColorSpace");
+    tns->iUseLut=glGetUniformLocation(program, "UseLut");
     tns->iShowStripes=glGetUniformLocation(program, "ShowStripes");
     tns->iComposing=glGetUniformLocation(program, "Composing");
     tns->iComposingGamma=glGetUniformLocation(program, "ComposingGamma");
@@ -463,7 +466,7 @@ int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material){
     glCompileShader(FragmentShaderObject);
     glGetShaderiv(FragmentShaderObject, GL_COMPILE_STATUS, &status);
     if (status == GL_FALSE){
-        glGetShaderInfoLog(FragmentShaderObject, sizeof(error), 0, error); logPrint("Fragment shader error:\n%s", error);
+        glGetShaderInfoLog(FragmentShaderObject, sizeof(error), 0, error); printf("Fragment shader error:\n%s", error);
         glDeleteShader(FragmentShaderObject); free(UseContent);
         return -1;
     } else {
@@ -2004,9 +2007,10 @@ void tnsUniformOutputColorSpace(tnsShader* s, int ColorSpace){
 void tnsUniformShowColorOverflowStripes(tnsShader* s, int Show){
     glUniform1i(s->iShowStripes,Show);
 }
-void tnsUniformColorComposing(tnsShader* s, int Composing, real gamma, real blackpoint){
+void tnsUniformColorComposing(tnsShader* s, int Composing, real gamma, real blackpoint, int UseLut){
     glUniform1i(s->iComposing,Composing); glUniform1f(s->iComposingGamma,gamma);
     glUniform1f(s->iComposingBlackpoint,blackpoint);
+    glUniform1i(s->iUseLut,UseLut);
 }
 
 void tnsDraw2DTextureDirectly(tnsTexture *t, real x, real y, real w, real h){

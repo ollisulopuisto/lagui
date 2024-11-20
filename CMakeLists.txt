@@ -54,11 +54,33 @@ add_compile_options(-fpermissive
 )
 endif()
 
+# embed func
+function(embed_resource resource_file_name source_file_name variable_name)
+    if(EXISTS "${source_file_name}")
+        if("${source_file_name}" IS_NEWER_THAN "${resource_file_name}")
+            return()
+        endif()
+    endif()
+    file(READ "${resource_file_name}" hex_content HEX)
+    string(REPEAT "[0-9a-f]" 32 pattern)
+    string(REGEX REPLACE "(${pattern})" "\\1\n" content "${hex_content}")
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1, " content "${content}")
+    string(REGEX REPLACE ", $" "" content "${content}")
+    set(array_definition "unsigned char ${variable_name}[] =\n{\n${content}\n};")
+    set(source "// Auto generated file.\n${array_definition}\n")
+    file(WRITE "${source_file_name}" "${source}")
+endfunction()
+
+file(MAKE_DIRECTORY "BuildResources")
+embed_resource("resources/soft_proof_table_sRGB.lagui.lut" "BuildResources/soft_proof_table_sRGB.lagui.lut.c" "DATA_LUT_PROOF_SRGB")
+embed_resource("resources/soft_proof_table_Clay.lagui.lut" "BuildResources/soft_proof_table_Clay.lagui.lut.c" "DATA_LUT_PROOF_CLAY")
+embed_resource("resources/soft_proof_table_D65P3.lagui.lut" "BuildResources/soft_proof_table_D65P3.lagui.lut.c" "DATA_LUT_PROOF_D65P3")
+
 file(GLOB SOURCE_FILES 
-	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp)
+	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp BuildResources/*.c)
 
 file(GLOB HEADER_FILES 
-	./*.h ./*.hpp ./resources/*.h ./resources/*.hpp)
+	./*.h ./*.hpp ./resources/*.h ./resources/*.hpp BuildResources/*.h)
 
 add_definitions(-DLAGUI_FONT_CUSTOM_PATH=\"${LAGUI_FONT_CUSTOM_PATH}\")
 add_definitions(-w)

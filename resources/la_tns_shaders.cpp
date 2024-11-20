@@ -684,6 +684,8 @@ precision highp int;
 uniform highp sampler2D TexColor;
 uniform highp sampler2DMS TexColorMS;
 uniform highp usampler2D TexColorUI;
+uniform highp sampler3D TexLut;
+uniform int UseLut;
 uniform int TextureMode;
 uniform int ColorMode;
 uniform int MultiplyColor;
@@ -732,8 +734,9 @@ vec4 ConvertColorSpace(vec4 _rgba){
     	else if(OutputColorSpace==2){ color=to_log_srgb(XYZ2D65P3(xyz)); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
     }else{
         if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1.)); color=okhsl_to_srgb(color); }
-        else if(ColorMode==0){ color=color; }
-        else{
+        else if(ColorMode==0){
+			color = color;
+		}else{
                  if(OutputColorSpace==0){ color=to_log_srgb(color); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
             else if(OutputColorSpace==1){ color=to_log_clay(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
             else if(OutputColorSpace==2){ color=to_log_srgb(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
@@ -817,6 +820,9 @@ void main(){
 		}else{
 			color.rgb=vec3(ComposingBlackpoint,ComposingBlackpoint,ComposingBlackpoint);
 		}
+	}
+	if(UseLut!=0){
+		color.rgb = texture(TexLut,color.bgr).rgb;
 	}
 	if(UseHalftone>1e-6){ color=mix(color,halftone(color),UseHalftone); }
     outColor = color;

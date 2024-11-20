@@ -362,6 +362,9 @@ NEED_STRUCTURE(laAnimation);
 NEED_STRUCTURE(laAudio);
 NEED_STRUCTURE(laInputMappingBundle);
 
+#define LA_LUT_PRECISION 33
+#define LA_LUT_PIXCOUNT (LA_LUT_PRECISION * LA_LUT_PRECISION * LA_LUT_PRECISION)
+
 STRUCTURE(LA){
     laListItem Hyper;
 
@@ -671,13 +674,16 @@ STRUCTURE(LA){
     laGetBaseNodeTypeF ExtraGetInputNodeType;
     laGetBaseNodeTypeF ExtraGetDriverNodeType;
 
+    void* ProofingLUT[3]; //srgb/clay/d65p3
+    int LutNeedsRefreshing, CurrentLut;
+    GLuint LutTexture;
+
     //laHash256 RootNodes;
     //LLVMContextRef llvmContext;
     //LLVMModuleRef llvmModule;
 
     //SYSLOCK csMediaPlay;
 
-    int DetachedViewSwitch;
     int example_int;
     laSafeString* example_string;
 };
@@ -735,7 +741,7 @@ STRUCTURE(laWindow){
     int Activated;
     int Shown;
     int IsDocking;
-    int OutputColorSpace;
+    int OutputColorSpace,OutputProofing;
     int OutputShowStripes;
     int UseComposing; real ComposingGamma,ComposingBlackpoint;
     int IsFullScreen;
@@ -892,6 +898,10 @@ extern laPropContainer* LA_PROP_SOCKET_SOURCE;
 extern laPropContainer* LA_PROP_SOCKET_OUT;
 extern laPropContainer* LA_PC_RACK_PAGE;
 extern laProp* LA_PROP_CONTROLLER;
+
+extern unsigned char DATA_LUT_PROOF_SRGB[];
+extern unsigned char DATA_LUT_PROOF_CLAY[];
+extern unsigned char DATA_LUT_PROOF_D65P3[];
 
 #define LA_UI_NORMAL  0
 #define LA_UI_ACTIVE  (1<<0)
@@ -2365,6 +2375,7 @@ void laAddExtraPreferencePage(const char* name, laUiDefineFunc Func);
 void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);
 void laSetCleanupCallback(laCleanupF Cleanup);
 void laSetInputProcessCallback(laInputProcessF InputProcess);
+void laSetProofingLut(void* data, int which);
 void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName);
 void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
 void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);
