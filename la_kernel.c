@@ -3451,6 +3451,7 @@ void laDockPanel(laWindow* from, laBlock* b, laPanel* p){
     p->Mode = LA_PANEL_NORMAL;
     p->Block=b;
     b->CurrentPanel = p;
+    b->Folded = 0;
     lstPushItem(&b->Panels, p);
     laRecalcPanel(p);
     p->BT = &_LA_THEME_PANEL;
