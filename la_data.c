@@ -3301,7 +3301,12 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
 
                     ItemType = la_ReadShort(udf);
 
-                    if(p->UDFReadProgress){ laShowProgress((real)i/NumItems,-1); } //printf("add pc %s\n",pc->Identifier);
+                    if(p->UDFReadProgress){
+#ifdef LAGUI_ANDROID    // Unbind GLES context so progress can be drawn in the thread.
+                        eglMakeCurrent(MAIN.egl_dpy,0,0,0);
+#endif
+                        laShowProgress((real)i/NumItems,-1);
+                    } //printf("add pc %s\n",pc->Identifier);
 
                     if(pc==LA_PC_SOCKET_OUT || pc==LA_PC_SOCKET_IN){ laGraphRequestRebuild(); }
 

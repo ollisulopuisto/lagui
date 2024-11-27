@@ -62,7 +62,7 @@ struct tm *laGetFullTime(){
 }
 
 void laRecordTime(laTimeRecorder *tr){
-#ifdef LA_LINUX
+#if (defined(LA_LINUX) || defined(LAGUI_ANDROID))
     clock_gettime(CLOCK_REALTIME, &tr->ts);
 #endif
 #ifdef _WIN32
@@ -71,15 +71,13 @@ void laRecordTime(laTimeRecorder *tr){
 }
 real laTimeElapsedSecondsf(laTimeRecorder *End, laTimeRecorder *Begin){
     real sec=0;
-#ifdef LA_LINUX
+#if (defined(LA_LINUX) || defined(LAGUI_ANDROID))
     sec=End->ts.tv_sec-Begin->ts.tv_sec; sec+=((End->ts.tv_nsec-Begin->ts.tv_nsec)/1e9);
 #endif
 #ifdef _WIN32
     LARGE_INTEGER perfCnt; QueryPerformanceFrequency(&perfCnt);
     sec = ((real)(End->tm.QuadPart - Begin->tm.QuadPart))/ perfCnt.QuadPart;
 #endif
-#ifdef LAGUI_ANDROID
-#endif 
     return sec;
 }
 

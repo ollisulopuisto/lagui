@@ -2704,6 +2704,14 @@ int laCopyToClipboard(unsigned char * text);
 #ifdef LAGUI_ANDROID
 bool la_check_permission(const char* permission);
 void la_request_permission(const char* permission);
+extern LA MAIN; // because of progress bar
+#define LA_ACQUIRE_GLES_CONTEXT \
+        eglMakeCurrent(MAIN.egl_dpy,MAIN.egl_surf,MAIN.egl_surf,MAIN.glc)
+#define LA_LEAVE_GLES_CONTEXT \
+        eglMakeCurrent(MAIN.egl_dpy,0,0,0)
+#else
+#define LA_ACQUIRE_GLES_CONTEXT
+#define LA_LEAVE_GLES_CONTEXT
 #endif
 
 extern laUiType *_LA_UI_FIXED_GROUP;
