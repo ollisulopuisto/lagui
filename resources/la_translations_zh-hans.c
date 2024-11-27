@@ -19,6 +19,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Performance Overlay","性能参数叠加",
+"Menu","菜单",
 "☰ Menu","☰ 菜单",
 "Remove this resource folder entry","删除该资源文件夹条目",
 "Confirm selection","确认选择",

@@ -1310,11 +1310,12 @@ int laGetReadyWith(laInitArguments* ia){
     dpi = la_GetDPI(DefaultRootWindow(MAIN.dpy));
 #endif
 #ifdef LAGUI_ANDROID
-    dpi = 144;
+    dpi = 72;
+    
 #endif
     if((!dpi) || dpi<144){ dpi=144; } if(dpi>300){ dpi=300; }
     int UiSize=(int)(tnsLinearItp(16.0f,24.0f,tnsGetRatiod(96,144,dpi))+0.5);
-    
+
     MAIN.UiRowHeight = MAIN.ScaledUiRowHeight =UiSize;
     MAIN.UiScale=1;
     MAIN.MarginSize = 1;
@@ -1438,6 +1439,13 @@ int laGetReadyWith(laInitArguments* ia){
 
     logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;
+
+#ifdef LAGUI_ANDROID
+    MAIN.AutoSwitchColorSpace = 0;
+    MAIN.GotFilePermission = la_check_permission("android.permission.WRITE_EXTERNAL_STORAGE");
+#else
+    MAIN.AutoSwitchColorSpace = 1;
+#endif
 
     return 1;
 }

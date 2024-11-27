@@ -24,6 +24,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Performance Overlay", "Superposición de Rendimiento"
+"Menu","Menú",
 "☰ Menu","☰ Menú",
 "Remove this resource folder entry","Quita esta entrada de carpeta de recursos",
 "Confirm selection","Confirma selección",

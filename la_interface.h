@@ -460,6 +460,7 @@ STRUCTURE(LA){
     int AppWidth,AppHeight;
     int AppReady,AppEnabled;
     int ContextRebindRequired;
+    int GotFilePermission;
     AAssetManager *AssetManager;
     char *InternalDataPath;
     char *ExternalDataPath;
