@@ -502,6 +502,8 @@ STRUCTURE(LA){
     //laHash256 CustomCommandHash;
     laSafeString* SignalFilter;
     laListHandle CustomSignals;
+    laSafeString* OperatorFilter;
+    laListHandle OperatorList;
     laSafeString* ThumbnailProp;
 
     laListHandle ExtraExtensions;
@@ -1478,6 +1480,7 @@ typedef int (*laSystemFunc)(laOperator *, laEvent *);
 
 STRUCTURE(laOperatorType){
     laListItem Item;
+    laListItem ListItem;
 
     const char *Identifier;
     const char *Name;
@@ -1560,12 +1563,16 @@ STRUCTURE(laInputMapping){
 };
 STRUCTURE(laInputMappingEntry){
     laListItem Item;
+    int Disabled;
     laInputMapping* Parent;
     int DeviceType;
     int JoystickDevice; int Axis, Button;
     laSafeString* Key; int KeyValue;
     int SpecialKeyBits;
     laSafeString* Signal; int SignalValue;
+    int UseOperator;
+    laSafeString* Operator,*OperatorName,*OperatorArguments;
+    int OperatorBase;
 };
 STRUCTURE(laInputMappingBundle){
     void* _pad;
@@ -2204,6 +2211,7 @@ void laui_ManagedUDFOps(laUiList *uil, laPropPack *Base, laPropPack *OperatorIns
 void laui_ManagedProp(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context);
 void laui_ManagedSavePanel(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context);
 void laui_ManagedUDFPanel(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context);
+void laui_OperatorTypeEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context);
 void laui_FileBrowserFileList(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack *Operator, laColumn *UNUSED, int context);
 void laui_DataRestorePage(laUiList *uil, laPropPack *THIS_UNUSED, laPropPack *Operator, laColumn *UNUSED, int context);
 void laui_ResourceFolderItem(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context);

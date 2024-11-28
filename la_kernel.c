@@ -1418,12 +1418,14 @@ int laGetReadyWith(laInitArguments* ia){
     la_RegisterMainThemes();
     la_RegisterMainOperators();
     la_RegisterMainUiTypes();
-    la_RegisterModellingOperators();
-    la_RegisterShapeOperators();
     la_RegisterInternalProps();
     la_RegisterAnimationResources();
     la_RegisterWindowKeys();
 
+    if(MAIN.InitArgs.HasWorldObjects){
+        la_RegisterModellingOperators();
+        la_RegisterShapeOperators();
+    }
     if(MAIN.InitArgs.HasAudio) laInitAudio();
 
     laFinalizeUiTemplates();
@@ -1767,10 +1769,11 @@ laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, 
     e->SpecialKeyBits=SpecialKeyBit;
     char buf[64],*_next=buf;
     la_InputMappingGetKeyName(e->KeyValue,e->SpecialKeyBits,buf); strSafeSet(&e->Key,buf);
+    return e;
 }
 laInputMappingEntry* laNewInputMappingEntryP(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, int Signal){
     laCustomSignal* cs; if(!(cs=laFindSignalByID(Signal))) return 0;
-    laNewInputMappingEntry(im,DeviceType,JoystickDevice,Key,SpecialKeyBit,SSTR(cs->Name));
+    return laNewInputMappingEntry(im,DeviceType,JoystickDevice,Key,SpecialKeyBit,SSTR(cs->Name));
 }
 void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e){
     memAssignRef(e,&e->Parent,0); lstRemoveItem(&im->Entries,e); strSafeDestroy(&e->Signal); strSafeDestroy(&e->Key); memFree(e);
@@ -7173,6 +7176,7 @@ laOperatorType *laCreateOperatorType(const char *ID, const char *Name, const cha
     at->ParseArgs = la_DefaultOperatorParser;
 
     hsh256InsertItemCSTR(&MAIN.OperatorTypeHash, at, at->Identifier);
+    lstAppendItem2(&MAIN.OperatorList, at);
 
     return at;
 }

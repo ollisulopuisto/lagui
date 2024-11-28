@@ -622,7 +622,9 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
         if(MAIN.MenuExtras){ laShowSeparator(uil,c); MAIN.MenuExtras(uil,0,0,0,0); }
 
         laUiItem* b1=laOnConditionThat(uil,c,laPropExpression(0,"la.windows.panels_hidden"));
+#ifndef LAGUI_ANDROID
             laShowSeparator(uil,c);
+#endif
             muil = laMakeMenuPage(uil, c, "🡻 Minimized");{
                 mc = laFirstColumn(muil);
                 laShowItemFull(muil, mc, 0, "la.windows.panels_hidden", 0,0, laui_IdentifierOnly,0);
@@ -1658,36 +1660,126 @@ void laui_GameController(laUiList *uil, laPropPack *This, laPropPack *Extra, laC
 void lauidetached_GameController(laPanel* p){
     la_MakeDetachedProp(p, "la.controllers", "controllers");
 }
-void laui_InputMappingEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn* c=laFirstColumn(uil);
+void laui_OperatorTypeEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context){
+    laColumn* c=ExtraColumns;
+    laShowItem(uil,c,This,"name")->Flags|=LA_UI_FLAGS_PLAIN;
+    laShowItem(uil,c,This,"identifier")->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED|LA_UI_FLAGS_PLAIN;
+    laShowSeparator(uil,c);
+}
+void laui_InputMappingEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context){
+    laColumn* c=ExtraColumns;
+    laColumn* cl=laLeftColumn(c,3),*cr=laRightColumn(c,0);
+    laColumn* crl=laLeftColumn(cr,0),*crr=laRightColumn(cr,0);
 
+    laUiItem* b,*b1,*b2,*b3,*b4;
+
+#if 1
+    b=laBeginRow(uil,cl,0,0);
+    laShowItem(uil,cl,This,"__move");
+    laShowItem(uil,crl,This,"disabled")->Flags=LA_UI_FLAGS_ICON|LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_CYCLE;
+    b1=laOnConditionToggle(uil,cl,0,0,0,0,0);{
+        laEndRow(uil,b);
+        laShowLabel(uil,cl,"Mode:\n ",0,0)->Flags|=LA_TEXT_ALIGN_RIGHT|LA_UI_FLAGS_DISABLED|LA_TEXT_LINE_WRAP;
+
+        b2=laBeginRow(uil,crl,0,0);{
+            b3=laOnConditionThat(uil,crl,laPropExpression(This,"use_operator"));{
+                laUiItem* pui = laShowInvisibleItem(uil,crl,This,"operator");
+                laShowItemFull(uil,crl,&pui->PP,"restore",0,"icon=🧹",0,0)->Flags|=LA_UI_FLAGS_ICON;
+                laUiItem* bui=laShowItemFull(uil,crl,This,"select_operator",0,"icon= ;",0,0);
+                bui->Expand=1; bui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
+                laUiItem* ui=laShowItem(uil,crl,&pui->PP,"");
+                ui->Expand=1; ui->Flags|=LA_UI_FLAGS_PLAIN;
+            }laElse(uil,b3);{
+                laUiItem* pui = laShowInvisibleItem(uil,crl,This,"signal");
+                laShowItemFull(uil,crl,&pui->PP,"restore",0,"icon=🧹",0,0)->Flags|=LA_UI_FLAGS_ICON;
+                laUiItem* bui=laShowItemFull(uil,crl,This,"select_signal",0,"icon= ;",0,0);
+                bui->Expand=1; bui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
+                laUiItem* ui=laShowItem(uil,crl,&pui->PP,"");
+                ui->Expand=1; ui->Flags|=LA_UI_FLAGS_PLAIN;
+            }laEndCondition(uil,b3);
+        }laEndRow(uil,b2);
+        
+        b2=laBeginRow(uil,crr,0,0);{
+            laShowSeparator(uil,crr);
+            laUiItem* pui = laShowInvisibleItem(uil,crr,This,"key");
+            laShowItemFull(uil,crr,&pui->PP,"restore",0,"icon=🧹",0,0)->Flags|=LA_UI_FLAGS_ICON;
+            laUiItem* bui=laShowItemFull(uil,crr,This,"select_key",0,"icon= ;",0,0);
+            bui->Expand=1; bui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
+            laUiItem* ui=laShowItem(uil,crr,&pui->PP,"");
+            ui->Expand=1; ui->Flags|=LA_UI_FLAGS_PLAIN;
+            laShowItem(uil,crr,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
+        }laEndRow(uil,b2);
+
+        b2=laBeginRow(uil,crr,0,0);{
+            laShowSeparator(uil,crr)->Expand=1;
+            laShowItem(uil,crr,This,"device_type")->Flags|=LA_UI_FLAGS_EXPAND|LA_UI_FLAGS_TRANSPOSE;
+        }laEndRow(uil,b2);
+        b2=laBeginRow(uil,crl,0,0);{
+            b3=laBeginRow(uil,crl,0,0);{
+                laUiItem* ui=laShowItem(uil,crl,This,"use_operator"); ui->Flags|=LA_UI_FLAGS_EXPAND|LA_UI_FLAGS_TRANSPOSE;
+                b4=laOnConditionThat(uil,crr,laPropExpression(&ui->PP,""));{
+                    laUiItem* ui1=laShowItem(uil,crl,This,"operator_base");
+                    ui1->Flags|=LA_UI_FLAGS_EXPAND;ui1->Expand=10;
+                    laEndRow(uil,b3);
+                    laShowItem(uil,crl,This,"operator_arguments");
+                    laShowLabel(uil,cl,"Args:",0,0)->Flags|=LA_TEXT_ALIGN_RIGHT|LA_UI_FLAGS_DISABLED;
+                }laElse(uil,b4);{
+                    laEndRow(uil,b3);
+                }laEndCondition(uil,b4);
+            }
+            laEndRow(uil,b3);
+        }laEndRow(uil,b2);
+        laShowSeparator(uil,c);
+    }laElse(uil,b1);{
+        laEndRow(uil,b);
+        b2=laBeginRow(uil,crl,0,0);{
+            laShowItem(uil,crl,This,"use_operator")->Flags=LA_UI_FLAGS_ICON|LA_UI_FLAGS_PLAIN;
+            b3=laOnConditionThat(uil,crl,laPropExpression(This,"use_operator"));{
+                laUiItem* ui=laShowItem(uil,crl,This,"operator_name");ui->Expand=1;ui->Flags|=LA_UI_FLAGS_PLAIN;
+            }laElse(uil,b3);{
+                laUiItem* ui=laShowItem(uil,crl,This,"signal");ui->Expand=1;ui->Flags|=LA_UI_FLAGS_PLAIN;
+            }laEndCondition(uil,b3);
+        }laEndRow(uil,b2);
+        b2=laBeginRow(uil,crr,0,0);{
+            laShowSeparator(uil,crr);
+            laShowItem(uil,crr,This,"device_type")->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_PLAIN;
+            //laUiItem* uib=laShowItemFull(uil,crr,This,"select_key",0,"icon= ;",0,0);
+            //uib->Expand=1; uib->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
+            laUiItem* ui=laShowItem(uil,crr,This,"key"); ui->Expand=1;ui->Flags|=LA_UI_FLAGS_PLAIN;
+            laShowItem(uil,crr,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
+        }laEndRow(uil,b2);
+    }laEndCondition(uil,b1);
+
+#else
     laUiItem* b=laBeginRow(uil,c,0,0);
-
     laShowItem(uil,c,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
-
     laShowItem(uil,c,This,"device_type");
     laUiItem* b1=laOnConditionThat(uil,c,laEqual(laPropExpression(This,"device_type"),laIntExpression(LA_INPUT_DEVICE_JOYSTICK)));{
         laShowItem(uil,c,This,"joystick_device");
     }laEndCondition(uil,b1);
-
     laShowItem(uil,c,This,"key")->Expand=1;
     laShowItem(uil,c,This,"select_key")->Flags|=LA_UI_FLAGS_ICON;
-
-    
     laShowItem(uil,c,This,"signal")->Expand=1;
     //laShowItemFull(uil,c,This,"signal_selection",LA_WIDGET_COLLECTION_SELECTOR,0,0,0)->Flags|=LA_UI_COLLECTION_SIMPLE_SELECTOR;
     laShowItem(uil,c,This,"select_signal")->Flags|=LA_UI_FLAGS_ICON;
-
     laEndRow(uil,b);
+#endif
 }
 void laui_InputMapping(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
-    laColumn* c=laFirstColumn(uil);
+    laColumn* c=laFirstColumn(uil);laSplitColumn(uil,c,0.3);
+    laColumn* cl=laLeftColumn(c,3),*cr=laRightColumn(c,0);laSplitColumn(uil,cr,0.6);
+    laColumn* crl=laLeftColumn(cr,0),*crr=laRightColumn(cr,0);
 
     laUiItem* b=laBeginRow(uil,c,0,0);
-    laShowItem(uil,c,This,"new_entry");
+    laShowItemFull(uil,c,This,"new_entry",0,"position=top;",0,0);
     laEndRow(uil,b);
     laShowSeparator(uil,c);
-    
+
+    laShowColumnAdjuster(uil,c);
+    laShowLabel(uil,cl,"✓",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED;
+    laShowLabel(uil,crl,"Operation",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED;
+    laShowLabel(uil,crr,"Input",0,0)->Flags|=LA_TEXT_ALIGN_CENTER|LA_UI_FLAGS_DISABLED;
+
     laShowItemFull(uil,c,This,"entries",0,0,laui_InputMappingEntry,0)->Flags|=LA_UI_FLAGS_NO_DECAL;
 
     laShowSeparator(uil,c);
