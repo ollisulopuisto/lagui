@@ -1682,37 +1682,34 @@ void laui_InputMappingEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, 
         laShowLabel(uil,cl,"Mode:\n ",0,0)->Flags|=LA_TEXT_ALIGN_RIGHT|LA_UI_FLAGS_DISABLED|LA_TEXT_LINE_WRAP;
 
         b2=laBeginRow(uil,crl,0,0);{
+            laShowItem(uil,crl,This,"use_operator")->Flags=LA_UI_FLAGS_ICON|LA_UI_FLAGS_PLAIN|LA_UI_FLAGS_DISABLED;
             b3=laOnConditionThat(uil,crl,laPropExpression(This,"use_operator"));{
-                laUiItem* pui = laShowInvisibleItem(uil,crl,This,"operator");
-                laShowItemFull(uil,crl,&pui->PP,"restore",0,"icon=🧹",0,0)->Flags|=LA_UI_FLAGS_ICON;
                 laUiItem* bui=laShowItemFull(uil,crl,This,"select_operator",0,"icon= ;",0,0);
                 bui->Expand=1; bui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
-                laUiItem* ui=laShowItem(uil,crl,&pui->PP,"");
+                laUiItem* ui=laShowItem(uil,crl,This,"operator");
                 ui->Expand=1; ui->Flags|=LA_UI_FLAGS_PLAIN;
             }laElse(uil,b3);{
-                laUiItem* pui = laShowInvisibleItem(uil,crl,This,"signal");
-                laShowItemFull(uil,crl,&pui->PP,"restore",0,"icon=🧹",0,0)->Flags|=LA_UI_FLAGS_ICON;
                 laUiItem* bui=laShowItemFull(uil,crl,This,"select_signal",0,"icon= ;",0,0);
                 bui->Expand=1; bui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
-                laUiItem* ui=laShowItem(uil,crl,&pui->PP,"");
+                laUiItem* ui=laShowItem(uil,crl,This,"signal");
                 ui->Expand=1; ui->Flags|=LA_UI_FLAGS_PLAIN;
             }laEndCondition(uil,b3);
         }laEndRow(uil,b2);
         
         b2=laBeginRow(uil,crr,0,0);{
-            laShowSeparator(uil,crr);
-            laUiItem* pui = laShowInvisibleItem(uil,crr,This,"key");
-            laShowItemFull(uil,crr,&pui->PP,"restore",0,"icon=🧹",0,0)->Flags|=LA_UI_FLAGS_ICON;
             laUiItem* bui=laShowItemFull(uil,crr,This,"select_key",0,"icon= ;",0,0);
             bui->Expand=1; bui->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
-            laUiItem* ui=laShowItem(uil,crr,&pui->PP,"");
+            laUiItem* ui=laShowItem(uil,crr,This,"key");
             ui->Expand=1; ui->Flags|=LA_UI_FLAGS_PLAIN;
             laShowItem(uil,crr,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
         }laEndRow(uil,b2);
 
         b2=laBeginRow(uil,crr,0,0);{
+            laShowItem(uil,crr,This,"device_type")->Flags|=LA_UI_FLAGS_EXPAND;
+        }laEndRow(uil,b2);
+        b2=laBeginRow(uil,crr,0,0);{
             laShowSeparator(uil,crr)->Expand=1;
-            laShowItem(uil,crr,This,"device_type")->Flags|=LA_UI_FLAGS_EXPAND|LA_UI_FLAGS_TRANSPOSE;
+            laShowItem(uil,crr,This,"reset");
         }laEndRow(uil,b2);
         b2=laBeginRow(uil,crl,0,0);{
             b3=laBeginRow(uil,crl,0,0);{
@@ -1741,7 +1738,6 @@ void laui_InputMappingEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, 
             }laEndCondition(uil,b3);
         }laEndRow(uil,b2);
         b2=laBeginRow(uil,crr,0,0);{
-            laShowSeparator(uil,crr);
             laShowItem(uil,crr,This,"device_type")->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_PLAIN;
             //laUiItem* uib=laShowItemFull(uil,crr,This,"select_key",0,"icon= ;",0,0);
             //uib->Expand=1; uib->Flags|=LA_UI_FLAGS_ICON|LA_UI_FLAGS_UNDERNEATH;
@@ -1767,7 +1763,7 @@ void laui_InputMappingEntry(laUiList *uil, laPropPack *This, laPropPack *Extra, 
 }
 void laui_InputMapping(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
     laColumn* c=laFirstColumn(uil);laSplitColumn(uil,c,0.3);
-    laColumn* cl=laLeftColumn(c,3),*cr=laRightColumn(c,0);laSplitColumn(uil,cr,0.6);
+    laColumn* cl=laLeftColumn(c,3),*cr=laRightColumn(c,0);laSplitColumn(uil,cr,0.55);
     laColumn* crl=laLeftColumn(cr,0),*crr=laRightColumn(cr,0);
 
     laUiItem* b=laBeginRow(uil,c,0,0);

@@ -65,6 +65,7 @@ laWidget _LA_WIDGET_MAPPER={0};
 laWidget _LA_WIDGET_IMAGE={0};
 laWidget _LA_WIDGET_SCOPE={0};
 laWidget _LA_WIDGET_KNOB={0,LA_UI_FLAGS_KNOB};
+laWidget _LA_WIDGET_MOUSE_ACTION_REPORTER={0,LA_TEXT_ALIGN_CENTER};
 
 laWidget *LA_WIDGET_FIXED_GROUP=&_LA_WIDGET_FIXED_GROUP;
 laWidget *LA_WIDGET_TAB=&_LA_WIDGET_TAB;
@@ -110,6 +111,7 @@ laWidget *LA_WIDGET_MAPPER=&_LA_WIDGET_MAPPER;
 laWidget *LA_WIDGET_IMAGE=&_LA_WIDGET_IMAGE;
 laWidget *LA_WIDGET_SCOPE=&_LA_WIDGET_SCOPE;
 laWidget *LA_WIDGET_KNOB=&_LA_WIDGET_KNOB;
+laWidget *LA_WIDGET_MOUSE_ACTION_REPORTER=&_LA_WIDGET_MOUSE_ACTION_REPORTER;
 
 //============================================== [Draw]
 
@@ -357,6 +359,14 @@ int la_ImageGetMinWidth(laUiItem *ui){
     if(H>CH){ real r=H/CH; ra=TNS_MAX2(r,ra); }
     UseW/=ra; H/=ra;
     return UseW;
+}
+int la_MouseActionReporterMinWidth(laUiItem *ui){
+    laBoxedTheme *bt = *ui->Type->Theme;
+    if(ui->Flags&LA_UI_MIN_WIDTH){ return LA_RH; }
+    if(!(SSTR(ui->Display)[0])) return 3*LA_RH;
+    int strw=tnsStringGetWidth(transLate(SSTR(ui->Display)), 0, ui->Flags&LA_TEXT_MONO);
+    if(ui->Type==_LA_UI_MENU_ROOT && strw<LA_RH)strw=LA_RH;
+    return (strw + bt->LM + bt->RM);
 }
 
 void la_SingleLineStringDrawSelection(laUiItem *ui, int Begin, int U, laBoxedTheme *bt, uint32_t *str, laStringEdit *se);
@@ -1988,6 +1998,51 @@ void la_ScopeDraw(laUiItem *ui, int h){
     if(s->FromSynth && laget_SynthPlaying(s->FromSynth)){ laDeferredRedraw(MAIN.CurrentPanel); }
 }
 
+void la_MouseActionReporterDraw(laUiItem *ui, int h){
+    laBoxedTheme *bt = (*ui->Type->Theme);
+    char buf[LA_RAW_CSTR_MAX_LEN] = {0};
+    char *label = 0;
+    uint32_t IconID=0;
+    int L;
+    char *Identifier;
+    laOperatorProp *ap = 0;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int IconOnly=ui->Flags&LA_UI_FLAGS_ICON;
+    int IsHighlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
+    int IsWarning=ui->Flags&LA_UI_FLAGS_WARNING;
+    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
+
+    if(!NoDecal){
+        tnsUseNoTexture();
+        tnsColor4dv(IsDisabled?laThemeColor(bt,LA_UI_DISABLED):
+                   (IsHighlight?laAccentColor(LA_BT_ACTIVE):
+                   (IsWarning?laAccentColor(LA_BT_WARNING):laThemeColor(bt,LA_BT_NORMAL))));
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
+        tnsPackAs(GL_TRIANGLE_FAN);
+
+        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
+        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
+        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
+        tnsPackAs(GL_LINE_LOOP);
+    }
+
+    if (ui->ExtraInstructions){
+        uint32_t tIconID=0;
+        la_DefaultOperatorParser(ui->Instructions, &tIconID, buf);
+        if (buf[0]) label = transLate(buf);
+        else label = transLate(SSTR(ui->Display));
+    }else{
+        label = transLate(SSTR(ui->Display));
+    }
+    if(label[0]=='\0'){ label="🖱"; }
+
+    int UseU = (ui->B-ui->U-LA_RH)/2+ui->U;
+    tnsDrawStringAuto(label,
+        IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):laThemeColor(bt,LA_BT_TEXT),
+        ui->L, ui->R, UseU, ui->Flags);
+}
+
 void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
 void la_GeneralUiInit(laUiItem *ui){
     ui->Extra = memAcquireSimple(sizeof(laGeneralUiExtraData));
@@ -2180,6 +2235,10 @@ void la_RegisterUiTypesBasic(){
 
     LA_WIDGET_SCOPE->Type=
     _LA_UI_SCOPE = la_RegisterUiType("LA_scope_default", 0, "LA_synth_scope", &_LA_THEME_BUTTON, la_ScopeDraw, la_ColorPickerGetHeight, la_GeneralUiInit, la_GeneralUiDestroy);
+
+    LA_WIDGET_MOUSE_ACTION_REPORTER->Type=
+    _LA_UI_MOUSE_ACTION_REPORTER = la_RegisterUiType("LA_mouse_action_reporter_default",0,"LA_mouse_action_reporter", &_LA_THEME_STRING,la_MouseActionReporterDraw,la_SymbolGetHeight,0,0);
+    _LA_UI_MOUSE_ACTION_REPORTER->GetMinWidth = la_MouseActionReporterMinWidth;
 
     _LA_UI_INVISIBLE.Theme=&_LA_THEME_BUTTON;
     _LA_UI_ROW_BEGIN.Theme=&_LA_THEME_BUTTON;
@@ -3447,6 +3506,30 @@ int OPMOD_HeightAdjuster(laOperator *a, laEvent *e){
 
     return LA_RUNNING_PASS;
 }
+int OPMOD_MouseActionReporter(laOperator *a, laEvent *e){
+    laUiItem *ui = a->Instance;
+    laBoxedTheme *bt = (*ui->Type->Theme);
+
+    if (!laIsInUiItem(ui, e->x, e->y)){ return LA_FINISHED_PASS; }
+
+    if (!(e->type&LA_MOUSE_EVENT)){ return LA_RUNNING_PASS; }
+    if (e->type==LA_MOUSEMOVE){ return LA_RUNNING_PASS; }
+
+    if((e->type&(LA_KEY_MOUSE_LEFT|LA_KEY_MOUSE_RIGHT|LA_KEY_MOUSE_MIDDLE)) && (e->type&LA_STATE_DOWN)){
+        int MouseKey = (e->type &(~(LA_MOUSE_EVENT|LA_STATE_DOWN)));
+        char buf[64];
+        la_InputMappingGetKeyName(MouseKey, e->SpecialKeyBit, buf);
+        laConfirmString(a,buf,LA_CONFIRM_CUSTOM_STRING);
+    }
+    if(e->type&(LA_KEY_MOUSE_SCROLL)){
+        int MouseKey = (e->type &(~LA_MOUSE_EVENT));
+        char buf[64];
+        la_InputMappingGetKeyName(MouseKey, e->SpecialKeyBit, buf);
+        laConfirmString(a,buf,LA_CONFIRM_CUSTOM_STRING);
+    }
+
+    return LA_RUNNING_PASS;
+}
 
 void la_ValueMapperSortPoint(laValueMapper* vm){
     laValueMapperPoint* vmp,*ivmp; laListHandle temp={0}; int Inserted=0;
@@ -3602,5 +3685,7 @@ void la_RegisterUiOperatorsBasic(){
                         0, 0, OPEXT_UiItem, OPINV_UiItem, OPMOD_HeightAdjuster, U'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
     laCreateOperatorType("LA_value_mapper", "Value mapper Operator", "Drag to set value mapping from input to output",
                         0, 0, OPEXT_UiItem, OPINV_UiItem, OPMOD_ValueMapper, U'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
+    laCreateOperatorType("LA_mouse_action_reporter", "Mouse action reporter", "Report mouse actions to caller",
+                        0, 0, OPEXT_UiItem, OPINV_UiItem, OPMOD_MouseActionReporter, U'🖦', LA_EXTRA_TO_PANEL | LA_ACTUATOR_SYSTEM | LA_ACTUATOR_HIDDEN);
 }
 

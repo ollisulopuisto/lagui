@@ -59,6 +59,7 @@ laUiType *_LA_UI_RAW;
 laUiType *_LA_UI_MAPPER;
 laUiType *_LA_UI_IMAGE;
 laUiType *_LA_UI_SCOPE;
+laUiType *_LA_UI_MOUSE_ACTION_REPORTER;
 
 laUiDefineFunc _LA_SUBPROP_DONT_CARE;
 

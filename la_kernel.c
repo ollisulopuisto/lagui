@@ -1643,7 +1643,7 @@ void la_InputMappingGetKeyName(int key, int special, char* name){
     char *_next=name; name[0]=0;
     if(special&LA_KEY_CTRL){ strcat(name,"Ctrl+"); }
     if(special&LA_KEY_SHIFT){ strcat(name,"Shift+"); }
-    if(special&LA_KEY_ALT){ strcat(name,"Shift+"); }
+    if(special&LA_KEY_ALT){ strcat(name,"Alt+"); }
     switch(key){
     case ' ': strcat(name,"Space"); break;
     case LA_KEY_BACKSPACE: strcat(name,"Backspace"); break;
@@ -1786,6 +1786,16 @@ laInputMappingEntry* laNewInputMappingEntryP(laInputMapping* im, int DeviceType,
     laCustomSignal* cs; if(!(cs=laFindSignalByID(Signal))) return 0;
     return laNewInputMappingEntry(im,DeviceType,JoystickDevice,Key,SpecialKeyBit,SSTR(cs->Name));
 }
+laInputMappingEntry* laNewInputMappingMouseEntryP(laInputMapping* im, int MouseEventType, int SpecialKeyBit, int Signal){
+    laCustomSignal* cs; if(!(cs=laFindSignalByID(Signal))) return 0;
+    char* Key="Mouse2";
+    if(MouseEventType&LA_KEY_MOUSE_LEFT){ Key="Mouse1"; }
+    elif(MouseEventType&LA_KEY_MOUSE_MIDDLE){ Key="Mouse2"; }
+    elif(MouseEventType&LA_KEY_MOUSE_RIGHT){ Key="Mouse3"; }
+    elif((MouseEventType&LA_KEY_MOUSE_SCROLL) && (MouseEventType&LA_STATE_UP)){ Key="MouseWheelUp"; }
+    elif((MouseEventType&LA_KEY_MOUSE_SCROLL) && (MouseEventType&LA_STATE_DOWN)){ Key="MouseWheelDown"; }
+    return laNewInputMappingEntry(im,LA_INPUT_DEVICE_MOUSE,0,Key,SpecialKeyBit,SSTR(cs->Name));
+}
 void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e){
     memAssignRef(e,&e->Parent,0); lstRemoveItem(&im->Entries,e); strSafeDestroy(&e->Signal); strSafeDestroy(&e->Key); memFree(e);
 }
@@ -1815,13 +1825,14 @@ void la_SendSignalsFromEvent(laEvent* e){
     laInputMapping* im = MAIN.InputMapping->CurrentInputMapping;
     if(!im){return;}
     for(laInputMappingEntry* ime = im->Entries.pFirst;ime;ime=ime->Item.pNext){
+        if(ime->Disabled) continue;
         if(e->type==LA_KEY_DOWN && ime->DeviceType == LA_INPUT_DEVICE_KEYBOARD){
             if(e->key == ime->KeyValue && e->SpecialKeyBit == ime->SpecialKeyBits){
                 la_SendInputMappingSignalsAuto(e->window->win,ime);
             }
         }elif((e->type&LA_MOUSE_EVENT) && ime->DeviceType == LA_INPUT_DEVICE_MOUSE){
-            int matchkey; if(!(e->type&LA_KEY_MOUSE_SCROLL)){ matchkey = (e->type&ime->KeyValue); }
-            else{ matchkey= (e->type==(ime->KeyValue&LA_MOUSE_EVENT)); }
+            int matchkey; if(!(e->type&LA_KEY_MOUSE_SCROLL)){ matchkey = ((e->type&ime->KeyValue) && (e->type&LA_STATE_DOWN)); }
+            else{ matchkey = (e->type==(ime->KeyValue&LA_MOUSE_EVENT)); }
             if(e->SpecialKeyBit == ime->SpecialKeyBits && matchkey){
                 la_SendInputMappingSignalsAuto(e->window->win,ime);
             }
@@ -4849,6 +4860,16 @@ laPropPack* laShowCompoundValue(laUiItem* ui, int slot, laPropPack *Base, const 
     CPP->Slot = slot; memcpy(&CPP->PP, &PP, sizeof(laPropPack));
     lstAppendItem(&ui->CompoundPPs,CPP);
     return &CPP->PP;
+}
+laUiItem *laShowMouseActionReporter(laUiList* uil, laColumn* c, int Height, const char* Display, const char* instructions){
+    laUiItem *ui = memAcquire(sizeof(laUiItem));
+    ui->C = c;
+    ui->Type=_LA_UI_MOUSE_ACTION_REPORTER;
+    ui->State=Height; if(!ui->State){ ui->State=1; }
+    if(Display) strSafeSet(&ui->Display, Display);
+    if(instructions) strSafeSet(&ui->ExtraInstructions, instructions);
+    lstAppendItem(&uil->UiItems, ui);
+    return ui;
 }
 
 laUiItem *laBeginRow(laUiList *uil, laColumn *c, int Expand, int Even){

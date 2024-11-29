@@ -869,7 +869,7 @@ void laset_InputMappingEntryOperatorString(laInputMappingEntry* ime, char* strin
         strSafeSet(&ime->OperatorName, at->Name);
         ime->OperatorType = at;
     }else{
-        strSafeDestroy(&ime->OperatorName);
+        strSafeSet(&ime->OperatorName, string);
     }
 }
 void laset_SignalFilter(void* unused, char* sig){
@@ -1871,6 +1871,7 @@ void la_RegisterInternalProps(){
             laAddOperatorProperty(p,"select_signal","Select","Select signal","LA_input_mapping_entry_select_signal",0,0);
             laAddOperatorProperty(p,"select_operator","Select","Select operator","LA_input_mapping_entry_select_operator",0,0);
             laAddOperatorProperty(p,"select_key","Select Key","Select key","LA_input_mapping_entry_select_key",0,0);
+            laAddOperatorProperty(p,"reset","Reset","Reset entry","LA_reset_input_mapping_fields",0,0);
             laAddSubGroup(p,"parent","Parent","Parent group","la_input_mapping",0,0,0,offsetof(laInputMappingEntry,Parent),0,0,0,0,0,0,0,LA_UDF_REFER);
             ep=laAddEnumProperty(p,"use_operator","Device Type","Device type of the input event",0,0,0,0,0,offsetof(laInputMappingEntry,UseOperator),0,0,0,0,0,0,0,0,0,0);
             laAddEnumItemAs(ep, "SIGNAL", "Signal", "Send signal upon input", 0, U'⚟');
