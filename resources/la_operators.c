@@ -647,7 +647,7 @@ int OPMOD_FileBrowser(laOperator *a, laEvent *e){
         }
     }
 
-    if (e->type == LA_ESCAPE_DOWN){
+    if (e->type == LA_KEY_DOWN && e->key==LA_KEY_ESCAPE){
         laConfirmInt(a, 0, LA_CONFIRM_CANCEL);
         return LA_FINISHED;
     }
@@ -1067,6 +1067,14 @@ int OPMOD_InputMappingEntrySelectKey(laOperator *a, laEvent *e){
         }
     }
     if(a->ConfirmData){
+        if(a->ConfirmData->Mode == laConfirmString){
+            a->ConfirmData->StrData;
+            strSafeSet(&ime->Key,SSTR(kdd->Str));
+            if(kdd->IsController){ ime->DeviceType = LA_INPUT_DEVICE_JOYSTICK; ime->Axis=kdd->Axis; ime->Button=kdd->Button; ime->JoystickDevice = kdd->Device; }
+            else{ ime->DeviceType = LA_INPUT_DEVICE_KEYBOARD; ime->KeyValue = kdd->Key; ime->SpecialKeyBits=kdd->SpecialKeyBit; }
+            laNotifyInstanceUsers(ime);
+            return LA_RUNNING_PASS;
+        }
         if(a->ConfirmData->Mode == LA_CONFIRM_OK){
             strSafeSet(&ime->Key,SSTR(kdd->Str));
             if(kdd->IsController){ ime->DeviceType = LA_INPUT_DEVICE_JOYSTICK; ime->Axis=kdd->Axis; ime->Button=kdd->Button; ime->JoystickDevice = kdd->Device; }
@@ -1457,7 +1465,7 @@ int OPINV_BlockClosePanel(laOperator *a, laEvent *e){
 int OPMOD_BlockClosePanel(laOperator *a, laEvent *e){
     laLayout *l = MAIN.CurrentWindow->CurrentLayout;
     laBlock *b = l->OperatingBlock;
-    if (e->type == LA_ESCAPE_DOWN) return LA_FINISHED;
+    if (e->type == LA_KEY_DOWN && e->key==LA_KEY_ESCAPE) return LA_FINISHED;
     if (a->ConfirmData){
         if (!b) b = laDetectBlockRecursive(l->FirstBlock, e->x, e->y);
         if (!b) return LA_CANCELED;
@@ -1854,6 +1862,11 @@ int OPMOD_Window(laOperator *a, laEvent *e){
     if (!uid) uid = memAcquireSimple(sizeof(laGeneralUiExtraData));
     a->CustomData = uid;
 
+    if(e->type == LA_OPERATOR_EVENT && (!e->OperatorBase)){
+        laInvokeP(a, e->Operator, e, 0, e->OperatorInstructions, 0);
+        return LA_RUNNING;
+    }
+
     if(laKeyMapExecuteEvent(a, &MAIN.KeyMap, e)) return LA_RUNNING_PASS;
 
     if(w->IsDocking && MAIN.DockingPanel){
@@ -2019,6 +2032,11 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
 
     int NoPrimaryUI=(p==MAIN.CurrentWindow->MaximizedUiPanel);
 
+    if(e->type == LA_OPERATOR_EVENT && e->OperatorBase==LA_KM_SEL_PANEL){
+        laInvokeP(a, e->Operator, e, &p->PP, e->OperatorInstructions, 0);
+        return LA_RUNNING;
+    }
+
     if(p->PanelTemplate && laKeyMapExecuteEvent(a, &p->PanelTemplate->KeyMap, e)) return RET;
 
     int IsTop=laIsTopPanel(p);
@@ -2133,7 +2151,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
         laDestroySinglePanel(p,0);
         return LA_FINISHED_PASS;
     }
-    if (e->type == LA_ESCAPE_DOWN || (e->type == LA_L_MOUSE_DOWN && !IsIn)){
+    if ((e->type == LA_KEY_DOWN && e->key==LA_KEY_ESCAPE) || (e->type == LA_L_MOUSE_DOWN && !IsIn)){
         laConfirmInt(a, 1, LA_CONFIRM_DATA);
         la_StopUiOperatorService(p);
         laDestroySinglePanel(p,0);

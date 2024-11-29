@@ -867,6 +867,7 @@ void laset_InputMappingEntryOperatorString(laInputMappingEntry* ime, char* strin
     laOperatorType* at=laGetOperatorType(string);
     if(at){
         strSafeSet(&ime->OperatorName, at->Name);
+        ime->OperatorType = at;
     }else{
         strSafeDestroy(&ime->OperatorName);
     }
@@ -1860,6 +1861,7 @@ void la_RegisterInternalProps(){
             laAddEnumItemAs(ep, "DISABLED", "Disabled", "Entry disabled", 1, U'✗');
             ep=laAddEnumProperty(p,"device_type","Device Type","Device type of the input event",0,0,0,0,0,offsetof(laInputMappingEntry,DeviceType),0,0,0,0,0,0,0,0,0,0);
             laAddEnumItemAs(ep, "KEYBOARD", "Keyboard", "Keyboard input", LA_INPUT_DEVICE_KEYBOARD, U'🖮');
+            laAddEnumItemAs(ep, "MOUSE", "Mouse", "Mouse input", LA_INPUT_DEVICE_MOUSE, U'🖱');
             laAddEnumItemAs(ep, "JOYSTICK", "Joystick", "Joystick input", LA_INPUT_DEVICE_JOYSTICK, U'🕹');
             laAddIntProperty(p,"joystick_device","Joystick Device","Joystick device number",0,0,0,0,0,0,0,0,offsetof(laInputMappingEntry,JoystickDevice),0,0,0,0,0,0,0,0,0,0,0);
             laAddStringProperty(p,"key","Key","Event key",0,0,0,0,1,offsetof(laInputMappingEntry,Key),0,0,laset_InputMappingEntryKeyString,0,0);

@@ -130,8 +130,10 @@
 #define LA_KEY_NUMDOT    (LA_KEY_EXTRA+15)
 #define LA_KEY_NUMENTER  (LA_KEY_EXTRA+16)
 
-#define LA_KEY_PANNING   (1<<26)
-#define LA_SIGNAL_EVENT  (1<<31)
+#define LA_KEY_PANNING    (1<<26)
+
+#define LA_OPERATOR_EVENT (1<<30)
+#define LA_SIGNAL_EVENT   (1<<31)
 
 #ifdef _WIN32
 #define XK_F1  1
@@ -200,21 +202,6 @@
 #define LA_PANNING_UP (LA_KEYBOARD_EVENT | LA_KEY_PANNING | LA_KEY_ARRUP)
 #define LA_PANNING_DOWN (LA_KEYBOARD_EVENT | LA_KEY_PANNING | LA_KEY_ARRDOWN)
 
-#define LA_LEFT_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ARRLEFT | LA_STATE_DOWN)
-#define LA_RIGHT_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ARRRIGHT | LA_STATE_DOWN)
-#define LA_UP_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ARRUP | LA_STATE_DOWN)
-#define LA_DOWN_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ARRDOWN | LA_STATE_DOWN)
-#define LA_LEFT_UP (LA_KEYBOARD_EVENT | LA_KEY_ARRLEFT | LA_STATE_UP)
-#define LA_RIGHT_UP (LA_KEYBOARD_EVENT | LA_KEY_ARRRIGHT | LA_STATE_UP)
-#define LA_UP_UP (LA_KEYBOARD_EVENT | LA_KEY_ARRUP | LA_STATE_UP)
-#define LA_DOWN_UP (LA_KEYBOARD_EVENT | LA_KEY_ARRDOWN | LA_STATE_UP)
-#define LA_BACKSPACE_DOWN (LA_KEYBOARD_EVENT | LA_KEY_BACKSPACE | LA_STATE_DOWN)
-#define LA_BACKSPACE_UP (LA_KEYBOARD_EVENT | LA_KEY_BACKSPACE | LA_STATE_UP)
-#define LA_ESCAPE_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ESCAPE | LA_STATE_DOWN)
-#define LA_ESCAPE_UP (LA_KEYBOARD_EVENT | LA_KEY_ESCAPE | LA_STATE_UP)
-#define LA_ENTER_DOWN (LA_KEYBOARD_EVENT | LA_KEY_ENTER | LA_STATE_DOWN)
-#define LA_ENTER_UP (LA_KEYBOARD_EVENT | LA_KEY_ENTER | LA_STATE_UP)
-
 #define LA_ONLY_BITS_AND(orig, yours) \
     ((orig & yours) == yours)
 
@@ -257,6 +244,7 @@ STRUCTURE(laEvent){
     real Pressure,Orientation,Deviation,Twist,Hover;
 
     void *Localized;
+    laOperatorType* Operator; int OperatorBase; char* OperatorInstructions;
 };
 
 typedef int (*laInputProcessF)(laEvent* e);
@@ -1554,7 +1542,8 @@ STRUCTURE(laOperator){
 };
 
 #define LA_INPUT_DEVICE_KEYBOARD 0
-#define LA_INPUT_DEVICE_JOYSTICK 1
+#define LA_INPUT_DEVICE_MOUSE 1
+#define LA_INPUT_DEVICE_JOYSTICK 2
 
 STRUCTURE(laInputMapping){
     laListItem Item;
@@ -1572,6 +1561,7 @@ STRUCTURE(laInputMappingEntry){
     laSafeString* Signal; int SignalValue;
     int UseOperator;
     laSafeString* Operator,*OperatorName,*OperatorArguments;
+    laOperatorType* OperatorType;
     int OperatorBase;
 };
 STRUCTURE(laInputMappingBundle){
