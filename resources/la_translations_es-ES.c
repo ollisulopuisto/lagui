@@ -24,6 +24,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Toolbox","Caja de instrumento",
+"Toolboxes","Cajas de herramientas",
 "Performance Overlay", "Superposición de Rendimiento"
 "Menu","Menú",
 "☰ Menu","☰ Menú",
@@ -338,7 +340,6 @@ static const char *entries[]={
 "System","Sistema",
 "Input Mapping","Mapeo de Entrada",
 "Terminal","Terminal",
-"Controlling","Controlando",
 "Tools","Herramientas",
 "Texture Inspector","Inspector de Texturas",
 "Yiming's Blog","Blog de Yiming",

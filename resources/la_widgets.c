@@ -1998,6 +1998,7 @@ void la_ScopeDraw(laUiItem *ui, int h){
     if(s->FromSynth && laget_SynthPlaying(s->FromSynth)){ laDeferredRedraw(MAIN.CurrentPanel); }
 }
 
+void la_DefaultOperatorParser(laStringSplitor *ss, uint32_t *IconID, char *DisplayString);
 void la_MouseActionReporterDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     char buf[LA_RAW_CSTR_MAX_LEN] = {0};
@@ -3304,10 +3305,10 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
     int ReadOnly=laIsPropertyReadOnly(&ui->PP);
     int Simple=ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR;
 
-    if (a->ConfirmData /* && a->ConfirmData->Mode == LA_CONFIRM_DATA*/){
+    if (laConfirmSameDataIfAny(a)){
         ui->State = LA_UI_NORMAL;
         laRecalcCurrentPanel();
-        return LA_RUNNING;
+        return LA_RUNNING_PASS;
     }
 
     if (!laIsInUiItem(ui, e->x, e->y)){

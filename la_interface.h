@@ -1569,6 +1569,9 @@ STRUCTURE(laInputMappingBundle){
     void* _pad;
     laListHandle InputMappings;
     laInputMapping* CurrentInputMapping;
+    laListHandle Toolboxes;
+    laInputMapping* CurrentToolbox;
+    int ToolboxLayout;
 };
 
 #define LA_SIGNAL_NEW 10000
@@ -2391,6 +2394,9 @@ laInputMappingEntry* laNewInputMappingEntryP(laInputMapping* im, int DeviceType,
 laInputMappingEntry* laNewInputMappingMouseEntryP(laInputMapping* im, int MouseEventType, int SpecialKeyBit, int Signal);
 void laRemoveInputMappingEntry(laInputMapping* im, laInputMappingEntry* e);
 void laRemoveInputMapping(laInputMapping* im);
+
+laInputMapping* laNewToolbox(char* Name);
+void laRemoveToolbox(laInputMapping* im);
 
 laCustomSignal* laNewCustomSignal(char* Name, int Signal);
 void laRemoveCustomSignal(laCustomSignal* cs);

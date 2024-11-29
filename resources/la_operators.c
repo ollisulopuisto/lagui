@@ -21,20 +21,6 @@
 extern LA MAIN;
 extern struct _tnsMain *T;
 
-void la_PanelActiviatorParser(laStringSplitor *ss, uint32_t *IconID, char *DisplayString){
-    char *StrArg;
-    if (ss && ss->parts.pFirst){
-        if (StrArg = strGetArgumentString(ss, "text")){
-            strCopyFull(DisplayString, StrArg);
-        }else if (StrArg = strGetArgumentString(ss, "panel_id")){
-            laUiTemplate* uit = laFindUiTemplate(StrArg);
-            strCopyFull(DisplayString, transLate("Show "));
-            strAppend(DisplayString, uit->Title->Ptr);
-        }
-    }else{
-        strCopyFull(DisplayString, transLate("Activate A Panel"));
-    }
-}
 void la_DefaultOperatorParser(laStringSplitor *ss, uint32_t *IconID, char *DisplayString){
     char *StrArg;
     laStringPart *sp;
@@ -47,11 +33,27 @@ void la_DefaultOperatorParser(laStringSplitor *ss, uint32_t *IconID, char *Displ
         }
     }
 }
+void la_PanelActiviatorParser(laStringSplitor *ss, uint32_t *IconID, char *DisplayString){
+    char *StrArg;
+    la_DefaultOperatorParser(ss,IconID,DisplayString);
+    if (ss && ss->parts.pFirst){
+        if (StrArg = strGetArgumentString(ss, "text")){
+            strCopyFull(DisplayString, StrArg);
+        }else if (StrArg = strGetArgumentString(ss, "panel_id")){
+            laUiTemplate* uit = laFindUiTemplate(StrArg);
+            strCopyFull(DisplayString, transLate("Show "));
+            strAppend(DisplayString, uit->Title->Ptr);
+        }
+    }else{
+        strCopyFull(DisplayString, transLate("Activate A Panel"));
+    }
+}
 
 laProp *la_PropLookup(laListHandle *lst, char *ID);
 void la_EnsurePanelSnapping(laPanel *p, int CW, int CH);
 void la_RecalcBlockRecursive(laBlock *b, int X, int Y, int W, int H);
 void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
+void la_SendSignalEvent(SYSWINDOW* hwnd, int signal);
 
 int OPMOD_FinishOnData(laOperator* a, laEvent* e){
     if(a->ConfirmData){
@@ -927,6 +929,33 @@ int OPINV_UDFPropagate(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+int OPINV_SendSignal(laOperator *a, laEvent *e){
+    const char* sig=strGetArgumentString(&a->ExtraInstructionsP,"signal"); if((!sig) || (!sig[0])) return LA_FINISHED;
+    laCustomSignal* cs=laFindSignal(sig);
+    if(cs){ la_SendSignalEvent(e->window->win, cs->Signal); }
+    return LA_FINISHED;
+}
+
+int OPINV_NewToolbox(laOperator *a, laEvent *e){
+    laNewToolbox("New Toolbox"); laNotifyUsers("la.input_mapping"); return LA_FINISHED;
+}
+int OPINV_RemoveToolbox(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMapping* im=a->This->EndInstance;
+    char* buf[256];sprintf(buf,"%s \"%s\".",transLate("Will remove toolbox"),SSTR(im->Name));
+    laEnableYesNoPanel(0, 0, "Confirm?", buf, e->x, e->y, 200, e);
+    return LA_RUNNING;
+}
+int OPMOD_RemoveToolbox(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMapping* im=a->This->EndInstance;
+    if(a->ConfirmData){
+        if(a->ConfirmData->Mode == LA_CONFIRM_OK){
+            laRemoveToolbox(im); laNotifyUsers("la.input_mapping");
+        }
+        return LA_FINISHED;
+    }
+    return LA_RUNNING;
+}
+
 int OPINV_NewInputMapping(laOperator *a, laEvent *e){
     laNewInputMapping("New Mapping"); laNotifyUsers("la.input_mapping"); return LA_FINISHED;
 }
@@ -938,7 +967,7 @@ int OPINV_RemoveInputMapping(laOperator *a, laEvent *e){
 }
 int OPINV_NewInputMappingEntry(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMapping* im=a->This->EndInstance;
-    laInputMappingEntry* ime=laNewInputMappingEntry(im,0,0,"a",0,"none");
+    laInputMappingEntry* ime=laNewInputMappingEntry(im,0,0,"",0,"none");
     if(strArgumentMatch(a->ExtraInstructionsP,"position","top")){
         lstRemoveItem(&im->Entries,ime);
         lstPushItem(&im->Entries,ime);
@@ -2630,7 +2659,11 @@ void la_RegisterBuiltinOperators(){
                                0, 0, 0, OPINV_AddResourceFolder, 0, U'🞧', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_remove_resource_folder", "Remove Resource Folder", "Remove a resource folder entry",
                                0, 0, 0, OPINV_RemoveResourceFolder, 0, U'🞫', LA_ACTUATOR_SYSTEM);
-
+    
+    laCreateOperatorType("LA_send_signal", "Send Signal", "Send signal to the UI", 0, 0, 0, OPINV_SendSignal, 0, 0, LA_ACTUATOR_SYSTEM);
+    
+    laCreateOperatorType("LA_new_toolbox", "New Toolbox", "New custom toolbox", 0, 0, 0, OPINV_NewToolbox, 0, '+', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_remove_toolbox", "Remove Toolbox", "Remove custom toolbox", 0, 0, 0, OPINV_RemoveToolbox, OPINV_RemoveToolbox, U'🞫', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_new_input_mapping", "New Mapping", "New input mapping", 0, 0, 0, OPINV_NewInputMapping, 0, '+', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_new_input_mapping_entry", "New Entry", "New input mapping entry", 0, 0, 0, OPINV_NewInputMappingEntry, 0, '+', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_remove_input_mapping", "Remove Mapping", "Remove input mapping", 0, 0, 0, OPINV_RemoveInputMapping, OPMOD_RemoveInputMapping, U'🞫', LA_ACTUATOR_SYSTEM);

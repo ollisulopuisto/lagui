@@ -1806,6 +1806,19 @@ void laRemoveInputMapping(laInputMapping* im){
     lstRemoveItem(&MAIN.InputMapping->InputMappings,im); strSafeDestroy(&im->Name); memFree(im);
 }
 
+laInputMapping* laNewToolbox(char* Name){
+    laInputMapping* im=memAcquireHyper(sizeof(laInputMapping)); lstAppendItem(&MAIN.InputMapping->Toolboxes,im);
+    memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentToolbox,im);
+    strSafeSet(&im->Name,Name);
+    return im;
+}
+void laRemoveToolbox(laInputMapping* im){
+    laInputMappingEntry* e; while(e=im->Entries.pFirst){ laRemoveInputMappingEntry(im,e); }
+    laInputMapping* use=im->Item.pNext?im->Item.pNext:im->Item.pPrev;
+    memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentToolbox,use);
+    lstRemoveItem(&MAIN.InputMapping->Toolboxes,im); strSafeDestroy(&im->Name); memFree(im);
+}
+
 laCustomSignal* laNewCustomSignal(char* Name, int Signal){
     laCustomSignal* cs=memAcquire(sizeof(laCustomSignal)); lstAppendItem(&MAIN.CustomSignals,cs);
     strSafeSet(&cs->Name,Name); cs->Signal = Signal;
@@ -2544,8 +2557,8 @@ void laEnsurePanelInBound(laPanel *p, laUiList *uil){
         }
     }
 
-    if((!p->IsMenuPanel) && (p->Mode!=LA_PANEL_FLOATING_PASSIVE)){
-        if(p->W<LA_RH*4) p->W=LA_RH*4;
+    if((!p->IsMenuPanel) && (p->Mode!=LA_PANEL_FLOATING_PASSIVE) && (!p->Block)){
+        if(p->W<LA_RH*3) p->W=LA_RH*3;
         if(p->H<LA_RH*2) p->H=LA_RH*2;
     }
 
@@ -5997,7 +6010,8 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                 laUiDefineFunc Template = ui->Template ? ui->Template : laGetPropertyUiDefine(&ui->PP, TInstance);
 
                 int Begin = ui->TB;
-                int EL = ui->TL, ER = Spread?(Spread*LA_RH+ui->TL):ui->TR;
+                int SpreadWidth = Spread*LA_RH; if((!uil->AllowScale) && (SpreadWidth > ui->TR-ui->TL)){ SpreadWidth=ui->TR-ui->TL; }
+                int EL = ui->TL, ER = Spread?(SpreadWidth+ui->TL):ui->TR; int MaxER=ER;
                 int ElementB = ui->TU;
                 real ElementWidth = ElementLimit ? 1.0f / ElementLimit : 1.0;
                 int MaxB = ElementB;
@@ -6043,7 +6057,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
 
                     if (ElementLimit){
                         EL = tnsInterpolate(ui->TL, ui->TR, (Col)*ElementWidth);
-                        ER = tnsInterpolate(ui->TL, ui->TR, (Col + 1) * ElementWidth);
+                        ER = tnsInterpolate(ui->TL, ui->TR, (Col + 1) * ElementWidth); MaxER=TNS_MAX2(ER,MaxER);
                     }
 
                     while (iuil && iuil->Instance != TInstance){
@@ -6086,8 +6100,13 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                             Begin = ElementB + bt->TM;
                         }
                     }elif(Spread){
-                        EL+=Spread*LA_RH;
-                        ER+=Spread*LA_RH;
+                        EL+=SpreadWidth;
+                        ER+=SpreadWidth;
+                        MaxER=TNS_MAX2(ER,MaxER);
+                        if((!uil->AllowScale) && (ER > ui->TR)){
+                            EL=ui->TL; ER=SpreadWidth+EL;
+                            Begin = ElementB + bt->TM;
+                        }
                     }else{
                         Row += 1;
                         Begin = ElementB + bt->TM;
@@ -6104,7 +6123,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                 while (iuil=lstPopItem(&TempPages)){ la_DestroyTabPage(0, iuil, 0); }
                 ui->PP.EndInstance = laGetActiveInstance(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance, &pi);
                 ui->TB = MaxB;
-                if(Spread){ ui->TR=ER-Spread*LA_RH; if(ui->TR>MaxR) MaxR=ui->TR; }
+                if(Spread){ ui->TR=MaxER-SpreadWidth; if(ui->TR>MaxR) MaxR=ui->TR; }
                 if (!WaitAnimation){ ui->L = ui->TL; ui->R = ui->TR; ui->U = ui->TU; ui->B = ui->TB = MaxB; }
             }else if (ui->Type == _LA_UI_COLLECTION_SELECTOR || ui->Type == _LA_UI_COLLECTION_SINGLE){
                 if(ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR){

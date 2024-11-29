@@ -19,6 +19,8 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Toolbox","工具箱",
+"Toolboxes","工具箱",
 "Performance Overlay","性能参数叠加",
 "Menu","菜单",
 "☰ Menu","☰ 菜单",
@@ -333,7 +335,6 @@ static const char *entries[]={
 "System","系统",
 "Input Mapping","输入映射",
 "Terminal","终端",
-"Controlling","控制",
 "Tools","工具",
 "Texture Inspector","纹理检查工具",
 "Yiming's Blog","吴奕茗的博客",
