@@ -775,7 +775,6 @@ STRUCTURE(laBlock){
     real SplitRatio; // From Left/Top;
     laPropPack PP;
     laPropPack FakePS;
-    int OnButton;
 };
 
 #define LA_BLOCK_DROP_LOCATION_L 1
@@ -788,17 +787,18 @@ STRUCTURE(laLayout){
 
     laBlock *OperatingBlock;
     laBlock *FirstBlock;
-    laBlock *MovingBlock;
-    int      IsMoving;
-
-    laPanel *ClickedPanel;
-    laBlock *DropToBlock;
-    laBlock *OnBlockSeperator;
-    char DropLocation;
 
     laSafeString *ID;
 
     laLayoutBkgDrawFunc Draw;
+
+    int      IsMoving;
+    int      IsBlockHeaderClicked,LastX,LastY;
+    int      DropLocation;
+    laPanel *ClickedPanel;
+    laBlock *DropToBlock;
+    laBlock *OnBlockSeperator;
+    laBlock *MovingBlock, *HeaderBlock;
 };
 
 STRUCTURE(laUiList){
@@ -2492,7 +2492,6 @@ int laIsInBlock(laBlock *b, int X, int Y);
 int laIsInBlockHeader(laBlock *b, int X, int Y);
 int laIsInBlockBotton1(laBlock *b, int X, int Y);
 int laIsInBlockBotton2(laBlock *b, int X, int Y);
-laBlock *laClearBlockButtonRecursive(laBlock *b, laBlock *except);
 laBlock *laDetectBlockRecursive(laBlock *b, int X, int Y);
 
 void la_DoUiScissor(laUiItem* ui, int* savex, int* savey, int* savew, int* saveh,

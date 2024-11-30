@@ -3042,12 +3042,7 @@ void la_BlockDefDrawSelf(laBlock *b, int CH){
     tnsVertexArray2d(tv, 4);
     tnsPackAs(GL_TRIANGLE_FAN);
 
-    if(b->Folded){
-        real Color[4]; tnsVectorCopy4d(laThemeColor(bt,LA_BT_BORDER), Color); Color[3]*=b->OnButton==2?1:(b->OnButton==1?0.3:0);
-        tnsDrawStringAuto("⯆",Color, b->X+LA_SEAM_W,b->X+LA_SEAM_W+LA_RH, CH-b->Y, LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
-        tnsDrawStringAuto("⮼",Color, b->X+LA_SEAM_W+LA_RH,b->X+LA_SEAM_W+LA_2RH, CH-b->Y, LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
-        tnsFlush(); return; 
-    }
+    if(b->Folded){ return;  }
 
     int LT=0,RT=0;
     for (p = b->Panels.pFirst; p; p = p->Item.pNext){
@@ -3123,8 +3118,32 @@ void la_BlockDefDrawRecursive(laWindow *w, laBoxedTheme *bt, laBlock *b){
         la_BlockDefDrawSelfEmpty(b, w->CH);
     }
 
-
-    if(b==MAIN.CurrentWindow->CurrentLayout->MovingBlock){
+    laLayout* l=MAIN.CurrentWindow->CurrentLayout;
+    if(b==l->HeaderBlock){
+        tnsUseNoTexture(); real tv[8]; int YOffset=0;
+        laBoxedTheme* bt = _LA_THEME_FLOATING_PANEL; int MenuHeight=(bt->TM+bt->BM)*2+LA_RH;
+        if(b->Y<MenuHeight+LA_SEAM_W){ YOffset=LA_SEAM_W; }
+        tnsMakeQuad2d(tv, b->X, (w->CH-(b->Y-LA_SEAM_W))-YOffset,
+                          b->X+b->W, (w->CH-(b->Y-LA_SEAM_W))-YOffset,
+                          b->X+b->W, (w->CH-(b->Y+LA_SEAM_W))-YOffset,
+                          b->X, (w->CH-(b->Y+LA_SEAM_W))-YOffset);
+        tnsColor4dv(laThemeColor(_LA_THEME_TAB,LA_BT_BORDER));
+        tnsVertexArray2d(tv, 4);
+        tnsPackAs(GL_TRIANGLE_FAN);
+        if(l->IsBlockHeaderClicked && (!l->IsMoving)){
+            char* Hint=transLate("Double-click to expand 🖱");
+            int Width = tnsStringGetWidth(Hint,0,0)+bt->LM+bt->RM;
+            int UseL=l->LastX-Width-LA_RH; UseL=TNS_MAX2(UseL,b->X);
+            tnsMakeQuad2d(tv, UseL, w->CH-b->Y,
+                              UseL+Width, w->CH-b->Y,
+                              UseL+Width, w->CH-b->Y-LA_RH,
+                              UseL, w->CH-b->Y-LA_RH);
+            tnsColor4dv(laThemeColor(_LA_THEME_TAB,LA_BT_BORDER));
+            tnsVertexArray2d(tv, 4);
+            tnsPackAs(GL_TRIANGLE_FAN);
+            tnsDrawStringAuto(Hint,laThemeColor(_LA_THEME_TAB,LA_BT_TEXT_ACTIVE),UseL+bt->LM,UseL+Width,w->CH-b->Y,LA_TEXT_REVERT_Y);
+        }
+    }elif(b==l->MovingBlock){
         tnsUseNoTexture();
         int at; real tv[8];
         if (b->Vertical){
@@ -3144,6 +3163,7 @@ void la_BlockDefDrawRecursive(laWindow *w, laBoxedTheme *bt, laBlock *b){
         tnsVertexArray2d(tv, 4);
         tnsPackAs(GL_TRIANGLE_FAN);
     }
+
     //la_SetPanelMatrixDrawWindow(b->CurrentPanel, *b->CurrentPanel->BT);
     tnsFlush();
 }
@@ -3370,7 +3390,7 @@ laLayout *laDesignLayout(laWindow *w, char *Title){
     return l;
 }
 void laFoldBlockTitle(laBlock* b){ if(b->B1) return; b->Folded=1; la_RecalcBlockRecursive(b,b->X,b->Y,b->W,b->H); }
-void laUnfoldBlockTitle(laBlock* b){ if(b->B1) return; b->Folded=0; b->OnButton=0; la_RecalcBlockRecursive(b,b->X,b->Y,b->W,b->H); }
+void laUnfoldBlockTitle(laBlock* b){ if(b->B1) return; b->Folded=0; la_RecalcBlockRecursive(b,b->X,b->Y,b->W,b->H); }
 void laMaximizeBlock(laBlock* b){ if(b->B1) return; laWindow* w=MAIN.CurrentWindow;
     if(w->MaximizedBlock==b){laRestoreToLayout(); return;} w->MaximizedBlock=b; la_UpdateUiPlacement(w);
     laNotifyUsers("la.windows.maximized_block"); }
@@ -4396,13 +4416,6 @@ int laIsInBlock(laBlock *b, int X, int Y){
 int laIsInBlockHeader(laBlock *b, int X, int Y){ if (X >= b->X && X <= b->X + b->W && Y >= b->Y && Y <= b->Y + LA_RH) return 1; return 0; }
 int laIsInBlockBotton1(laBlock *b, int X, int Y){ if (X >= b->X && X <= b->X + LA_RH && Y >= b->Y && Y <= b->Y + LA_RH) return 1; return 0; }
 int laIsInBlockBotton2(laBlock *b, int X, int Y){ if (X >= b->X+LA_RH && X <= b->X+LA_2RH && Y >= b->Y && Y <= b->Y + LA_RH) return 1; return 0; }
-laBlock *laClearBlockButtonRecursive(laBlock *b, laBlock *except){
-    if(b->B1){laClearBlockButtonRecursive(b->B1,except);}
-    if(b->B2){laClearBlockButtonRecursive(b->B2,except);}
-    if (!b->B1 && !b->B2){
-        if(b!=except && b->OnButton){ b->OnButton=0; laRefreshWindow(); }
-    }
-}
 laBlock *laDetectBlockRecursive(laBlock *b, int X, int Y){
     laPanel *p;
     laBlock *sb = 0;
