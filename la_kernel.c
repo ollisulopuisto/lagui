@@ -606,7 +606,7 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     window->nvg=nvgCreateGL3(NVG_STENCIL_STROKES|NVG_DEBUG|NVG_ANTIALIAS);
 #endif
 
-    window->OutputShowStripes=1; window->Redraw=1;
+    window->OutputShowStripes=0; window->Redraw=1;
     window->GLDebugNeedsUpdate=1;
     window->UseComposing=0; window->ComposingGamma=1.0; window->ComposingBlackpoint=0.0;
 

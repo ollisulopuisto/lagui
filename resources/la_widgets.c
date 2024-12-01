@@ -3037,7 +3037,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
                 return LA_RUNNING;
             }
         }else if (e->key == LA_KEY_ESCAPE && ui->State != LA_UI_NORMAL){
-            ui->State = LA_UI_NORMAL; la_DisplayKeyboard(0);
+            ui->State = LA_UI_NORMAL; la_DisplayKeyboard(0); strEndEdit(&uit->Edit,1);
             laRedrawCurrentPanel();
             return LA_FINISHED;
         }
