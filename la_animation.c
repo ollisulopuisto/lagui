@@ -605,7 +605,7 @@ int LAMOD_AnimationActionsCanvas(laOperator *a, laEvent *e){
         }
     }
 
-    int MaxDN=LA_RH*(Channels+1)-H+bt->TP+bt->BP; if(MaxDN<0) MaxDN=0;
+    int MaxDN=LA_RH*(Channels+1)-H+LA_M+LA_M; if(MaxDN<0) MaxDN=0;
     if(!Modal){
         if(e->x<=lr){
             if(e->type==LA_MOUSE_WHEEL_DOWN){ ex->PanY+=LA_RH*MAIN.ScrollingSpeed; Modal=1; }
@@ -626,7 +626,7 @@ int LAMOD_AnimationActionsCanvas(laOperator *a, laEvent *e){
                 ex->UiMode=3; int SetFrame=(real)(e->x-tl+ex->PanX)/ex->ZoomX/FW;
                 la_AnimationActionSetOwnFrame(aa,SetFrame,0); Modal=1;
             }elif(e->type==LA_R_MOUSE_DOWN){
-                int row=(e->y-ui->U-bt->BM-LA_RH)/LA_RH; real at=(real)(e->x-tl+ex->PanX)/ex->ZoomX/FW;
+                int row=(e->y-ui->U-LA_M-LA_RH)/LA_RH; real at=(real)(e->x-tl+ex->PanX)/ex->ZoomX/FW;
                 if(!(e->SpecialKeyBit&LA_KEY_SHIFT)){ la_ActionDeselectFrames(aa); }
                 la_ActionSelectFrame(aa,row,at,ex->ZoomX);
                 laNotifyUsers("la.animation.current_action");
@@ -680,7 +680,7 @@ void la_AnimationActionDrawCanvas(laBoxedTheme *bt, laAction *aa, laUiItem* ui){
     int row=1,curframe,cx; real fl,fr;
 
     tnsColor4dv(laThemeColor(bt,LA_BT_NORMAL));
-    tnsVertex2d(ui->L, ui->U+bt->TP+LA_RH); tnsVertex2d(ui->R, ui->U+bt->TP+LA_RH);
+    tnsVertex2d(ui->L, ui->U+LA_M+LA_RH); tnsVertex2d(ui->R, ui->U+LA_M+LA_RH);
     tnsVertex2d(ui->R, ui->U); tnsVertex2d(ui->L, ui->U);
     tnsPackAs(GL_TRIANGLE_FAN);
 
@@ -701,7 +701,7 @@ void la_AnimationActionDrawCanvas(laBoxedTheme *bt, laAction *aa, laUiItem* ui){
         tnsPackAs(GL_TRIANGLE_FAN);
         tnsFlush(); glLineWidth(2);
         for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){
-            real ku=ui->U+bt->TP+row*LA_RH-ex->PanY,kb=ku+LA_RH;
+            real ku=ui->U+LA_M+row*LA_RH-ex->PanY,kb=ku+LA_RH;
             for(laActionKey* ak=ac->Keys.pFirst;ak;ak=ak->Item.pNext){
                 real kl=tl+ak->At*FW*ex->ZoomX-ex->PanX, kr=tl+(ak->At+1)*FW*ex->ZoomX-ex->PanX;
                 if(ak->Selected) tnsColor4dv(laAccentColor(LA_BT_TEXT_ACTIVE));
@@ -733,12 +733,12 @@ void la_AnimationActionDrawCanvas(laBoxedTheme *bt, laAction *aa, laUiItem* ui){
         cx=tl+(aa->PlayHead*aa->FrameCount+FrameFix)*FW*ex->ZoomX-ex->PanX; tnsVertex2d(cx, ui->U); tnsVertex2d(cx, ui->B);
         tnsPackAs(GL_LINES); glLineWidth(3); tnsFlush(); glLineWidth(1);
 
-        char buf[32]; sprintf(buf,"%d",curframe); real tlen=tnsStringGetDimension(buf,0,0,0,0,0)+bt->LP+bt->RP;
+        char buf[32]; sprintf(buf,"%d",curframe); real tlen=tnsStringGetDimension(buf,0,0,0,0,0)+LA_M+LA_M;
         tnsColor4dv(laAccentColor(LA_BT_TEXT_ACTIVE));
         tnsVertex2d(cx, ui->U+LA_RH); tnsVertex2d(cx+tlen, ui->U+LA_RH);
         tnsVertex2d(cx+tlen, ui->U); tnsVertex2d(cx, ui->U);
         tnsPackAs(GL_TRIANGLE_FAN);
-        tnsDrawStringAuto(buf,laThemeColor(bt,LA_BT_TEXT_ACTIVE),cx+bt->LP,cx+LA_RH*2,ui->U+bt->TP,0);
+        tnsDrawStringAuto(buf,laThemeColor(bt,LA_BT_TEXT_ACTIVE),cx+LA_M,cx+LA_RH*2,ui->U+LA_M,0);
         tnsPackAs(GL_TRIANGLE_FAN); tnsUseNoTexture();
     }
 
@@ -748,11 +748,11 @@ void la_AnimationActionDrawCanvas(laBoxedTheme *bt, laAction *aa, laUiItem* ui){
         tnsVertex2d(lr, ui->B); tnsVertex2d(ll, ui->B);
         tnsPackAs(GL_TRIANGLE_FAN);
         if(!aa){
-            tnsDrawStringAuto("No action selected",laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->BP,0);
+            tnsDrawStringAuto("No action selected",laThemeColor(bt,LA_BT_TEXT),ll+LA_M,lr-LA_M,ui->U+LA_M,0);
         }else{ int row=1;
-            tnsDrawStringAuto(SSTR(aa->Name),laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->BP,0);
+            tnsDrawStringAuto(SSTR(aa->Name),laThemeColor(bt,LA_BT_TEXT),ll+LA_M,lr-LA_M,ui->U+LA_M,0);
             for(laActionChannel* ac=aa->Channels.pFirst;ac;ac=ac->Item.pNext){ if(!ac->AP){ continue; }
-                tnsDrawStringAuto(SSTR(ac->AP->CachedName),laThemeColor(bt,LA_BT_TEXT),ll+bt->LP,lr-bt->RP,ui->U+bt->TP+row*LA_RH-ex->PanY,0);
+                tnsDrawStringAuto(SSTR(ac->AP->CachedName),laThemeColor(bt,LA_BT_TEXT),ll+LA_M,lr-LA_M,ui->U+LA_M+row*LA_RH-ex->PanY,0);
                 row++;
             }
         }

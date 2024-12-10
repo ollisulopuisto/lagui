@@ -593,6 +593,7 @@ STRUCTURE(LA){
     real MarginSize;
     int UiRowHeight;
     int ScaledUiRowHeight;
+    int ScaledMargin;
     real UiScale;
     void *ToPanel;
 
@@ -677,6 +678,7 @@ STRUCTURE(LA){
 
     int example_int;
     laSafeString* example_string;
+    int DetachedViewSwitch;
 };
 
 #define LA_KM_SEL_UI_EXTRA 1
@@ -864,13 +866,6 @@ STRUCTURE(laBoxedTheme){
     real Alpha;
 
     int TextAlign;
-
-    int Margins[4]; 
-    int Paddings[4];
-
-    //Don't change order
-    int LM, RM, TM, BM; 
-    int LP, RP, TP, BP;
 
     laBoxedTheme **BackRef;
     laTheme* Parent;
@@ -2564,7 +2559,6 @@ void laMakeExtraColumns(laUiItem *ui, u8bit HowMany, ...);
 
 int la_UiInBoundEx(laUiItem *ui, laUiListDraw *uild);
 
-void la_DestroyUiRange(laUiList *uil, laUiItem *Begin, laUiItem *End);
 void la_ClearUiSpecificData(laUiItem *ui);
 laUiItem *la_UpdatePropDisplay(laUiItem *ui, laPropPack *Base, const char *Path, laUiDefineFunc Template, laWidget* Widget, char* instructions);
 laUiItem *la_UpdateLabelDisplay(laUiItem *ui, laUiDefineFunc Template, char *Content);
@@ -2581,9 +2575,7 @@ laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer,
 void la_DestroyTheme(laTheme* t);
 laTheme *laDesignTheme(const char *Name, const char *AuthorName);
 laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** BackRef,
-                                 real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha,
-                                 real TopMargin,  real LeftMargin,  real RightMargin,  real BottomMargin,
-                                 real TopPadding, real LeftPadding, real RightPadding, real BottomPadding);
+                                 real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha);
 laTheme *laGetTheme(const char *ThemeName);
 laBoxedTheme *laGetBoxedTheme(const char *ThemeName, const char *BoxName);
 real* laThemeColor(laBoxedTheme* bt, int which);
@@ -2803,3 +2795,5 @@ extern laProp _P_LA_USE_INSTANCE_ONLY;
 #define LA_RH2 ((int)(MAIN.ScaledUiRowHeight/2))
 #define LA_SCROLL_W ((int)(MAIN.ScaledUiRowHeight * 0.67))
 #define LA_SEAM_W ((int)(MAIN.ScaledUiRowHeight * 0.15))
+
+#define LA_M (MAIN.ScaledMargin)

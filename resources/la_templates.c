@@ -732,16 +732,12 @@ void laui_BoxedThemeItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_Thi
     laShowItemFull(uil, cr, Base, "name", LA_WIDGET_STRING_PLAIN, 0 ,0,0);
 
     bracket = laOnConditionToggle(uil, cl, 0, 0, 0, 0, 0);{
-        laShowItem(uil, cr, Base, "normal");
-        laShowItem(uil, cr, Base, "active");
-        laShowItem(uil, cr, Base, "border");
-        laShowItem(uil, cr, Base, "text");
-        laShowItem(uil, cr, Base, "text_active");
-        laShowItem(uil, cr, Base, "alpha");
-        laShowLabel(uil,crl,"Margins:",0,0);
-        laShowItem(uil, crl, Base, "margins")->Flags=LA_UI_FLAGS_TRANSPOSE;
-        laShowLabel(uil,crr,"Paddings:",0,0);
-        laShowItem(uil, crr, Base, "paddings")->Flags=LA_UI_FLAGS_TRANSPOSE;
+        laShowItem(uil, crl, Base, "normal");
+        laShowItem(uil, crr, Base, "active");
+        laShowItem(uil, crl, Base, "border");
+        laShowItem(uil, crr, Base, "alpha");
+        laShowItem(uil, crl, Base, "text");
+        laShowItem(uil, crr, Base, "text_active");
     }
     laEndCondition(uil, bracket);
 }
@@ -1245,8 +1241,8 @@ void laui_RackPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     laColumn* c=laFirstColumn(uil); laRackPage* r=This->EndInstance;
     laUiItem* b=laOnConditionThat(uil,c,laPropExpression(This,"has_rack"));{
         laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
-            laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; gu->HeightCoeff=-1; g->State=LA_UI_ACTIVE;
-            laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,r?r->RackType:0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
+            laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; g->State=LA_UI_ACTIVE; gu->HeightCoeff=-1; 
+            laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,r?r->RackType:0); hui->Expand=15; //hui->Flags|=LA_UI_FLAGS_NO_DECAL;
         }
     }laElse(uil,b);{
         laShowItemFull(uil,c,This,"add_rack",0,0,0,0);

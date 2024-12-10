@@ -2033,8 +2033,8 @@ int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
         laUiList* uuil=ex->Ptr1; laUiItem* upui=ex->Ptr2;
         if(upui){ laPanUiListFree(uuil, ex->LastX-e->x, ex->LastY-e->y);
             //if(uuil->HeightCoeff){
-                if(uuil->B-upui->Page->PanY<upui->TB-(*p->BT)->BM-LA_SCROLL_W){
-                    upui->Page->PanY = (uuil->B-upui->TB+(*p->BT)->BM+LA_SCROLL_W);
+                if(uuil->B-upui->Page->PanY<upui->TB-LA_M-LA_SCROLL_W){
+                    upui->Page->PanY = (uuil->B-upui->TB+LA_M+LA_SCROLL_W);
                     if(upui->Page->PanY<0){upui->Page->PanY=0;}
                 }
             //}
@@ -2076,11 +2076,11 @@ int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
                 while (lip && upui){
                     if(uuil->AllowScale){ if((ran=laScaleUiList(uuil, 1.0f-dir*0.1, upui->L, upui->R, upui->U, upui->B))){ laRecalcCurrentPanel(); break;} }
                     else{ if((ran=laPanUiListAuto(uuil, 0, dir*MAIN.ScrollingSpeed*LA_RH,
-                                uuil->L, upui->R-(uuil->ScrollerShownV?(LA_SCROLL_W+(*p->BT)->RM):0),
-                                uuil->U, upui->B-(*upui->Type->Theme)->BM-(uuil->ScrollerShownH?(LA_SCROLL_W+(*p->BT)->BM):0)))) break; }
+                                uuil->L, upui->R-(uuil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
+                                uuil->U, upui->B-LA_M-(uuil->ScrollerShownH?(LA_SCROLL_W+LA_M):0)))) break; }
                     lip=lip->Item.pPrev; uuil=lip->uil;  upui=lip->Item.pPrev?((laUiListRecord*)lip->Item.pPrev)->pui:0; 
                 }
-                if(!ran) laPanUiListAuto(p->MenuRefer?p->MenuRefer:&p->UI, 0, dir*MAIN.ScrollingSpeed*LA_RH, 0, p->W, p->TitleBar.B+(*p->BT)->TM, p->H-(*p->BT)->BM);
+                if(!ran) laPanUiListAuto(p->MenuRefer?p->MenuRefer:&p->UI, 0, dir*MAIN.ScrollingSpeed*LA_RH, 0, p->W, p->TitleBar.B+LA_M, p->H-LA_M);
                 laRedrawCurrentPanel();
                 ret= 1;
             }
@@ -2143,7 +2143,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
             uid->Ptr1 = suil; uid->Ptr2 = pui;
             uid->TargetIndexVali = 3;
             uid->LastX = e->x; uid->LastY = e->y;
-            uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*(*p->BT)->RM)?1:0;
+            uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*LA_M)?1:0;
             return LA_RUNNING;
         }
     }
@@ -2199,9 +2199,9 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
                                         (pui?la_ScrollerHorizontalPan(e->x - uid->LastX, p, uid->Ptr1, uid->Ptr2):0);
             uid->Dragging = (int)uid->TargetIndexValf; uid->TargetIndexValf-=uid->Dragging;
             int pV=uid->Dragging*IsVertical, pH=uid->Dragging*(!IsVertical);
-            if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-(*p->BT)->BM);
-            else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+(*p->BT)->RM):0),
-                                           suil->U, pui->B-(*p->BT)->BM-(suil->ScrollerShownH?(LA_SCROLL_W+(*p->BT)->BM):0));
+            if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-LA_M);
+            else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
+                                           suil->U, pui->B-LA_M-(suil->ScrollerShownH?(LA_SCROLL_W+LA_M):0));
             uid->LastX = e->x; uid->LastY = e->y;
             laRedrawCurrentPanel();
             return LA_RUNNING;
@@ -2252,7 +2252,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
             uid->Ptr1 = suil; uid->Ptr2 = pui;
             uid->TargetIndexVali = 3;
             uid->LastX = e->x; uid->LastY = e->y;
-            uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*(*p->BT)->RM)?1:0;
+            uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*LA_M)?1:0;
             return LA_RUNNING;
         }
     }
@@ -2271,9 +2271,9 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
                                         (pui?la_ScrollerHorizontalPan(e->x - uid->LastX, p, uid->Ptr1, uid->Ptr2):0);
             uid->Dragging = (int)uid->TargetIndexValf; uid->TargetIndexValf-=uid->Dragging;
             int pV=uid->Dragging*IsVertical, pH=uid->Dragging*(!IsVertical);
-            if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-(*p->BT)->BM);
-            else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+(*p->BT)->RM):0),
-                                           suil->U, pui->B-(*p->BT)->BM-(suil->ScrollerShownH?(LA_SCROLL_W+(*p->BT)->BM):0));
+            if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-LA_M);
+            else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
+                                           suil->U, pui->B-LA_M-(suil->ScrollerShownH?(LA_SCROLL_W+LA_M):0));
             uid->LastX = e->x; uid->LastY = e->y;
             laRedrawCurrentPanel();
             return LA_RUNNING;
@@ -2346,7 +2346,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
             uid->Ptr1 = suil; uid->Ptr2 = pui;
             uid->TargetIndexVali = 3;
             uid->LastX = e->x; uid->LastY = e->y;
-            uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*(*p->BT)->RM)?1:0;
+            uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*LA_M)?1:0;
             return LA_RUNNING;
         }
     }
@@ -2400,9 +2400,9 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
                                         (pui?la_ScrollerHorizontalPan(e->x - uid->LastX, p, uid->Ptr1, uid->Ptr2):0);
             uid->Dragging = (int)uid->TargetIndexValf; uid->TargetIndexValf-=uid->Dragging;
             int pV=uid->Dragging*IsVertical, pH=uid->Dragging*(!IsVertical);
-            if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-(*p->BT)->BM);
-            else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+(*p->BT)->RM):0),
-                                           suil->U, pui->B-(*p->BT)->BM-(suil->ScrollerShownH?(LA_SCROLL_W+(*p->BT)->BM):0));
+            if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-LA_M);
+            else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
+                                           suil->U, pui->B-LA_M-(suil->ScrollerShownH?(LA_SCROLL_W+LA_M):0));
             uid->LastX = e->x; uid->LastY = e->y;
             laRedrawCurrentPanel();
             return LA_RUNNING;
