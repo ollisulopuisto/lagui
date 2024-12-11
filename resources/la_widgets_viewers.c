@@ -803,7 +803,7 @@ int OPMOD_Canvas(laOperator *a, laEvent *e){
     laListHandle Locals = {0};
     int px = e->x, py = e->y;
 
-    if (!laIsInUiItem(ui, e->x, e->y) && !ex->Dragging){
+    if (!laIsInUiItem(ui, a, e->x, e->y) && !ex->Dragging){
         ex->OnX = INT_MAX; ex->OnY = INT_MAX; if(ui->State!=LA_UI_NORMAL){ ui->State=LA_UI_NORMAL; laRedrawCurrentPanel(); }
         return LA_FINISHED_PASS;
     }

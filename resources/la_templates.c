@@ -1242,7 +1242,7 @@ void laui_RackPage(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn 
     laUiItem* b=laOnConditionThat(uil,c,laPropExpression(This,"has_rack"));{
         laUiItem* g=laMakeGroup(uil,c,"Racks",0);{ g->Flags|=/*LA_UI_FLAGS_NO_GAP|LA_UI_FLAGS_NO_DECAL|*/LA_UI_FLAGS_NODE_CONTAINER;
             laUiList* gu=g->Page; laColumn* gc=laFirstColumn(gu); gu->AllowScale=1; g->State=LA_UI_ACTIVE; gu->HeightCoeff=-1; 
-            laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,r?r->RackType:0); hui->Expand=15; //hui->Flags|=LA_UI_FLAGS_NO_DECAL;
+            laUiItem* hui=laShowItemFull(gu,gc,This,"racks",0,0,laui_NodeRack,r?r->RackType:0); hui->Expand=15; hui->Flags|=LA_UI_FLAGS_NO_DECAL;
         }
     }laElse(uil,b);{
         laShowItemFull(uil,c,This,"add_rack",0,0,0,0);
@@ -1282,7 +1282,7 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
     muil = laMakeMenuPage(uil, cr, "☰ Menu"); mc = laFirstColumn(muil);
     laShowItem(muil, mc, 0, "LA_restore_factory");
     laUiItem* ui=laShowLabel(uil,cl,"Save on exit:",0,0); ui->Expand=1; ui->Flags|=LA_TEXT_ALIGN_RIGHT;
-    laShowItemFull(uil,cl,0,"la.user_preferences.save_preferences_on_exit",LA_WIDGET_ENUM_HIGHLIGHT,"text=🞆",0,0);
+    laShowItemFull(uil,cl,0,"la.user_preferences.save_preferences_on_exit",LA_WIDGET_ENUM_HIGHLIGHT,0,0,0)->Flags|=LA_UI_FLAGS_ICON;
     laEndRow(uil,b);
     laShowItem(uil, cr, 0, "LA_save_user_preferences")->Expand = 1;
 

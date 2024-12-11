@@ -905,14 +905,14 @@ void lstClearPointer(laListHandle *h){
     }
 }
 void lstGeneratePointerList(laListHandle *from1, laListHandle *from2, laListHandle *to){
-    laListItemPointer *lip = from2 ? from2->pLast : 0;
+    laListItemPointer *lip = from1 ? from1->pLast : 0;
 
     while (lip){
         lstPushPointer(to, lip->p);
         lip = lip->pPrev;
     }
 
-    lip = from1 ? from1->pLast : 0;
+    lip = from2 ? from2->pLast : 0;
 
     while (lip){
         lstPushPointer(to, lip->p);

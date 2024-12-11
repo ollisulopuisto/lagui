@@ -2080,7 +2080,10 @@ int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
                                 uuil->U, upui->B-LA_M-(uuil->ScrollerShownH?(LA_SCROLL_W+LA_M):0)))) break; }
                     lip=lip->Item.pPrev; uuil=lip->uil;  upui=lip->Item.pPrev?((laUiListRecord*)lip->Item.pPrev)->pui:0; 
                 }
-                if(!ran) laPanUiListAuto(p->MenuRefer?p->MenuRefer:&p->UI, 0, dir*MAIN.ScrollingSpeed*LA_RH, 0, p->W, p->TitleBar.B+LA_M, p->H-LA_M);
+                if(!ran){
+                    laUiList* pan_uil=p->MenuRefer?p->MenuRefer:&p->UI;
+                    laPanUiListAuto(pan_uil, 0, dir*MAIN.ScrollingSpeed*LA_RH, 0, p->W, pan_uil->U, p->H-LA_M);
+                }
                 laRedrawCurrentPanel();
                 ret= 1;
             }
@@ -2151,7 +2154,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     if(la_ScrollPanel(uid,p,e))return LA_RUNNING;
 
     if (!p->Mode || (IsTop && !uid->TargetIndexVali)){
-        if(y<p->TitleBar.B){ ui = la_DetectUiItemRecursive(&p->TitleBar, x, y, 10000, &Locals, 0); }
+        if(y<p->UI.U){ ui = la_DetectUiItemRecursive(&p->TitleBar, x, y, 10000, &Locals, 0); }
         elif (!ui && (!NoPrimaryUI)){
             lstClearPointer(&Locals);
             ui = la_DetectUiItemRecursive(&p->UI, x, y, 10000, &Locals, 0);

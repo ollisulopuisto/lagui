@@ -2260,11 +2260,6 @@ int la_DetectColumn(laUiItem *ui, int LocalX, int Total){
     return (int)((real)(LocalX - ui->L) / (real)(ui->R - ui->L) * (real)Total);
 }
 
-int la_RejectByUiList(laUiItem*ui, laOperator* a, laEvent* e){
-    laListItemPointer* lip=a->LocalUiLists.pLast; if(!lip) return 0;
-    laUiList* uil=lip->p;
-}
-
 laColumn *la_DetectSplit(laColumn *Root, int LocalX){
     laColumn *result = 0;
     if (!Root->LS) return 0;
@@ -2390,7 +2385,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
     int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER || ui->Flags&LA_UI_FLAGS_VALUE_METER;
 
-    if (!laIsInUiItem(ui, e->x, e->y) && !ui->Extra->On){
+    if (!laIsInUiItem(ui, a, e->x, e->y) && !ui->Extra->On){
         ui->State = LA_UI_NORMAL;
         if (ui->Extra) ui->Extra->On = 0;
         laRedrawCurrentPanel();
@@ -2408,7 +2403,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
     if (e->type == LA_L_MOUSE_DOWN){
         if (laIsPropertyReadOnly(&ui->PP)) return LA_RUNNING_PASS;
         if (uit->Edit){
-            if (!laIsInUiItem(ui, e->x, e->y)){
+            if (!laIsInUiItem(ui, a, e->x, e->y)){
                 strEndEdit(&uit->Edit, 1);
                 uit->On = 0;
                 laRedrawCurrentPanel(); la_DisplayKeyboard(0);
@@ -2513,7 +2508,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
     int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER || ui->Flags&LA_UI_FLAGS_VALUE_METER;
 
-    if (!laIsInUiItem(ui, e->x, e->y) && !ui->Extra->On && !NoTooltip){
+    if (!laIsInUiItem(ui, a, e->x, e->y) && !ui->Extra->On && !NoTooltip){
         ui->State = LA_UI_NORMAL;
         ui->Extra->On = 0;
         laRedrawCurrentPanel();
@@ -2530,7 +2525,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
 
     if (e->type == LA_L_MOUSE_DOWN){
         if (uit->Edit){
-            if (!laIsInUiItem(ui, e->x, e->y)){
+            if (!laIsInUiItem(ui, a, e->x, e->y)){
                 strEndEdit(&uit->Edit, 1);
                 uit->On = 0;
                 laRedrawCurrentPanel(); la_DisplayKeyboard(0);
@@ -2631,7 +2626,7 @@ int OPMOD_FloatColor(laOperator *a, laEvent *e){
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
 
-    if (!laIsInUiItem(ui, e->x, e->y)){
+    if (!laIsInUiItem(ui, a, e->x, e->y)){
         return LA_FINISHED_PASS;
     }
 
@@ -2679,7 +2674,7 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
     real PickerPos[2];
     real abso;
 
-    if (!laIsInUiItem(ui, e->x, e->y) && !es->Dragging){
+    if (!laIsInUiItem(ui, a, e->x, e->y) && !es->Dragging){
         return LA_FINISHED_PASS;
     }
 
@@ -2766,7 +2761,7 @@ int OPMOD_EnumSelector(laOperator *a, laEvent *e){
         return LA_RUNNING;
     }
 
-    if (!laIsInUiItem(ui, e->x, e->y) && !uit->On){ return LA_FINISHED_PASS; }
+    if (!laIsInUiItem(ui, a, e->x, e->y) && !uit->On){ return LA_FINISHED_PASS; }
     
     if (e->type == LA_TIME_IDLE && !NoTooltip && !uit->On){
         int GX = e->x, GY = e->y; laLocalToWindow(a, a->ToPanel, &GX, &GY);
@@ -2855,7 +2850,7 @@ int OPMOD_Button(laOperator *a, laEvent *e){
 
     if ((e->type == LA_KEY_DOWN && e->key==LA_KEY_ESCAPE) || e->type == LA_INPUT) return LA_FINISHED; //debug
 
-    if (!laIsInUiItem(ui, e->x, e->y) /*&& ui->State!= LA_UI_ACTIVE*/){
+    if (!laIsInUiItem(ui, a, e->x, e->y) /*&& ui->State!= LA_UI_ACTIVE*/){
         ui->State = LA_UI_NORMAL;
         laRedrawCurrentPanel();
         return LA_FINISHED_PASS;
@@ -2950,7 +2945,7 @@ int OPMOD_MenuItem(laOperator *a, laEvent *e){
         return LA_RUNNING_PASS;
     }
 
-    if (!laIsInUiItem(ui, e->x, e->y) && ui->State != LA_UI_ACTIVE){
+    if (!laIsInUiItem(ui, a, e->x, e->y) && ui->State != LA_UI_ACTIVE){
         ui->State = LA_UI_NORMAL;
         laRedrawCurrentPanel();
         return LA_FINISHED_PASS;
@@ -2975,7 +2970,7 @@ int OPMOD_ConditionToggle(laOperator *a, laEvent *e){
     laGeneralUiExtraData *uit = a->CustomData;
     int Away = 0;
 
-    if (!laIsInUiItem(ui, e->x, e->y) /*&& ui->State!= LA_UI_ACTIVE*/){
+    if (!laIsInUiItem(ui, a, e->x, e->y) /*&& ui->State!= LA_UI_ACTIVE*/){
         return LA_FINISHED_PASS;
     }
 
@@ -2999,7 +2994,7 @@ int OPMOD_SingleLineString(laOperator *a, laEvent *e){
     int IsTerminal=ui->Flags&LA_UI_FLAGS_TERMINAL_INPUT;
     int ImmediateInput=ui->Flags&LA_UI_FLAGS_IMMEDIATE_INPUT;
 
-    if (!laIsInUiItem(ui, e->x, e->y)){
+    if (!laIsInUiItem(ui, a, e->x, e->y)){
         if (ui->State != LA_UI_EDITING){
             ui->State = LA_UI_NORMAL;
             laRedrawCurrentPanel();
@@ -3102,7 +3097,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
 
-    if (!laIsInUiItem(ui, e->x, e->y) && !es->Dragging){
+    if (!laIsInUiItem(ui, a, e->x, e->y) && !es->Dragging){
         if ((e->type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
             buf=strGetEditString(es->Edit, 0); laSetString(&ui->PP, buf); free(buf);
             laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
@@ -3218,7 +3213,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
   laUiList *ToUil =
       a->ToPanel->MenuRefer ? a->ToPanel->MenuRefer : &a->ToPanel->UI;
 
-  if (!laIsInUiItem(ui, e->x, e->y) /* || e->y>(ui->Subs.pFirst?((laUiList*)ui->Subs.pFirst)->HeightCoeff:10000)*/){
+  if (!laIsInUiItem(ui, a, e->x, e->y) /* || e->y>(ui->Subs.pFirst?((laUiList*)ui->Subs.pFirst)->HeightCoeff:10000)*/){
     return LA_FINISHED_PASS;
   }
 
@@ -3227,11 +3222,12 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
     return LA_FINISHED_PASS;
   }
   uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
-  if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target) {
-    //printf("%d %d EXITC\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target, uil);
-    return LA_FINISHED;
-  }
-
+  //if (uil != ((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target) {
+  //  printf("%d %d EXITC\n",((laUiListDrawItem *)a->LocalUiLists.pFirst)->Target->U, uil->U);
+  //  uil = la_DetectUiListRecursive(ToUil, lx, ly, 10000, 0, 0, 0, 0, 0);
+  //  return LA_FINISHED;
+  //}
+//
   if (e->type & LA_MOUSE_EVENT) {
     laUiList *sub;
     laUiItem *tui;
@@ -3315,7 +3311,7 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
         return LA_RUNNING_PASS;
     }
 
-    if (!laIsInUiItem(ui, e->x, e->y)){
+    if (!laIsInUiItem(ui, a, e->x, e->y)){
         return LA_FINISHED;
     }
 
@@ -3372,7 +3368,7 @@ int OPMOD_ColumnAdjuster(laOperator *a, laEvent *e){
 
     c = uit->Ptr1 ? uit->Ptr1 : la_DetectSplit(ui->C, e->x);
     if(c){ laSetWindowCursor(LA_LEFT_AND_RIGHT); }else{ laSetWindowCursor(LA_ARROW); }
-    if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y)||!c)){
+    if ((!uit->Dragging) && (!laIsInUiItem(ui, a, e->x, e->y)||!c)){
         //printf("done\n");
         laSetWindowCursor(LA_ARROW);
         return LA_FINISHED_PASS;
@@ -3417,7 +3413,7 @@ int OPMOD_NodeSocket(laOperator *a, laEvent *e){
     if(pc==LA_PC_SOCKET_IN)   { PCFind=LA_PC_SOCKET_OUT; }
     elif(pc==LA_PC_SOCKET_OUT){ PCFind=LA_PC_SOCKET_IN; }
 
-    if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y))){ return LA_FINISHED_PASS; }
+    if ((!uit->Dragging) && (!laIsInUiItem(ui, a, e->x, e->y))){ return LA_FINISHED_PASS; }
 
     if (e->type==LA_TIME_IDLE){ return LA_RUNNING; }
     if (e->type == LA_L_MOUSE_DOWN){
@@ -3493,7 +3489,7 @@ int OPMOD_HeightAdjuster(laOperator *a, laEvent *e){
     int lx=e->x,ly=e->y;
     int ClickedVal=0;
 
-    if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y))){ return LA_FINISHED_PASS; }
+    if ((!uit->Dragging) && (!laIsInUiItem(ui, a, e->x, e->y))){ return LA_FINISHED_PASS; }
 
     if (e->type == LA_L_MOUSE_DOWN || e->type==LA_R_MOUSE_DOWN){
         uit->Dragging=1; uit->LastY=e->y; uit->On=0; uit->TargetIndexVali=e->type==LA_L_MOUSE_DOWN?(ui->State==LA_BT_ACTIVE?2:1):2; uit->HeightCoeff=1;
@@ -3515,7 +3511,7 @@ int OPMOD_MouseActionReporter(laOperator *a, laEvent *e){
     laUiItem *ui = a->Instance;
     laBoxedTheme *bt = (*ui->Type->Theme);
 
-    if (!laIsInUiItem(ui, e->x, e->y)){ return LA_FINISHED_PASS; }
+    if (!laIsInUiItem(ui, a, e->x, e->y)){ return LA_FINISHED_PASS; }
 
     if (!(e->type&LA_MOUSE_EVENT)){ return LA_RUNNING_PASS; }
     if (e->type==LA_MOUSEMOVE){ return LA_RUNNING_PASS; }
@@ -3615,7 +3611,7 @@ int OPMOD_ValueMapper(laOperator *a, laEvent *e){
     real x=(real)(e->x-ui->L)/w,y=(real)(ui->B-e->y)/h;
     int ClickedVal=0;
 
-    if ((!uit->Dragging) && (!laIsInUiItem(ui, e->x, e->y))){ return LA_FINISHED_PASS; }
+    if ((!uit->Dragging) && (!laIsInUiItem(ui, a, e->x, e->y))){ return LA_FINISHED_PASS; }
 
     laValueMapper* vm=ui->PP.EndInstance;
 

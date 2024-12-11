@@ -807,7 +807,9 @@ STRUCTURE(laUiList){
     laListItem Item;
     int L, R, U, B;
     int TL, TR, TU, TB;
-    real PanX, PanY; //Pan Up/Left Is Positive
+    int FL,FR,FU,FB; // Final cropped border in panel coord
+    int LimH; // After UI calc
+    real PanX, PanY; // Pan Up/Left Is Positive
     laListHandle UiItems;
     laListHandle Columns;
     laListHandle *ShareColumns;
@@ -849,7 +851,6 @@ STRUCTURE(laUiListDrawItem){
     laListItem Item;
     laUiList *Target;
     int L, R, U, B, XP, YP, DifX, DifY;
-    int ExtraPanX;
     real Scale;
 };
 
@@ -2592,7 +2593,7 @@ void la_RefreshThemeColor(laTheme* th);
 #define LA_COLOR3_TO_HEX(c) (((int)((c)[0]*255)<<16)|((int)((c)[1]*255)<<8)|((int)((c)[2]*255)<<0))
 #define LA_COLOR3_TO_RGB(c) (RGB((int)((c)[0]*255),(int)((c)[1]*255),(int)((c)[2]*255)))
 
-int laIsInUiItem(laUiItem *ui, int x, int y);
+int laIsInUiItem(laUiItem *ui, laOperator* a, int x, int y);
 int laIsInBound(int x, int y, int l, int r, int u, int b);
 laUiItem *la_DetectUiItemRecursive(laUiList *uil, int x, int y, int LimB, laListHandle *LocalBuf, int Deep);
 laUiItem *la_DetectSocketRecursive(laUiList* uil, int x, int y, int LimB, laPropContainer* PCInOrOut);
