@@ -2347,6 +2347,9 @@ int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui){
 
 int OPINV_UiItem(laOperator *a, laEvent *e){
     laUiItem *ui = a->Instance;
+    if (!laIsInUiItem(ui, a, e->x, e->y)){
+        return LA_FINISHED;
+    }
     a->CustomData = ui->Extra;
     return LA_RUNNING;
 }

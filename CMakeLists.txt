@@ -125,6 +125,7 @@ set(LAGUI_FONTS
     "fonts/NotoSansMono-Regular.ttf"
     "fonts/NotoSansSymbols-Regular.ttf"
     "fonts/NotoSansSymbols2-Regular.ttf"
+    "fonts/NotoSansMath-Regular.ttf"
 )
 
 add_library(lagui ${HEADER_FILES} ${SOURCE_FILES})

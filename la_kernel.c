@@ -1353,6 +1353,7 @@ int laGetReadyWith(laInitArguments* ia){
     LOAD_FONT("NotoEmoji-Regular.ttf");
     LOAD_FONT("NotoSansSymbols-Regular.ttf");
     LOAD_FONT("NotoSansSymbols2-Regular.ttf");
+    LOAD_FONT("NotoSansMath-Regular.ttf");
     //LOAD_FONT("NotoMusic-Regular.ttf");
     //LOAD_FONT("NotoSansEgyptianHieroglyphs-Regular.ttf);
     if(!tnsLoadSystemFontMono(MAIN.SysFontDir, "NotoSansMono-Regular.ttf")) logPrintNew("Can't load font \"NotoSansMono-Regular.ttf\"\n");;
@@ -2393,11 +2394,12 @@ int la_SetUpUiListMatrix(laUiListDraw *uild, laUiList *Target, int _L, int _R, i
         return 0;
     }
 
-    tnsViewportWithScissor(uildi->L-1, PanelH - uildi->B, uildi->R - uildi->L+1, uildi->B - uildi->U-1);
-    tnsOrtho(Target->L + Target->PanX + uildi->DifX-1,
-             Target->L + Target->PanX + uildi->DifX+1+ (uildi->R - uildi->L),
-             Target->U + Target->PanY + uildi->DifY+ (uildi->B - uildi->U),
-             Target->U + Target->PanY + uildi->DifY+1,
+    int Pad=1;
+    tnsViewportWithScissor(uildi->L-Pad, PanelH - uildi->B-Pad, uildi->R - uildi->L+Pad*2, uildi->B - uildi->U+Pad*2);
+    tnsOrtho(Target->L + Target->PanX + uildi->DifX-Pad,
+             Target->L + Target->PanX + uildi->DifX+Pad+ (uildi->R - uildi->L),
+             Target->U + Target->PanY + uildi->DifY+Pad+ (uildi->B - uildi->U),
+             Target->U + Target->PanY + uildi->DifY-Pad,
              -100, 100);
 
     lstPushItem(&uild->Items, uildi);
@@ -6000,13 +6002,13 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
         }
 
 
-        if(!RowMode){ ui->TL = ui->C->IL + (NoGap?-LA_M:LA_M); ui->TR = ui->C->IR - (NoGap?-LA_M:LA_M); }
+        if(!RowMode){ ui->TL = ui->C->IL + (NoGap?0:LA_M); ui->TR = ui->C->IR - (NoGap?0:LA_M); }
 
         int GB=0;
-        if (ui->Type == _LA_UI_FIXED_GROUP && ui->Page->HeightCoeff < 0 && ui->Flags&LA_UI_FLAGS_PREFER_BOTTOM){ GB=ui->Page->TB-ui->Page->PanY; }
+        if (ui->Type == _LA_UI_FIXED_GROUP && ui->Page->HeightCoeff < 0 && ui->Flags&LA_UI_FLAGS_PREFER_BOTTOM){ GB=ui->Page->TB-ui->Page->PanY-LA_M; }
 
         H = ui->Type->GetHeight ? ui->Type->GetHeight(ui) : 1;
-        ui->TU = ui->C->B + (NoGap?-LA_M:LA_M);
+        ui->TU = ui->C->B + (NoGap?0:LA_M);
         if (H < 0){
             if(B){ H = B + (H+1) * LA_RH - ui->TU-LA_M+((H<-1)?-LA_M:0); }
             else{ H=LA_RH; }
@@ -6154,8 +6156,8 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                     if(!Template) Template=laui_SubPropInfoDefault;
                     //ui->Template = Template;
                     int EraseWidth=(ui->Type == _LA_UI_COLLECTION_SELECTOR)?LA_RH:0;
-                    int TopPad = (ui->Type == _LA_UI_COLLECTION_SINGLE)?(NoDecal?-LA_M:LA_M):-LA_M;
-                    int SidePad = NoDecal?-LA_M:LA_M;
+                    int TopPad = (ui->Type == _LA_UI_COLLECTION_SINGLE)?(NoDecal?0:LA_M):-LA_M;
+                    int SidePad = NoDecal?0:LA_M;
                     if (!ui->Subs.pFirst && TInstance){
                         la_AddInstancePage(ui, TInstance, 0);
                         la_CalcUiTopInfluence(&uil->Columns, ui);
@@ -6239,7 +6241,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
             }else ui->TB = ui->TU + H;
         }
 
-        if (ui->TB > Lowest && (!NoHeight)) Lowest = ui->TB + (bt ? (NoGap?-LA_M:LA_M) : 0);
+        if (ui->TB > Lowest && (!NoHeight)) Lowest = ui->TB + (bt ? (NoGap?0:LA_M) : 0);
         if(!RowMode){
             if(!NoHeight) la_CalcUiItemInfluence(&uil->Columns, ui);
         }else{
@@ -6383,10 +6385,11 @@ laUiList *la_FindSubListWithInstance(laUiItem *ui, void *Instance){
 
 void la_DrawUiListArrows(laUiList *uil, int L, int R, int U, int B, real* color){
     int mx=(L+R)/2; int my=(U+B)/2;
-    if(uil->R-uil->PanX>R){ tnsDrawStringAuto("▷", color, R-LA_RH, R, my-LA_RH2, LA_TEXT_ALIGN_RIGHT); }
-    if(uil->L-uil->PanX<L){ tnsDrawStringAuto("◁", color, L, L+LA_RH, my-LA_RH2, LA_TEXT_ALIGN_LEFT); }
-    if(uil->U-uil->PanY<U){ tnsDrawStringAuto("△", color, mx-LA_RH2, mx+LA_RH2, U, LA_TEXT_ALIGN_CENTER); }
-    if(uil->B-uil->PanY>B){ tnsDrawStringAuto("▽", color, mx-LA_RH2, mx+LA_RH2, B-LA_RH, LA_TEXT_ALIGN_CENTER); }
+    int PadR=uil->ScrollerShownV?LA_SCROLL_W+LA_M*2:0;
+    if(uil->R-uil->PanX>R){ tnsDrawStringAuto("⯈", color, R-PadR-LA_RH, R-PadR, my-LA_RH2, LA_TEXT_ALIGN_RIGHT|LA_TEXT_SHADOW); }
+    if(uil->L-uil->PanX<L){ tnsDrawStringAuto("⯇", color, L, L+LA_RH, my-LA_RH2, LA_TEXT_ALIGN_LEFT|LA_TEXT_SHADOW); }
+    if(uil->U-uil->PanY<U){ tnsDrawStringAuto("⯅", color, mx-LA_RH2, mx+LA_RH2, U, LA_TEXT_ALIGN_CENTER|LA_TEXT_SHADOW); }
+    if(uil->B-uil->PanY>B){ tnsDrawStringAuto("⯆", color, mx-LA_RH2, mx+LA_RH2, B-LA_RH, LA_TEXT_ALIGN_CENTER|LA_TEXT_SHADOW); }
     tnsFlush();
 }
 void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int DisplayedH, int UiR, int BarTop, int BarBottom){
@@ -6438,7 +6441,7 @@ void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int Di
     tnsPackAs(GL_TRIANGLE_FAN);
 
     int HU=(U+B)/2+LA_RH2;
-    tnsDrawStringAuto("⣿",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
+    tnsDrawStringAuto("⋮",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
     tnsFlush();
 }
 void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int DisplayW, int UiB, int BarLeft, int BarRight){
@@ -6488,7 +6491,7 @@ void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int Di
     tnsPackAs(GL_TRIANGLE_FAN);
 
     int HU=(U+B)/2+LA_RH2;
-    tnsDrawStringAuto("⠶⠶",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
+    tnsDrawStringAuto("⋯",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
     tnsFlush();
 }
 void la_DrawInstanceBkg(laUiList *uil, real* color, int LP, int RP){
@@ -6730,7 +6733,7 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
                         ui->Page->B-ui->Page->U, ui->B-ui->Page->U-PadBottom,ui->R,
                         ui->Page->U+LA_M,ui->B-LA_M-PadBottom);
                 }
-                if (ui->Page->AllowScale){ la_DrawUiListArrows(ui->Page,ui->L, ui->R, ui->Page->U, ui->B-LA_SCROLL_W-LA_M*2, laThemeColor(bt, LA_BT_BORDER)); }
+                if (ui->Page->AllowScale){ la_DrawUiListArrows(ui->Page,ui->L, ui->R, ui->Page->U, ui->B-LA_SCROLL_W-LA_M*2, laThemeColor(bt, LA_BT_TEXT)); }
             
             }elif (ui->Type == _LA_UI_COLLECTION){
                 int CanGetState = laCanGetState(ui->PP.LastPs->p);
@@ -7624,8 +7627,7 @@ int laInvokeUiP(laOperator *From, laOperatorType *at, laEvent *e, void *inst, la
 
     if (rev & LA_FINISH){
         a->StopNow = 1; if(From)From->Child=0;
-    }
-    if (rev & LA_BLOCK){
+    }elif (rev & LA_BLOCK){
         lstAppendItem(&MAIN.CurrentWindow->PendingOperators, a);
         a->State = rev;
     }else la_DestroyOperator(&a, 0, 0);
