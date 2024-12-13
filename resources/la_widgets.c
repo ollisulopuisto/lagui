@@ -2429,15 +2429,17 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
         if(ui->Extra->Edit){ return LA_RUNNING; }
         int dist=abs(e->x - uit->LastX + uit->LastY - e->y);
         if (dist > MAIN.ValuatorThreshold || uit->Dragging){
-            int min,max,Ranged = laGetIntRange(&ui->PP, &min, &max); real step=ip->Step; if(Ranged&&!IsKnob){ step=(real)(max-min)/(ui->R-ui->L); }
+            int min,max,Ranged = laGetIntRange(&ui->PP, &min, &max); 
+            int UseRange = (Ranged&&!IsKnob); real step=ip->Step; if(UseRange){ step=(real)(max-min)/(ui->R-ui->L); }
             if(Ranged){ TNS_CLAMP(step,(max-min)/500,INT_MAX); }
-            //laGetIntArray(&ui->PP, &TmpArr);
-            //uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
-            int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; } if(!uit->Dragging) delta=delta>0?1:-1;
-            uit->TargetIndexValf +=  delta*step;
-            laSetIntArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
-            uit->LastX = e->x;
-            uit->LastY = e->y;
+            int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; }
+            if(UseRange || (abs(delta) > MAIN.ValuatorThreshold)){
+                if((!uit->Dragging ) || !(UseRange)) delta=delta>0?1:-1;
+                uit->TargetIndexValf += delta*step;
+                laSetIntArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
+                uit->LastX = e->x;
+                uit->LastY = e->y;
+            }
             uit->Dragging = 1;
             laRedrawCurrentPanel();
         }
@@ -2553,15 +2555,19 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
         if(uit->Edit){ return LA_RUNNING; }
         int dist=abs(e->x - uit->LastX - e->y + uit->LastY);
         if (dist > MAIN.ValuatorThreshold || uit->Dragging){
-            real min,max; int Ranged = laGetFloatRange(&ui->PP, &min, &max); real step=fp->Step; if(Ranged&&!IsKnob){ step=(max-min)/(ui->R-ui->L); }
+            real min,max; int Ranged = laGetFloatRange(&ui->PP, &min, &max); 
+            int UseRange = (Ranged&&!IsKnob); real step=fp->Step; if(UseRange){ step=(max-min)/(ui->R-ui->L); }
             if(Ranged){ TNS_CLAMP(step,(max-min)/500,INT_MAX); }
             laGetFloatArray(&ui->PP, &TmpArr);
             uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
-            int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; }  if(!uit->Dragging) delta=delta>0?1:-1;
-            uit->TargetIndexValf +=  delta*step;
-            laSetFloatArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
-            uit->LastX = e->x;
-            uit->LastY = e->y;
+            int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; }
+            if(UseRange || (abs(delta) > MAIN.ValuatorThreshold)){
+                if((!uit->Dragging ) || !(UseRange)) delta=delta>0?1:-1;
+                uit->TargetIndexValf +=  delta*step;
+                laSetFloatArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
+                uit->LastX = e->x;
+                uit->LastY = e->y;
+            }
             uit->Dragging = 1;
             laRedrawCurrentPanel();
         }

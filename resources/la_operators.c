@@ -2162,6 +2162,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     }
     if (ui && !a->Child && ui->Type->OperatorType && !la_UiOperatorExists(ui)){
         laSetOperatorLocalizer(p);
+        //laPanelToLocal(a, &t, &UIB);
         if (!(laInvokeUiP(a, ui->Type->OperatorType, e, ui, &Locals, 0) & LA_FINISH)){ laRetriggerOperators(); }
         lstClearPointer(&Locals);
         //return LA_RUNNING;
