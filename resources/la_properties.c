@@ -529,7 +529,7 @@ void laset_CurrentRackPage(laRackPageCollection* c,laRackPage* rp){
 void* laget_CurrentAnimationAction(void* unused_a){
     return MAIN.Animation->CurrentAction;
 }
-void* laset_CurrentAnimationAction(void* unused_a, laAction* c){
+void laset_CurrentAnimationAction(void* unused_a, laAction* c){
     memAssignRef(MAIN.Animation,&MAIN.Animation->CurrentAction,c);
     laNotifyUsers("la.animation.current_action");
 }
@@ -567,7 +567,7 @@ void *tnsget_TnsMain(void *unused,void *unused2){
 void *tnsget_World(void *unused,void *unused2){
     return T->World;
 }
-void *tnsread_World(void *unused, void *inst){
+void tnsread_World(void *unused, void *inst){
 }
 void tnsset_InstancerInstance(tnsInstancer *o, tnsObject* value){
     o->Instance=value; tnsInvalidateEvaluation(o); laNotifyUsers("tns.world");
@@ -590,7 +590,7 @@ void *tnsget_detached_FirstTexture(void *UNUSED1, void *UNUSED2){
 void *tnsget_PreviewTexture(void *UNUSED){
     return T->PreviewTexture;
 }
-void *tnsset_PreviewTexture(void *UNUSED_PARENT, void *tex, int UNUSEDSTATE){
+void tnsset_PreviewTexture(void *UNUSED_PARENT, void *tex, int UNUSEDSTATE){
     T->PreviewTexture = tex;
 }
 void *tnsget_NextLinkedObject(tnsObject *o, laPropIterator *pi){

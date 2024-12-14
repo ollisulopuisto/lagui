@@ -414,7 +414,7 @@ void tnsShaderApplyShadowMatrix(tnsShader *tns, tnsMatrix44d m){
     glUniformMatrix4fv(tns->iShadow, 1, 0, mf);
 }
 
-char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material){
+char* tnsEnsureShaderCommoms(const char* Content, const char* Library, const char* Material){
     char* c=0,*c1=0;
     c1=strSub(Content,"#with TNS_SHADER_COLOR_COMMON",TNS_SHADER_COLOR_COMMON);
     c=strSub(c1,"#with LA_SHADER_LIB_FXAA",LA_SHADER_LIB_FXAA); free(c1);
@@ -428,7 +428,7 @@ char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material){
     c1=strSub(c,"#with TNS_GLES_UINT_TEXTURE",uint_texture_selection); free(c);
     return c1;
 }
-int tnsNewVertexShader(char *Content){
+int tnsNewVertexShader(const char *Content){
     int status = 0;
     char error[8192]={0};
     GLuint VertexShaderObject;
@@ -453,7 +453,7 @@ int tnsNewVertexShader(char *Content){
 
     return VertexShaderObject;
 }
-int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material){
+int tnsNewFragmentShaderMaterial(const char *Content, const char* Library, const char* Material){
     int status = 0;
     char error[8192]={0};
     GLuint FragmentShaderObject;
@@ -478,10 +478,10 @@ int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material){
 
     return FragmentShaderObject;
 }
-int tnsNewFragmentShader(char *Content){
+int tnsNewFragmentShader(const char *Content){
     return tnsNewFragmentShaderMaterial(Content,0,0);
 }
-int tnsNewGeometryShader(char *Content){
+int tnsNewGeometryShader(const char *Content){
 #ifndef LAGUI_ANDROID
     int status = 0;
     char error[8192]={0};
@@ -589,7 +589,7 @@ int tnsEnableShaderv(tnsShader *shader){
     
     return 1;
 }
-int tnsUseShader(tnsShader *shader){
+void tnsUseShader(tnsShader *shader){
     T->StateShader = shader;
 }
 void tnsDeleteShaderProgram(tnsShader* s){
@@ -2796,7 +2796,7 @@ int next_p2(int a){
 real tnsGetMonoFontAdvance(){
     return FM->UsingFont->MonoAdvance;
 }
-int tnsInvalidateFontCache(){
+void tnsInvalidateFontCache(){
     tnsFont*f=FM->UsingFont;
     for(int i=0;i<TNS_UNICODE_COUNT;i++){ if(f->characters[i]){ free(f->characters[i]); f->characters[i]=0; } }
     for(int i=0;i<TNS_MONO_COUNT;i++){ if(f->monocharacters[i]){ free(f->monocharacters[i]); f->monocharacters[i]=0; } }
@@ -3853,6 +3853,7 @@ tnsObject* tnsDuplicateObject(tnsObject* o){
     tnsMeshObject* to = memAcquireHyper(tnsSizeOfObject(o));
     tnsInitObjectBase(to, o->ParentObject?o->ParentObject:o->InRoot, o->Name->Ptr, TNS_OBJECT_MESH,0,0,0,0,0,0,0,0,1);
     tnsCopyObjectTransformationsLocal(to,o);
+    return to;
 }
 
 int tnsAnyObjectsSelected(tnsObject *root){
@@ -4284,6 +4285,7 @@ int tnsLuaRunNodeEvent(lua_State* L, tnsEvaluatedNode* en, tnsObject* object, la
         lua_pop(L,1);
     }
     lua_pop(L,3);
+    return 1;
 }
 
 #endif //luajit
@@ -4464,6 +4466,7 @@ int tnsEvaluateObjectTreeEvent(tnsEvaluateData* ed_play, tnsEvaluatedNode* en, l
         if(!stop){ return tnsLuaRunNodeEvent(ed_play->L,en,en->Target,e); }
 #endif
     }
+    return 0;
 }
 void tnsDrawLayer(tnsEvaluateData* ed,int Layer,void* CustomData){
     tnsEvaluatedInstance* ei; int next=0;
@@ -4583,6 +4586,7 @@ tnsMaterialSlot* tnsNewMaterialSlot(tnsObject* o){
         ms->Index=nextid; memAssignRef(ms,&ms->Parent,so); memAssignRef(so,&so->CurrentMaterial,ms);
         return ms;
     }
+    return 0;
 }
 void tnsRemoveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms){
     if(o->Type==TNS_OBJECT_MESH){ tnsMeshObject* mo=o;

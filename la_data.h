@@ -790,8 +790,8 @@ void laPropPackToLocal(laPropPack* ToPP, laPropPack* pp);
 
 laPropContainer* la_EnsureSubTarget(laSubProp* sp, void* optional_instance);
 
-laPropContainer *la_ContainerLookup(char *ID);
-laProp *la_PropLookup(laListHandle *lst, char *ID);
+laPropContainer *la_ContainerLookup(const char *ID);
+laProp *la_PropLookup(laListHandle *lst, const char *ID);
 
 void la_UsePropPack(laPropPack *pp, int ForceRecalc);
 void la_StopUsingPropPack(laPropPack *pp);
@@ -1081,6 +1081,6 @@ int laAnimationEvaluateRetargetedActions(laActionRetarget* ar);
 void la_AnimationPreFrame();
 void la_AnimationPostFrame();
 
-int laAnimationRegisterHolderPath(const char* Path);
+int laAnimationRegisterHolderPath(char* Path);
 void laAnimationUpdateHolderList();
 

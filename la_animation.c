@@ -25,7 +25,7 @@ void la_AnimationEvaluateActions(int ClampOffsets);
 void laget_AnimationActionHolderCategory(void* a_unused, laActionHolder* ah, char* copy, char** ptr);
 void laui_AnimationActionHolder(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *ExtraColumns, int context);
 
-int laAnimationRegisterHolderPath(const char* Path){
+int laAnimationRegisterHolderPath(char* Path){
     laPropPack PP={0}; if(!la_GetPropFromPath(&PP,0,Path,0)){ la_FreePropStepCache(PP.Go); return 0; }
     la_EnsureSubTarget(PP.LastPs->p,0);
     if((!PP.LastPs->p->SubProp) || (!la_PropLookup(&PP.LastPs->p->SubProp->Props,"__actions__"))){

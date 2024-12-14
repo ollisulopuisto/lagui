@@ -62,7 +62,7 @@ void la_RunToolboxEntryParser(laPropPack* parent, laStringSplitor *ss, uint32_t 
     }
 }
 
-laProp *la_PropLookup(laListHandle *lst, char *ID);
+laProp *la_PropLookup(laListHandle *lst, const char *ID);
 void la_EnsurePanelSnapping(laPanel *p, int CW, int CH);
 void la_RecalcBlockRecursive(laBlock *b, int X, int Y, int W, int H);
 void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
@@ -550,7 +550,7 @@ void laget_FileBrowserDiskID(laDiskItem *di, char *result, char** move){
 void laget_FileBrowserDiskCapacity(laDiskItem *di, char *result, char** move){
     sprintf(result, "%.1lf/%.1lfGB",di->Free_GB,di->Total_GB);
 }
-void *laset_FileBrowserActiveDisk(laFileBrowser *fb, laDiskItem *di, int UNUSED_State){
+void laset_FileBrowserActiveDisk(laFileBrowser *fb, laDiskItem *di, int UNUSED_State){
     fb->RootDisk = di;
     char path[1024]; char* _path=path;
     laget_FileBrowserDiskID(di, path, &_path);
@@ -563,7 +563,7 @@ void laset_FileBrowserPath(laFileBrowser *fb, char *content){
         strCopyFull(fb->Path, content); la_FileBrowserRebuildList(fb); fb->FileName[0] = 0; laRecalcCurrentPanel();
     }
 }
-void *laset_FileBrowserBookmark(laFileBrowser *fb, laBookmarkedFolder *bf){
+void laset_FileBrowserBookmark(laFileBrowser *fb, laBookmarkedFolder *bf){
     strcpy(fb->Path,bf->Path); la_FileBrowserRebuildList(fb); fb->FileName[0] = 0;
 }
 void laset_FileBrowserFileName(laFileBrowser *fb, char *content){
@@ -1141,7 +1141,7 @@ STRUCTURE(laKeyDetectorData){
     int Button, Axis, Device;
     laSafeString* Str;
 };
-int OPEXT_InputMappingEntrySelectKey(laOperator* a,int exitmode){
+void OPEXT_InputMappingEntrySelectKey(laOperator* a,int exitmode){
     laKeyDetectorData* kdd=a->CustomData;
     strSafeDestroy(&kdd->Str);
     memFree(kdd);
@@ -1365,6 +1365,7 @@ int OPCHK_CombineChildBlocks(laPropPack *This, laStringSplitor *Instructions){
     laLayout *l = MAIN.CurrentWindow->CurrentLayout;
     laBlock *b = l->OnBlockSeperator;
     if (!(b)) return 0;
+    return 1;
 }
 int OPINV_CombineChildBlocks(laOperator *a, laEvent *e){
     laLayout *l = MAIN.CurrentWindow->CurrentLayout;
@@ -1588,7 +1589,7 @@ int OPMOD_BlockClosePanel(laOperator *a, laEvent *e){
     }else
         return LA_RUNNING;
 }
-int laui_BlockEdgeMenu(laOperator *WindowAct, laLayout *l, laBlock *b, laEvent *e){
+void laui_BlockEdgeMenu(laOperator *WindowAct, laLayout *l, laBlock *b, laEvent *e){
     laPanel *p;
     laColumn *c, *cl, *cr;
     laUiList *uil;
@@ -1619,6 +1620,7 @@ laBlock* la_MakeDropBlock(laBlock* DropToBlock, int DropLocation){
         laSplitBlockHorizon(DropToBlock, 0.5);
         return DropToBlock->B2;
     }
+    return DropToBlock;
 }
 void la_StartDocking(laWindow* from, laPanel* p){
     for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){  w->DockingFrom = from; w->IsDocking=1; } MAIN.DockingPanel=p;
@@ -1720,7 +1722,7 @@ int la_DetectBlockDropLocation(laBlock *b, int X, int Y){
         }
     }
 }
-int laui_BlockMenu(laOperator *WindowAct, laWindow* w, laLayout *l, laBlock *b, laEvent *e){
+void laui_BlockMenu(laOperator *WindowAct, laWindow* w, laLayout *l, laBlock *b, laEvent *e){
     laPanel *p;
     laColumn *c;
     laUiList *uil;
@@ -1993,7 +1995,7 @@ int la_GenericTopPanelProcessing(laOperator* a, laEvent* e){
     }
     return 0;
 }
-int la_GeneratePasteEvent(laWindow* w){
+void la_GeneratePasteEvent(laWindow* w){
 #ifdef LA_LINUX
     XConvertSelection(MAIN.dpy, MAIN.bufid, MAIN.fmtid, MAIN.propid, w->win, CurrentTime);
 #endif

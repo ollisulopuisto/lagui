@@ -50,11 +50,11 @@ int strToUTF8Lim(unsigned char* target, uint32_t* const src, int count){
     uint32_t* source=src; unsigned char* out=target; int i=0; while(laToUTF8(*source, out, &out)){ source++; i++; if(i>=count) break; } *out=0; return out-target;
 }
 int strToUTF8(unsigned char* target, uint32_t* const src){
-    strToUTF8Lim(target,src,INT_MAX);
+    return strToUTF8Lim(target,src,INT_MAX);
 }
 int strlenU(uint32_t* str){ int i=0; while(str[i]!=0) i++; return i; }
-int strcpyU(uint32_t* target, uint32_t* const source ){ int i=0; while(source[i]!=0){ target[i]=source[i]; i++; } target[i]=0; }
-int strcatU(uint32_t* target, uint32_t* const source ){ int i=0,tl=strlenU(target); while(source[i]!=0){ target[i+tl]=source[i]; i++; } target[i+tl]=0; }
+void strcpyU(uint32_t* target, uint32_t* const source ){ int i=0; while(source[i]!=0){ target[i]=source[i]; i++; } target[i]=0; }
+void strcatU(uint32_t* target, uint32_t* const source ){ int i=0,tl=strlenU(target); while(source[i]!=0){ target[i+tl]=source[i]; i++; } target[i+tl]=0; }
 
 struct tm *laGetFullTime(){
     time_t t = time(0);
@@ -446,6 +446,7 @@ int arrInitLength(void** head, int max, int* pmax, size_t ElementSize){
     if(*head){ free(head); }
     *head=CreateNew_Size(ElementSize*max);
     *pmax=max;
+    return 1;
 }
 void arrFree(void** head, int* max){ free(*head); *head=0; *max=0; }
 
@@ -621,48 +622,44 @@ int lstRemoveItem(laListHandle* Handle, laListItem* li) {
 	if (!li->pPrev && Handle->pFirst != li) return 0;
 
 	if (!li->pPrev) Handle->pFirst = li->pNext;
-	else
-		((laListItem*)li->pPrev)->pNext = li->pNext;
+	else ((laListItem*)li->pPrev)->pNext = li->pNext;
 
 	if (!li->pNext) Handle->pLast = li->pPrev;
-	else
-		((laListItem*)li->pNext)->pPrev = li->pPrev;
+	else ((laListItem*)li->pNext)->pPrev = li->pPrev;
 
 	li->pNext = li->pPrev = 0;
+    return 1;
 }
 int lstRemoveItem2(laListHandle *Handle, laListItem2 *li){
     if (!li->pPrev) Handle->pFirst = li->pNext;
-    else
-        ((laListItem2 *)li->pPrev)->pNext = li->pNext;
+    else ((laListItem2 *)li->pPrev)->pNext = li->pNext;
 
     if (!li->pNext) Handle->pLast = li->pPrev;
-    else
-        ((laListItem2 *)li->pNext)->pPrev = li->pPrev;
+    else ((laListItem2 *)li->pNext)->pPrev = li->pPrev;
 
     li->pNext = li->pPrev = 0;
+    return 1;
 };
 int lstRemoveItem3(laListHandle *Handle, laListItem2 *li){
     if (!li->pPrev) Handle->pFirst = li->pNext;
-    else
-        ((laListItem3 *)li->pPrev)->pNext = li->pNext;
+    else ((laListItem3 *)li->pPrev)->pNext = li->pNext;
 
     if (!li->pNext) Handle->pLast = li->pPrev;
-    else
-        ((laListItem3 *)li->pNext)->pPrev = li->pPrev;
+    else ((laListItem3 *)li->pNext)->pPrev = li->pPrev;
 
     li->pNext = li->pPrev = 0;
+    return 1;
 };
 
 int lstRemoveSegment(laListHandle *Handle, laListItem *Begin, laListItem *End){
     if (!Begin->pPrev) Handle->pFirst = End->pNext;
-    else
-        ((laListItem *)Begin->pPrev)->pNext = End->pNext;
+    else ((laListItem *)Begin->pPrev)->pNext = End->pNext;
 
     if (!End->pNext) Handle->pLast = Begin->pPrev;
-    else
-        ((laListItem *)End->pNext)->pPrev = Begin->pPrev;
+    else ((laListItem *)End->pNext)->pPrev = Begin->pPrev;
 
     End->pNext = Begin->pPrev = 0;
+    return 1;
 };
 void lstInsertItemBefore(laListHandle *Handle, laListItem *toIns, laListItem *pivot){
     if (!pivot){
@@ -1105,7 +1102,7 @@ void lstAddNonRecursiveListCopier(laListNonRecursiveRoot *root, laListHandle *ol
     lstAppendItem(&root->NSItems, nrItem);
 };
 
-void *lstFindItem(void *CmpData, laCompareFunc func, laListHandle *hList){
+void *lstFindItem(const void *CmpData, laCompareFunc func, laListHandle *hList){
     laListItem *it;
 
     if (!CmpData || !hList) return 0;
@@ -1725,7 +1722,7 @@ int tolowerGuarded(int a) {
     return a;
 }
 
-laStringSplitor *strSplitPath(char *path,char terminator){
+laStringSplitor *strSplitPath(const char *path,char terminator){
     laStringPart *sp;
     laStringSplitor *ss;
     char *pivot = path;
@@ -1779,7 +1776,7 @@ int strDestroyStringSplitor(laStringSplitor **ss){
     return 1;
 }
 
-char * strSub(char *input, char *substring, char *replace){
+char * strSub(const char *input, const char *substring, const char *replace){
     int     number_of_matches = 0;
     size_t  substring_size = strlen(substring), replace_size = strlen(replace), buffer_size;
     char    *buffer, *bp, *ip;
@@ -1813,7 +1810,7 @@ char * strSub(char *input, char *substring, char *replace){
 }
 
 char buff[128]={0};
-int strMakeInstructions(laStringSplitor **result, char *content){
+int strMakeInstructions(laStringSplitor **result, const char *content){
     laStringPart *sp;
     laStringSplitor *ss = *result;
     char *pivot = content;
@@ -1851,7 +1848,7 @@ int strMakeInstructions(laStringSplitor **result, char *content){
 
     return 1;
 }
-laStringPart *strGetArgument(laStringSplitor *ss, char *content){
+laStringPart *strGetArgument(laStringSplitor *ss, const char *content){
     laStringPart *sp;
     if (!ss) return 0;
     for (sp = ss->parts.pFirst; sp; sp = sp->Item.pNext ? ((laListItem *)sp->Item.pNext)->pNext : 0){
@@ -1859,7 +1856,7 @@ laStringPart *strGetArgument(laStringSplitor *ss, char *content){
     }
     return 0;
 }
-char *strGetArgumentString(laStringSplitor *ss, char *content){
+char *strGetArgumentString(laStringSplitor *ss, const char *content){
     laStringPart *sp;
     if (!ss) return 0;
     for (sp = ss->parts.pFirst; sp; sp = sp->Item.pNext ? ((laListItem *)sp->Item.pNext)->pNext : 0){
@@ -1867,7 +1864,7 @@ char *strGetArgumentString(laStringSplitor *ss, char *content){
     }
     return 0;
 }
-int strArgumentMatch(laStringSplitor *ss, char *id, char *value){
+int strArgumentMatch(laStringSplitor *ss, const char *id, const char *value){
     laStringPart *sp;
     if (!ss) return 0;
     for (sp = ss->parts.pFirst; sp; sp = sp->Item.pNext ? ((laListItem *)sp->Item.pNext)->pNext : 0){
@@ -1875,12 +1872,12 @@ int strArgumentMatch(laStringSplitor *ss, char *id, char *value){
     }
     return 0;
 }
-int strGetIntSimple(char *content){
+int strGetIntSimple(const char *content){
     int a;
     sscanf(content, "%d", &a);
     return a;
 }
-real strGetFloatSimple(char *content){
+real strGetFloatSimple(const char *content){
     real a;
     sscanf(content, "%lf", &a);
     return a;
@@ -1893,10 +1890,10 @@ void strConvFloat_CString(real src, char *dest, int lenth){
     sprintf(dest, "%lf", src);
 };
 
-void strCopyFull(char *dest, char *src){
+void strCopyFull(char *dest, const char *src){
     if (src && dest) strcpy(dest, src);
 }
-void strCopySized(char *dest, int LenthLim, char *src){
+void strCopySized(char *dest, int LenthLim,const  char *src){
     if (src && dest) strcpy(dest, src);
 }
 
@@ -1920,7 +1917,7 @@ void strEscapePath(char* OutCanBeSame, char* path){
     strcpy(OutCanBeSame,t);
 }
 
-int strSame(char *src, char *dest){
+int strSame(const char *src, const char *dest){
     return (src && dest && !strcmp(src, dest));
 }
 
@@ -1929,7 +1926,7 @@ void strSafeDestroy(laSafeString **ss){
     if((*ss)->Ptr) memFree((*ss)->Ptr);
     memFree(*ss); *ss=0;
 }
-void strSafeSet(laSafeString **ss, char *Content){
+void strSafeSet(laSafeString **ss, const char *Content){
     int len;
     if (!Content||!Content[0]){ strSafeDestroy(ss); return; }
     len = strlen(Content);
@@ -1946,7 +1943,7 @@ void strSafeSet(laSafeString **ss, char *Content){
     strcpy((*ss)->Ptr, Content);
     lstAppendItem(&SSC.SafeStrings, *ss);
 }
-void strSafeAppend(laSafeString **ss, char *Content){
+void strSafeAppend(laSafeString **ss, const char *Content){
     if(!ss || !(*ss) || !Content){ strSafeSet(ss, Content); return; }
     int OrigLen=strlen((*ss)->Ptr), ContentLen=strlen(Content);
     char* mem=memAcquireSimple(sizeof(char)*(OrigLen+ContentLen+1));
@@ -1956,11 +1953,11 @@ void strSafeAppend(laSafeString **ss, char *Content){
     memFree((*ss)->Ptr);
     (*ss)->Ptr=mem;
 }
-void strSafePrint(laSafeString **ss, char *Format, ...){
+void strSafePrint(laSafeString **ss, const char *Format, ...){
     char content[1024]; va_list va; va_start(va, Format); vsprintf(content, Format, va); va_end(va);
     strSafeAppend(ss,content);
 }
-void strSafePrintV(laSafeString **ss, char *Format, va_list args){
+void strSafePrintV(laSafeString **ss, const char *Format, va_list args){
     char content[1024]; va_list va; vsprintf(content, Format, args);
     strSafeAppend(ss,content);
 }
@@ -2426,7 +2423,7 @@ void transNewMissEntry(const char *Target){
         hsh256InsertItemCSTR(&MAIN.Translation.MisMatches, tm, Target);
     }
 }
-char *transLate(char *Target){
+char *transLate(const char *Target){
     if (!MAIN.Translation.CurrentLanguage || !MAIN.Translation.EnableTranslation || !Target || !Target[0]) return Target;
     laTranslationMatch *tm = hsh256FindItemSTR(&MAIN.Translation.CurrentLanguage->Matches, IsThisTranslationMatch, Target);
     if (!tm){ transNewMissEntry(Target); return Target; }

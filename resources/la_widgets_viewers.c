@@ -1029,7 +1029,7 @@ int OPINV_3DOr2DViewAdjust(laOperator *a, laEvent *e){
 
     return LA_RUNNING;
 }
-int OPEXT_3DOr2DViewAdjust(laOperator *a, int Mark){
+void OPEXT_3DOr2DViewAdjust(laOperator *a, int Mark){
     if (a->CustomData) memFree(a->CustomData);
     laSetWindowCursor(LA_ARROW);
 }

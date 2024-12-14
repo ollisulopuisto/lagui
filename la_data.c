@@ -27,10 +27,10 @@ const char* LA_UDF_EXTENSION_STRINGS[]={
     "",
 };
 
-int la_IsThisProp(laProp *p, char *id){
+int la_IsThisProp(const laProp *p, const char *id){
     return (!strcmp(p->Identifier, id));
 }
-laProp *la_PropLookup(laListHandle *lst, char *ID){
+laProp *la_PropLookup(laListHandle *lst, const char *ID){
     laProp *p = 0, *ip;
     if (!lst) return 0;
     p = lstFindItem(ID, la_IsThisProp, lst);
@@ -55,7 +55,7 @@ laProp *la_PropLookupIdentifierItem(laListHandle *lst){
 int la_IsThisContainer(laPropContainer *p, char *id){
     return (!strcmp(p->Identifier, id));
 }
-laPropContainer *la_ContainerLookup(char *ID){
+laPropContainer *la_ContainerLookup(const char *ID){
     laPropContainer* pc= lstFindItem(ID, la_IsThisContainer, &MAIN.PropContainers);
     return pc;
 }
@@ -144,7 +144,7 @@ void la_PrintUserList(void* HyperUserMem){
     laListHandle* users = laGetUserList(HyperUserMem, 0, &local); if (!users) return;
     for (iul = users->pFirst; iul; iul = next_iul) {
         next_iul = iul->Pointer.pNext;
-        printf("p %x  which %s add %x\n", iul->Pointer.p, iul->Which ? iul->Which->Identifier : "-", iul->Additional);
+        printf("p %llx  which %s add %llx\n", iul->Pointer.p, iul->Which ? iul->Which->Identifier : "-", iul->Additional);
     }
 }
 
@@ -643,7 +643,7 @@ void* laget_InstanceSelf(void* instace){
 }
 const char* LA_N_A="N/A";
 void *la_GetReadDBInstNUID(char *ReferReadNUID);
-void laget_InstanceUID(void* instance, char* buf, char** ptr){
+void laget_InstanceUID(void* instance, char* buf, const char** ptr){
     int level; laMemNodeHyper* m=memGetHead(instance,&level);
     if(level!=2||!m) return; *ptr=LA_N_A;
     *ptr=m->NUID.String;
@@ -1359,7 +1359,7 @@ int laSetIntArraySingle(laPropPack *pp, int index, int n){
             laSetInt(pp, n);
             return 1;
         }elif (pp->LastPs->p->Offset>=0){
-            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             switch(pp->LastPs->p->ElementBytes){
                 default: case 4: src[index] = n; break;
                 case 2: ((short*)src)[index]=n; break;
@@ -1392,7 +1392,7 @@ int laSetIntArrayAll(laPropPack *pp, int n){
                 p->SetArr(pp->LastPs->UseInstance, i, n);
             }
         }elif (pp->LastPs->p->Offset>=0){
-            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
             for (i; i < len; i++){ 
                 switch(pp->LastPs->p->ElementBytes){
@@ -1443,7 +1443,7 @@ int laSetIntArrayAllArray(laPropPack *pp, int *arr){
                 ((laIntProp *)pp->LastPs->p)->SetArr(pp->LastPs->UseInstance, i, arr[i]);
             }
         }else if (pp->LastPs->p->Offset>=0){
-            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
             for (i; i < len; i++){
                 switch(pp->LastPs->p->ElementBytes){
@@ -1471,7 +1471,7 @@ int laGetIntArray(laPropPack *pp, int *result){
             int len = laGetArrayLength(pp);
             if(len==1){ *result=laGetInt(pp); return 1; }
             if(pp->LastPs->p->Offset>=0){
-                int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+                int *src = (pp->LastPs->p->OffsetIsPointer) ? ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((int *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
                 switch(pp->LastPs->p->ElementBytes){
                     default: case 4: memcpy(result, src, len * sizeof(int)); break;
                     case 2: for(int i=0;i<len;i++){ result[i]=((short*)src)[i]; } break;
@@ -1511,7 +1511,7 @@ int laSetFloatArraySingle(laPropPack *pp, int index, real n){
             laSetFloat(pp, n);
             return 1;
         }elif (pp->LastPs->p->Offset>=0){
-            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             src[index] = n;
             laNotifyUsersPP(pp);
             return 1;
@@ -1541,7 +1541,7 @@ int laSetFloatArrayAll(laPropPack *pp, real n){
                 p->SetArr(pp->LastPs->UseInstance, i, n);
             }
         }else if (pp->LastPs->p->Offset>=0){
-            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
             for (i; i < len; i++){ src[i] = n; }
         }
@@ -1567,7 +1567,7 @@ int laReadFloatArrayAllArray(laPropPack *pp, real *arr){
                 ((laFloatProp *)pp->LastPs->p)->SetArr(pp->LastPs->UseInstance, i, arr[i]);
             }
         }else if (pp->LastPs->p->Offset>=0){
-            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
             for (i; i < len; i++){ src[i] = arr[i]; }
         }
@@ -1594,7 +1594,7 @@ int laSetFloatArrayAllArray(laPropPack *pp, real *arr){
                 ((laFloatProp *)pp->LastPs->p)->SetArr(pp->LastPs->UseInstance, i, arr[i]);
             }
         }else if (pp->LastPs->p->Offset>=0){
-            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+            real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
             int i = 0, len = laGetArrayLength(pp);
             for (i; i < len; i++){ src[i] = arr[i]; }
         }
@@ -1616,7 +1616,7 @@ int laGetFloatArray(laPropPack *pp, real *result){
             int len = laGetArrayLength(pp);
             if(len==1){ *result=laGetFloat(pp); return 1; }
             if(pp->LastPs->p->Offset>=0){
-                real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real **)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
+                real *src = (pp->LastPs->p->OffsetIsPointer) ? ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset)) : ((real *)((BYTE *)pp->LastPs->UseInstance + pp->LastPs->p->Offset));
                 memcpy(result, src, len * sizeof(real));
             }else{ *result=0; }
             return 1;
@@ -2432,15 +2432,15 @@ u64bit la_FileSize(laUDF* udf){
     if(udf->DiskFile){ u64bit a=ftell(udf->DiskFile); fseek(udf->DiskFile,0,SEEK_END); u64bit sz=ftell(udf->DiskFile); fseek(udf->DiskFile,a,SEEK_SET); return sz; }
     return udf->FileContentSize;
 }
-void la_WriteString(laUDF *udf, char *String){
+void la_WriteString(laUDF *udf, const char *String){
     short size = strlen(String);
     fwrite(&size, sizeof(short), 1, udf->DiskFile);
     if (size) fwrite(String, size*sizeof(char), 1, udf->DiskFile);
 }
-void la_WriteOnlyString(laUDF *udf, char *String){
+void la_WriteOnlyString(laUDF *udf, const char *String){
     fwrite(String, strlen(String), 1, udf->DiskFile);
 }
-void la_WriteOnlyMBString(laUDF *udf, char *String){
+void la_WriteOnlyMBString(laUDF *udf, const char *String){
     fwrite(String, strlen(String), 1, udf->DiskFile);
 }
 void la_WriteInt(laUDF *udf, int Data){
@@ -2465,7 +2465,7 @@ void la_WriteFloat(laUDF *udf, real Data){
     fwrite(&Data, sizeof(real), 1, udf->DiskFile);
 }
 void la_WriteSized(laUDF *udf, void* Data, int size){
-    printf("%x %d\n",Data,size);
+    printf("%llx %d\n",Data,size);
     fwrite(Data, size, 1, udf->DiskFile);
 }
 short la_ReadShort(laUDF *udf){
@@ -2860,7 +2860,7 @@ void la_AppendHyperRecord(laUDF *udf, void *HyperUserMem, laPropContainer* pc, u
     hri->pc = pc;
 }
 
-void* la_NextH2Instance(laUDF* udf){
+void la_NextH2Instance(laUDF* udf){
     udf->CurrentH2Instance=(udf->CurrentH2Instance?udf->CurrentH2Instance->Item.pNext:0);
 }
 
@@ -3422,7 +3422,7 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
     return EStatus;
 }
 
-int la_RematchPointers(int Mode){
+void la_RematchPointers(int Mode){
     laUDFPostRead *uprd;
     void* inst;
 
@@ -3452,7 +3452,7 @@ int la_WriteHyperRecords(laUDF *udf){
 
     return i;
 }
-int la_WritePropQuickSeek(laUDF *udf){
+void la_WritePropQuickSeek(laUDF *udf){
     for(laUDFPropSegment* ps=udf->PropsToOperate.pFirst;ps;ps=ps->Item.pNext){
         la_WriteString(udf,SSTR(ps->Path)); la_WriteLong(udf,ps->WriteQuickSeek);
     }
@@ -3786,7 +3786,7 @@ void la_ReadOwnHyperItems(laUDF *udf, laUDFRegistry* r){
         } else {logPrint("Duplicated Resource: %s | %s\n",uid.String,name);}
     }
 }
-int la_ReadPropQuickSeek(laUDF *udf){
+void la_ReadPropQuickSeek(laUDF *udf){
     char* buf[128];
     for(int i=0;i<udf->NumSegmets;i++){
         laUDFPropQuickSeek *qs = memAcquireSimple(sizeof(laUDFPropQuickSeek));
@@ -4373,7 +4373,7 @@ int la_GenerateListDifferences(laDBInst* dbi, laDBSubProp* dbp, laPropPack* pp, 
 
     if(!New.pFirst){ dbp->Instances.pFirst=dbp->Instances.pLast=0; }
     
-    for(laDiffTemp* lip=NewDeleted.pFirst;lip;lip=lip->Item.pNext){printf("deleted %x %x\n", dbi, dbi->OriginalInstance);
+    for(laDiffTemp* lip=NewDeleted.pFirst;lip;lip=lip->Item.pNext){printf("deleted %llx %llx\n", dbi, dbi->OriginalInstance);
         laDBInst* dbi=lip->p; lstAppendItem(&dc->RemovedInst, la_NewDiffCommandInst(dbi, lip->tPrev, lip->tNext));
         memTake(dbi->OriginalInstance);
         //if(!dbi->Item.pPrev){dbp->Instances.pFirst=dbi->Item.pNext;}
@@ -4573,7 +4573,7 @@ void la_UndoListDifferences(laDBSubProp* dsp, laDiffCommandSub* dcs){
     }
     for(laDiffCommandInst* dci=dcs->RemovedInst.pFirst;dci;dci=dci->Item.pNext){ if(dcs->Base.p->UDFNoCreate) continue;
         dci->DBInst->Item.pPrev = dci->OriginalPrev;
-        dci->DBInst->Item.pNext = dci->OriginalNext; printf("add removed %s %x \n",dci->DBInst->pc->Identifier, dci->DBInst->OriginalInstance);
+        dci->DBInst->Item.pNext = dci->OriginalNext; printf("add removed %s %llx \n",dci->DBInst->pc->Identifier, dci->DBInst->OriginalInstance);
         void* orig = dci->DBInst->OriginalInstance;
     }
     for(laDiffCommandInst* dci=dcs->RemovedInst.pFirst;dci;dci=dci->Item.pNext){ if(dcs->Base.p->UDFNoCreate) continue;
@@ -4597,7 +4597,7 @@ void la_RedoListDifferences(laDBSubProp* dsp, laDiffCommandSub* dcs){
         //dci->OriginalNext = dci->DBInst->Item.pNext;
         lstRemoveItem(&dsp->Instances, dci->DBInst); lstRemoveItem(ol, dci->DBInst->OriginalInstance); 
         laListItem* li = dci->DBInst->OriginalInstance;
-        printf("remove %x \n", dci->DBInst->OriginalInstance);
+        printf("remove %llx \n", dci->DBInst->OriginalInstance);
     }
     for(laDiffCommandInst* dci=dcs->AddedInst.pFirst;dci;dci=dci->Item.pNext){ if(dcs->Base.p->UDFNoCreate) continue;
         dci->DBInst->Item.pPrev = dci->OriginalPrev;

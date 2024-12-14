@@ -1636,6 +1636,7 @@ int laRebuildPageEval(laRackPage* rp);
 int laRunPage(laRackPage* rp, uint64_t mask);
 
 void laGraphRequestRebuild();
+void laMappingRequestEval();
 
 int la_RunDrivers();
 
@@ -2064,7 +2065,7 @@ STRUCTURE(laAudioDevice){
     laSafeString Name;
 };
 
-typedef int (*laAudioCallbackF)(int Paused, float* input, float* output, uint32_t framecount);
+typedef int (*laAudioCallbackF)(int Paused, const float* input, float* output, uint32_t framecount);
 STRUCTURE(laAudio){
     int Paused;
     
@@ -2124,7 +2125,7 @@ void laSynthTriggerLater(laSynth* s);
 #define LA_INPUT_CONTROLLER_NODE_MODE_AXIS 1
 
 laValueMapper* laValueMapperInit();
-laValueMapper* laValueMapperDestroy(laValueMapper* vm);
+void laValueMapperDestroy(laValueMapper* vm);
 laValueMapper* laValueMapperCopy(laValueMapper* new_optional, laValueMapper* vm);
 real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut);
 
@@ -2415,7 +2416,7 @@ void laSplitBlockVertical(laBlock *b, real Percentage);
 void laCombineChildBlocks(laBlock *b);
 laBlock *laBlock1(laBlock *b);
 laBlock *laBlock2(laBlock *b);
-laBlock *laSwapSubBlocks(laBlock *b);
+void laSwapSubBlocks(laBlock *b);
 void laDestroyBlocksRecursive(laBlock *Root);
 laPanel* laTearOffPanel(laBlock* b, laPanel* p_if_set);
 void laDockPanel(laWindow* from, laBlock* b, laPanel* p);
@@ -2428,7 +2429,7 @@ void laHidePanel(laPanel *p);
 void laHidePanelWithDissoveEffect(laPanel *p);
 void laActivatePanel(char* TemplateID, int x, int y);
 void laPanPanel(laPanel *p, int DeltaX, int DeltaY);
-int laPanUiListFree(laUiList *uil, int X, int Y);
+void laPanUiListFree(laUiList *uil, int X, int Y);
 int laPanUiList(laUiList *uil, int X, int Y, int L, int R, int U, int B);
 int laPanUiListAuto(laUiList *uil, int X, int Y, int L, int R, int U, int B);
 int laScaleUiList(laUiList *uil, real factor, int L, int R, int U, int B);
@@ -2602,8 +2603,7 @@ laUiList *la_DetectUiListRecursive(laUiList *uil, int x, int y, int LimH,
 laUiList *la_DetectUiListRecursiveDeep(laUiList *uil, int x, int y, int LimH, laUiItem **ParentUi, laUiList **ScrollUil,
                                        laUiList **ContainerParent, int InToContainerUI, laUiItem *Exception, laListHandle* levels);
 
-int laStartWindow(laWindow *w);
-
+void laStartWindow(laWindow *w);
 void laMainLoop();
 
 void la_DestroyOperatorType(laOperatorType* at);

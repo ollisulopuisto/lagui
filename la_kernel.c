@@ -195,10 +195,11 @@ void laShowCursor(){
     if(!MAIN.CurrentWindow) return; XFixesShowCursor(MAIN.dpy, MAIN.CurrentWindow->win);
 }
 
-void la_XErrorHandler(Display *display, XErrorEvent *event){
+int la_XErrorHandler(Display *display, XErrorEvent *event){
     char buf[512];
     XGetErrorText(display, event->error_code, buf, sizeof(buf));
     printf("X Error:\n%s\n",buf);
+    return 0;
 }
 
 SYSWINDOW la_CreateWindowX11(int x, int y, int w, int h, char *title, int SyncToVBlank, GLXContext* r_glc, void* egl_surf){
@@ -613,7 +614,7 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     return 1;
 };
 
-int la_DestroySystemWindow(laWindow* wnd){
+void la_DestroySystemWindow(laWindow* wnd){
 #if defined(LA_USE_GLES) || defined(LAGUI_ANDROID)
     nvgDeleteGLES3(wnd->nvg);
 #else
@@ -2007,7 +2008,6 @@ void la_MakeSpecialKeyBit(SYSWINDOW hwnd,laWindow*wnd,laEvent *e,int use_last_po
     e->SpecialKeyBit = ((GetKeyState(VK_SHIFT)&0x8000)?LA_KEY_SHIFT:0)|((GetKeyState(VK_CONTROL)&0x8000)?LA_KEY_CTRL:0)|((GetKeyState(VK_MENU)&0x8000)?LA_KEY_ALT:0);
 #endif
 }
-void laMappingRequestEval();
 void la_SaveEvent(SYSWINDOW hwnd, laEvent *e, int use_last_pos){
     laListHandle *wl = &MAIN.Windows;
     laWindow* wnd;
@@ -3297,7 +3297,7 @@ void la_WindowDefDraw(laWindow *w, laBoxedTheme *bt){
         la_PerfDraw();
     }
 }
-int laStartWindow(laWindow *w){
+void laStartWindow(laWindow *w){
 #ifdef LA_LINUX
     XMapWindow(MAIN.dpy,w->win);
     tnsContextMakeWindowCurrent(w);
@@ -3486,7 +3486,7 @@ laBlock *laBlock1(laBlock *b){
 laBlock *laBlock2(laBlock *b){
     return b->B2;
 }
-laBlock *laSwapSubBlocks(laBlock *b){
+void laSwapSubBlocks(laBlock *b){
     laBlock *tB;
     tB = b->B2;
     b->B2 = b->B1;
@@ -3737,7 +3737,7 @@ void laPanPanel(laPanel *p, int DeltaX, int DeltaY){
     p->UI.PanX += DeltaX;
     p->UI.PanY += DeltaY;
 }
-int laPanUiListFree(laUiList *uil, int X, int Y){
+void laPanUiListFree(laUiList *uil, int X, int Y){
     uil->PanX+=X; uil->PanY+=Y;
 }
 int laPanUiList(laUiList *uil, int X, int Y, int L, int R, int U, int B){
@@ -4843,6 +4843,7 @@ laUiItem *laShow3DCanvasCombo(laUiList *uil, laColumn *c, laPropPack *Base, cons
         ui=laShowCanvas(uil,c,Base,Path,0,Height); laDefault3DViewOverlay(ui);
     }
 #undef ADD_CANVAS
+    return ui;
 }
 laUiItem *laShowColumnAdjuster(laUiList *uil, laColumn *c){
     laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
@@ -5222,6 +5223,7 @@ int la_DoCompare(int CompMode, int Mode1, int i1, real f1, char *s1, void *p1, i
             return (i1 <= i2);
         }
     }
+    return 0;
 }
 int la_DoExpression(laUiConditionNode *Expression, int *IResult, real *FResult, char *_StrResult, void **PtrResult){
     void *Instance = 0;
@@ -5736,7 +5738,7 @@ STRUCTURE(laRowNode){
     int UseLast;
     int WaitAnimation;
 };
-int la_InitRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt){
+void la_InitRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt){
     ri->MaxW = ui->TR-ui->TL;//row node does not use margin
     ri->UnitMinW=LA_RH;
     ri->Expand=ui->State?1:0;
@@ -5774,7 +5776,7 @@ int la_ShrinkableRowElements(laRowInfo* ri){
     return count;
 }
 void la_RecordSocketRuntimePosition(laUiItem* ui);
-int la_CalculateRowExpand(laRowInfo* ri, laUiItem* ui_end){
+void la_CalculateRowExpand(laRowInfo* ri, laUiItem* ui_end){
     int Available=ri->MaxW-ri->NonExpandW-ri->TotalPadding;
     int ShareCount=0, Additional=0, AdditionalRemaining=0, Shrinkable=0; real NodeAddFraction=0;
     if(Available<0){
@@ -5785,7 +5787,7 @@ int la_CalculateRowExpand(laRowInfo* ri, laUiItem* ui_end){
         if(!ri->Expand && Available>0){Available=0;}
         ShareCount=ri->ExpandAccum?ri->ExpandAccum:ri->CountElements;
     }
-    if(!ShareCount) return 0;
+    if(!ShareCount) return;
     int PerNode = Available/ShareCount;
     int Remaining = Available-PerNode*ShareCount;
     int L = ri->L; int i=0; laRowNode* rn;
@@ -6309,7 +6311,7 @@ int la_AnimateUiListRecursive(laUiList *uil){
 
     return Again;
 }
-int la_DrawUiItem(laUiItem *ui){
+void la_DrawEmptyUiItem(laUiItem *ui){
     tnsUseNoTexture();
     tnsColor4d(1, 1, 1, 1);
     tnsVertex2d(ui->L, ui->U);
@@ -6318,7 +6320,7 @@ int la_DrawUiItem(laUiItem *ui){
     tnsVertex2d(ui->L, ui->B);
     tnsPackAs(GL_LINE_LOOP);
 }
-int la_DrawActiveUiItemOverlay(laUiItem *ui){
+void la_DrawActiveUiItemOverlay(laUiItem *ui){
     tnsUseNoTexture();
     tnsColor4d(1, 1, 1, 1);
     tnsVertex2d(ui->L - 1, ui->U - 1);
@@ -6678,7 +6680,7 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
         if (la_UiInBoundEx(ui, uild)){ NeedDraw=1; }
 
         if(NeedDraw){
-            if (!ui->Type->Draw){ la_DrawUiItem(ui); tnsFlush();
+            if (!ui->Type->Draw){ la_DrawEmptyUiItem(ui); tnsFlush();
             }else{ ui->Type->Draw(ui, LA_RH); }
 
             if (ui->Type->Tag & LA_UI_TAG_IS_OFFSCREEN){
@@ -6796,22 +6798,6 @@ int la_DrawUiListRecursive(laUiListDraw *uild, laUiList *uil, int L, int R, int 
     MAIN.UiScale=uil->SaveScale;
     MAIN.ScaledUiRowHeight=MAIN.UiRowHeight*MAIN.UiScale;
     return Ret;
-}
-int la_DrawPanelScrollBarV(int L, int R, int U, int B, real Total, real Range, real Offset){
-    int Begin = U + (int)(Offset / Total * (real)(B - U)) + 3;
-    int End = Begin + (int)(Range / Total * (real)(B - U)) - 3;
-    tnsUseNoTexture();
-    tnsColor4d(1, 1, 1, 1);
-    tnsVertex2d(L, U);
-    tnsVertex2d(R, U);
-    tnsVertex2d(R, B);
-    tnsVertex2d(L, B);
-    tnsPackAs(GL_LINE_LOOP);
-    tnsVertex2d(L + 3, Begin);
-    tnsVertex2d(R - 3, Begin);
-    tnsVertex2d(R - 3, End);
-    tnsVertex2d(L + 3, End);
-    tnsPackAs(GL_LINE_LOOP);
 }
 
 int la_RejectByUiList(laOperator* a, int x, int y){
@@ -8024,7 +8010,7 @@ LRESULT CALLBACK LA_ProgressWindowProc(HWND hwnd, UINT message, WPARAM wparam, L
 }
 #endif
 
-int la_UpdateOperatorHints(laWindow* w){
+void la_UpdateOperatorHints(laWindow* w){
     laSafeString* ss=0;
     for(laOperator* o=w->Operators.pFirst;o;o=o->Item.pNext){
         if(o->RuntimeHint&&o->RuntimeHint->Ptr){ strSafePrint(&ss, "%s | %s  ", o->Type->Name, o->RuntimeHint->Ptr);}
@@ -8186,7 +8172,9 @@ int laCopyToClipboard(unsigned char * text){
 	XSetSelectionOwner(MAIN.dpy, MAIN.selection, window, 0);
 	if (XGetSelectionOwner (MAIN.dpy, MAIN.selection) != window) return 0;
     strSafeSet(&MAIN.CopyPending, text);
+    return 1;
 #endif
+    return 0;
 }
 int la_ProcessSysMessage(){
     int SendDelay = 0, SendIdle = 0;

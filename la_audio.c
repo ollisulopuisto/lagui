@@ -844,7 +844,7 @@ void laSetAudioCallback(laAudioCallbackF Callback){
 }
 
 void laaudio_DataCallback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount){
-    float* out=pOutput,*in=pInput; int Paused; int any=0;
+    float* out=pOutput; const float *in=pInput; int Paused; int any=0;
     laSpinLock(&MAIN.Audio->AudioStatusLock);
     Paused = MAIN.Audio->Paused;
     laSpinUnlock(&MAIN.Audio->AudioStatusLock);

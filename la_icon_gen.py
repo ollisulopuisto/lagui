@@ -439,7 +439,7 @@ for i in range(len(_blocks)):
     if len(_blocks[i][3])==0:
         continue;
     name=_blocks[i][2].upper().replace(" ", "_").replace("-", "_")
-    gen.write("// "+_blocks[i][2]+"\n#ifndef _LA_ICO_"+name+"\n#define _LA_ICO_"+name+"\\\n")
+    gen.write("// "+_blocks[i][2]+"\n#ifndef _LA_ICO_"+name+"\n#define _LA_ICO_"+name+" \\\n")
     for c in _blocks[i][3]:
         if (irow%row==0):
             gen.write("\"")
@@ -447,7 +447,7 @@ for i in range(len(_blocks)):
         written+=1;
         irow+=1
         if (irow%row==0):
-            gen.write("\"\\\n")
+            gen.write("\" \\\n")
     if (irow%row!=0):
             gen.write("\"\n")
     gen.write(";\n#endif\n\n")

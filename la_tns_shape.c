@@ -36,6 +36,7 @@ tnsSPoint* tnsShapeInsertSPointAt(tnsShape* s, tnsSPoint* pivot, int before){
     tnsVectorSet2v(sp->p,pivot->p); tnsVectorSet2v(sp->dl,pivot->dl); tnsVectorSet2v(sp->dr,pivot->dr);
     if(before){ lstInsertItemBefore(&s->Points,sp,pivot); }
     else{ lstInsertItemAfter(&s->Points,sp,pivot); }
+    return sp;
 }
 void tnsShapeSetHole(tnsShape* s, int closed, int toggle){
     if(toggle) tnsShapeSetHole(s,!(s->flags&TNS_SHAPE_HOLE),0);

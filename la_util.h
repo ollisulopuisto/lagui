@@ -266,7 +266,7 @@ struct _laListNonRecursiveRoot {
 	laListHandle NSItems;
 };
 
-typedef int(*laCompareFunc)(void*, void*);
+typedef int(*laCompareFunc)(const void*, const void*);
 typedef void(*laListDoFunc)(void*);
 typedef void(*laListNonRecursiveDoFunc)(laListNonRecursiveRoot*, void*, void*);//item,custom
 typedef void(*laListNonRecursiveCopyFunc)(laListNonRecursiveRoot*, void*, void*, void*);//old,new,custom
@@ -522,8 +522,8 @@ int laToUTF8(const uint32_t ch, unsigned char* out, unsigned char** next);
 int strToUnicode(uint32_t* target, unsigned char* const src);
 int strToUTF8(unsigned char* target, uint32_t* const src);
 int strlenU(uint32_t* const str);
-int strcpyU(uint32_t* target, uint32_t* const source );
-int strcatU(uint32_t* target, uint32_t* const source );
+void strcpyU(uint32_t* target, uint32_t* const source );
+void strcatU(uint32_t* target, uint32_t* const source );
 
 struct tm* laGetFullTime();
 
@@ -629,7 +629,7 @@ void lstForAllItemsDo_NonRecursive_Root(laListHandle* FirstHandle, laListNonRecu
 void lstCopy_NonRecursive_Root(laListHandle* FromHandle, laListHandle* ToHandle, int SizeEachNode, laListNonRecursiveCopyFunc func, void* custom_data, laListCustomDataRemover remover);
 void lstAddNonRecursiveListHandle(laListNonRecursiveRoot* root, laListHandle* newHandle, laListNonRecursiveDoFunc nrFunc, int bFreeList, void* custom_data, laListCustomDataRemover remover);
 void lstAddNonRecursiveListCopier(laListNonRecursiveRoot* root, laListHandle* oldHandle, laListHandle* newHandle, int sizeEach, laListNonRecursiveCopyFunc nrCpyFunc, void* custom_data, laListCustomDataRemover remover);
-void* lstFindItem(void* CmpData, laCompareFunc func, laListHandle* hList);
+void* lstFindItem(const void* CmpData, laCompareFunc func, laListHandle* hList);
 void lstCombineLists(laListHandle* dest, laListHandle* src);
 void lstDestroyList(laListHandle* hlst);
 void* lstReMatch(laListHandle* SearchHandle, laListHandle* CurrentHandle, void* ItemToFind);
@@ -683,7 +683,7 @@ NEED_STRUCTURE(laSubProp);
 void memAssignRef(void* This, void** ptr, void* instance);
 void memAssignRefSafe(laSubProp* sp, void* This, void** ptr, void* instance);
 
-char * strSub(char *input, char *substring, char *replace);
+char * strSub(const char *input, const char *substring, const char *replace);
 
 int strGetStringTerminateBy(char * content, char terminator, char * Out);
 int strHeadOfStringMatch(char * Str, char * SubStr);
@@ -699,34 +699,34 @@ void strToUpper(char * Str);
 void strToLower(char * Str);
 int tolowerGuarded(int a);
 
-laStringSplitor *strSplitPath(char *path,char terminator);
-int strMakeInstructions(laStringSplitor** result,char * content);
-laStringPart* strGetArgument(laStringSplitor* ss, char * content);
-char * strGetArgumentString(laStringSplitor* ss, char * content);
-int strArgumentMatch(laStringSplitor* ss, char * id, char * value);
+laStringSplitor *strSplitPath(const char *path,char terminator);
+int strMakeInstructions(laStringSplitor** result,const char * content);
+laStringPart* strGetArgument(laStringSplitor* ss, const char * content);
+char * strGetArgumentString(laStringSplitor* ss, const char * content);
+int strArgumentMatch(laStringSplitor* ss, const char* id, const char * value);
 int strDestroyStringSplitor(laStringSplitor** ss);
 
-int strGetIntSimple(char * content);
-real strGetFloatSimple(char * content);
+int strGetIntSimple(const char * content);
+real strGetFloatSimple(const char * content);
 
 void strConvInt_CString(int src, char * dest, int lenth);
 void strConvFloat_CString(real src, char * dest, int lenth);
 
-void strCopyFull(char * dest, char * src);
-void strCopySized(char * dest, int LenthLim, char * src);
+void strCopyFull(char * dest, const char * src);
+void strCopySized(char * dest, int LenthLim, const char * src);
 #define strAppend strcat
 void strPrintFloatAfter(char * dest, int LenthLim, int bits, real data);
 void strPrintIntAfter(char * dest, int LenthLim, int data);
-int strSame(char * src, char *dest);
+int strSame(const char * src, const char *dest);
 void strEscapePath(char* OutCanBeSame, char* path);
 
 #define strPrefix(a, b) (strncmp((a), (b), strlen(b)) == 0)
 
 void strSafeDestroy(laSafeString** ss);
-void strSafeSet(laSafeString** ss, char * Content);
-void strSafeAppend(laSafeString **ss, char *Content);
-void strSafePrint(laSafeString **ss, char *Format, ...);
-void strSafePrintV(laSafeString **ss, char *Format, va_list arg);
+void strSafeSet(laSafeString** ss, const char * Content);
+void strSafeAppend(laSafeString **ss, const char *Content);
+void strSafePrint(laSafeString **ss, const char *Format, ...);
+void strSafePrintV(laSafeString **ss, const char *Format, va_list arg);
 
 void strSafeDump();
 
@@ -764,7 +764,7 @@ void transNewLanguage(const char * LanguageID);
 void transSetLanguage(const char * LanguageID);
 void transDumpMissMatchRecord(const char * filename);
 void transNewEntry(const char * Target, const char * replacement);
-char * transLate(char * Target);
+char * transLate(const char * Target);
 void transState(void* UNUSED, int val);
 
 #include <stdlib.h>

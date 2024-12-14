@@ -213,10 +213,10 @@ struct _tnsMain {
     int IsOffscreen;
     laListHandle Offscreens;
 
-    char *GLVersionStr;
-    char *GLVendorStr;
-    char *GLRendererStr;
-    char *GLSLVersionStr;
+    const char *GLVersionStr;
+    const char *GLVendorStr;
+    const char *GLRendererStr;
+    const char *GLSLVersionStr;
 
     tnsShader* immShader;
     tnsShader* RayShader;
@@ -744,7 +744,7 @@ STRUCTURE(tnsFace){
 
 STRUCTURE(tnsBatchCommand){
     laListItem Item;
-    char* name;
+    const char* name;
     int DrawElements;
     GLuint EBO; //elem
     u32bit ElementCount;
@@ -934,19 +934,19 @@ STRUCTURE(tnsEdgeHash){
 
 void tnsSetuptnsFontManager();
 
-char* tnsEnsureShaderCommoms(char* Content, char* Library, char* Material);
+char* tnsEnsureShaderCommoms(const char* Content, const char* Library, const char* Material);
 tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int GeometryShaderID);
-int tnsNewGeometryShader(char *Content);
-int tnsNewFragmentShader(char *Content);
-int tnsNewFragmentShaderMaterial(char *Content, char* Library, char* Material);
-int tnsNewVertexShader(char *Content);
+int tnsNewGeometryShader(const char *Content);
+int tnsNewFragmentShader(const char *Content);
+int tnsNewFragmentShaderMaterial(const char *Content, const char* Library, const char* Material);
+int tnsNewVertexShader(const char *Content);
 void tnsDeleteShaderProgram(tnsShader* s);
 
 int tnsNextPowOf2(int i);
 
 int tnsEnableShader(int index);
 int tnsEnableShaderv(tnsShader *shader);
-int tnsUseShader(tnsShader *shader);
+void tnsUseShader(tnsShader *shader);
 void tnsUseImmShader();
 void tnsUseShadowShader();
 void tnsUseSceneShader();
@@ -1365,7 +1365,7 @@ void tnsRecalculateFaceAverageNormal(tnsFace *f);
 
 int tnsLoadVectorGraphPackage(const char *name, unsigned int size);
 real tnsGetMonoFontAdvance();
-int tnsInvalidateFontCache();
+void tnsInvalidateFontCache();
 int tnsLoadSystemFontMono(char* from, char* mono);
 int tnsLoadSystemFont(char* from, char* name);
 int tnsGetTextureMemoryComponetCount(tnsTexture *t);

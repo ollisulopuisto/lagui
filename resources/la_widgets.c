@@ -1166,7 +1166,7 @@ void la_MultiStringDraw(laUiItem *ui, int h){
 
     tnsColor4dv(laThemeColor(bt, LA_BT_TEXT));
 
-    int Line=0, Skip=0, _L=ui->L+NumberWidth+LA_M; char num[10]={0};
+    int Line=0, Skip=0, _L=ui->L+NumberWidth+LA_M; char num[64]={0};
     for(laStringLine* sl=se->Lines.pFirst;sl;sl=sl->Item.pNext){
         int UseLine=Line+Skip;
         if(UseLine<se->ViewStartLine){ Skip++; continue; }
@@ -1565,8 +1565,8 @@ void la_ValueMeterType1Draw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     int DataI[8]; real Data[8];
     int Len, i, W; real Seg;
-    char buf[48] = {0};
-    char buf2[48] = {0};
+    char buf[64] = {0};
+    char buf2[64] = {0};
     char prefix[8][64] = {0};
     int Original;
     int Imin=-100, Imax=100;
@@ -3578,7 +3578,7 @@ laValueMapper* laValueMapperInit(){
     la_ValueMapperEnsureValidPoints(vm);
     return vm;
 }
-laValueMapper* laValueMapperDestroy(laValueMapper* vm){
+void laValueMapperDestroy(laValueMapper* vm){
     laValueMapperPoint* vmp;
     while(vmp=lstPopItem(&vm->Points)){ memLeave(vmp); }
     memLeave(vm);
