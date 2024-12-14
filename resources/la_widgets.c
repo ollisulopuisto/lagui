@@ -258,7 +258,7 @@ int la_EnumGetMinWidth(laUiItem *ui){
             if (ui->ExtraInstructions){
                 if (ui->Type->OperatorType->ParseArgs){
                     char buf[256]; buf[0]=0;
-                    ui->Type->OperatorType->ParseArgs(ui->Instructions, &ico, buf);
+                    ui->Type->OperatorType->ParseArgs(0,ui->Instructions, &ico, buf);
                     tW = tnsStringGetWidth(transLate(buf), 0, ui->Flags&LA_TEXT_MONO) + SharedWidth;
                 }
             }else{
@@ -310,16 +310,14 @@ int la_ButtonGetMinWidth(laUiItem *ui){
         IconID = ui->AT->IconID;
     }
 
-    if (ui->ExtraInstructions){
-        if (ui->AT && ui->AT->ParseArgs){
-            ui->AT->ParseArgs(ui->Instructions, &IconID, buf);
+    if (ui->ExtraInstructions &&ui->AT && ui->AT->ParseArgs){
+        ui->AT->ParseArgs(0,ui->Instructions, &IconID, buf);
+        if (buf[0]) label = transLate(buf);
+    }elif (ui->PP.LastPs && ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
+        laOperatorProp *ap = ui->PP.LastPs->p;
+        if (ap->OperatorType && ap->OperatorType->ParseArgs){
+            ap->OperatorType->ParseArgs(ui->PP.RawThis, ui->Instructions, &IconID, buf);
             if (buf[0]) label = transLate(buf);
-        }else if (ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
-            laOperatorProp *ap = ui->PP.LastPs->p;
-            if (ap->OperatorType && ap->OperatorType->ParseArgs){
-                ap->OperatorType->ParseArgs(ui->Instructions, &IconID, buf);
-                if (buf[0]) label = transLate(buf);
-            }
         }
     }
 
@@ -919,7 +917,7 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
     int UseIco=0,ico=0; char buft[48]={0}; int HasText=0;
     if (ui->ExtraInstructions){
         if (ui->Type->OperatorType->ParseArgs){
-            ui->Type->OperatorType->ParseArgs(ui->Instructions, &UseIco, buft);
+            ui->Type->OperatorType->ParseArgs(0, ui->Instructions, &UseIco, buft);
         }
         sprintf(buf,"%s",transLate(buft)); HasText=1;
     }
@@ -987,7 +985,7 @@ void la_ButtonDraw(laUiItem *ui, int h){
         ap = ui->PP.LastPs->p;
         label = transLate(ap->Base.Name);
         if (!ap->OperatorType) ap->OperatorType = laGetOperatorType(ap->OperatorID);
-        IconID = ap->Base.IconID ? ap->Base.IconID : ap->OperatorType->IconID;
+        IconID = ap->Base.IconID ? ap->Base.IconID : (ap->OperatorType?ap->OperatorType->IconID:0);
     }else{
         label = transLate(ui->AT->Name);
         IconID = ui->AT->IconID;
@@ -1013,21 +1011,20 @@ void la_ButtonDraw(laUiItem *ui, int h){
         tnsPackAs(GL_LINE_LOOP);
     }
 
-    if (ui->ExtraInstructions){
-        uint32_t tIconID=0;
-        if (ui->AT && ui->AT->ParseArgs){
-            ui->AT->ParseArgs(ui->Instructions, &tIconID, buf);
+    uint32_t tIconID=0;
+    if (ui->ExtraInstructions && ui->AT && ui->AT->ParseArgs){
+        ui->AT->ParseArgs(0, ui->Instructions, &tIconID, buf);
+        if (buf[0]) label = transLate(buf);
+        if (tIconID) IconID=tIconID;
+    }elif (ui->PP.LastPs && ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
+        laOperatorProp *ap = ui->PP.LastPs->p;
+        if (ap->OperatorType && ap->OperatorType->ParseArgs){
+            ap->OperatorType->ParseArgs(ui->PP.RawThis, ui->Instructions, &tIconID, buf);
             if (buf[0]) label = transLate(buf);
             if (tIconID) IconID=tIconID;
-        }else if (ui->PP.LastPs->p->PropertyType == LA_PROP_OPERATOR){
-            laOperatorProp *ap = ui->PP.LastPs->p;
-            if (ap->OperatorType && ap->OperatorType->ParseArgs){
-                ap->OperatorType->ParseArgs(ui->Instructions, &tIconID, buf);
-                if (buf[0]) label = transLate(buf);
-                if (tIconID) IconID=tIconID;
-            }
         }
     }
+
 
     if (IconID) L = ui->L + LA_M  + h;
     else L = ui->L + LA_M;
@@ -1420,7 +1417,7 @@ void la_ConditionToggleDraw(laUiItem *ui, int h){
     buf[0] = 0;
     if (ui->ExtraInstructions){
         if (ui->Type->OperatorType->ParseArgs){
-            ui->Type->OperatorType->ParseArgs(ui->Instructions, &IconID, buf);
+            ui->Type->OperatorType->ParseArgs(0, ui->Instructions, &IconID, buf);
         }
     }
     if (buf[0]){ sprintf(buf2,"%s%s",transLate(buf),(NoDecal&&(ui->State==LA_UI_NORMAL))?" [...]":""); }
@@ -1428,7 +1425,7 @@ void la_ConditionToggleDraw(laUiItem *ui, int h){
     else
         tnsDrawStringAuto(ui->State == LA_UI_ACTIVE ? "⯆" : "⯈", laThemeColor(bt, LA_BT_TEXT|UseState), ui->L+LA_M, ui->R-LA_M, ui->U, ui->Flags);
 }
-void la_DrawColumnAdjusterRecursive(int U, int B, laColumn *c, int W, tnsVector3d color, int LeftMost){
+void la_DrawColumnAdjusterRecursive(int U, int B, laColumn *c, int W, tnsVector4d color, int LeftMost){
     if (c->LS){
         la_DrawColumnAdjusterRecursive(U, B, c->LS, W, color, LeftMost);
         la_DrawColumnAdjusterRecursive(U, B, c->RS, W, color, LeftMost);

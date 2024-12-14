@@ -1398,12 +1398,6 @@ int laGetReadyWith(laInitArguments* ia){
 
     MAIN.ManagerFilterInstances = 1;
 
-#ifdef LAGUI_ANDROID
-    laAddResourceFolder("");
-#else
-    laAddResourceFolder(".");
-#endif
-
     laSetMenuBarTemplates(laui_DefaultMenuButtons, laui_DefaultMenuExtras, "🧩LaGUI 2022");
 
     laAddExtraExtension(LA_FILETYPE_UDF,"udf",0ll);
@@ -4969,7 +4963,7 @@ laUiItem *laMakeFoldableGroup(laUiList *uil, laColumn *c, const char *Name, laWi
     SubUi->State = LA_UI_ACTIVE;
 
     laUiItem *b1 = laOnConditionToggle(sub, s, 0, 0, 0, 0, 0);
-    strSafePrint(&b1->ExtraInstructions, "text=… %s", Name);
+    strSafePrint(&b1->ExtraInstructions, "text=%s", Name);
     if(!DefaultFolded) b1->State=LA_UI_ACTIVE;
     if(ButtonFlags)b1->Flags|=ButtonFlags; else b1->Flags|=LA_UI_FLAGS_NO_DECAL;
     laShowSeparator(sub, s);
@@ -6205,7 +6199,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                         ui->TB + (ui->State == LA_UI_ACTIVE ? 0 : LA_RH)+(NoDecal?0:LA_M), ui->TL+(NoDecal?0:LA_M), ui->TR-(NoDecal?0:LA_M)-scrollw, B, Fast, ParentPanel);
                     ui->TB = (ui->Page->HeightCoeff > 0 ? ui->TU + ui->Page->HeightCoeff * LA_RH :
                             (ui->Page->HeightCoeff < 0 ? B + (ui->Page->HeightCoeff+1) * LA_RH - (LA_M*2)+(ui->Page->HeightCoeff==-2?-LA_M:0) : SubB)) + (NoDecal?0:LA_M);
-                    ui->Page->LimH = ui->TB-ui->Page->U - (NoDecal?0:LA_M);
+                    ui->Page->LimH = ui->TB-ui->Page->TU - (NoDecal?0:LA_M);
                     int subh = ui->TB-ui->TU-LA_RH-LA_M*2;
                     if((ui->Page->TR>ui->TR-(NoDecal?0:LA_M) && (!ui->Page->ScrollerShownH)) ||
                         (ui->Page->TR<=ui->TR-(NoDecal?0:LA_M) && ui->Page->ScrollerShownH)){

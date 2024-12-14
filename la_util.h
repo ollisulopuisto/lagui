@@ -720,6 +720,8 @@ void strPrintIntAfter(char * dest, int LenthLim, int data);
 int strSame(char * src, char *dest);
 void strEscapePath(char* OutCanBeSame, char* path);
 
+#define strPrefix(a, b) (strncmp((a), (b), strlen(b)) == 0)
+
 void strSafeDestroy(laSafeString** ss);
 void strSafeSet(laSafeString** ss, char * Content);
 void strSafeAppend(laSafeString **ss, char *Content);

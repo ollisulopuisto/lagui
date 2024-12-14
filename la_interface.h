@@ -212,7 +212,7 @@ NEED_STRUCTURE(laColumn);
 typedef void (*laUiDrawFunc)(void *, int);               //Instance,Theme
 typedef void (*laPanelDrawFunc)(void *, void *, void *); //SYSWINDOW,Instance,Theme
 //typedef void(*laUiDefineFunc)(laUiList*,laPropPack*,laPropPack*,laColumn*);//uil,collection inst+"This" inst,actuator inst,Extra column list.
-typedef void (*laOperatorArgumentParserFunc)(laStringSplitor *, uint32_t *, char *); //icon id,display string buf
+typedef void (*laOperatorArgumentParserFunc)(laPropPack*, laStringSplitor *, uint32_t *, char *); //this,ss,icon id,display string buf
 typedef int (*laUiGetHeightFunc)(laUiItem *);
 typedef int (*laUiGetMinWidthFunc)(laUiItem *);
 typedef int (*laUiConditionFunc)(laPropPack *); //maybe inst+actuator,replaceInst
@@ -2279,7 +2279,7 @@ STRUCTURE(laFileItem){
 
 STRUCTURE(laDiskItem){
     laListItem Hyper;
-    char ID;
+    char Path[1024];
     real Total_GB;
     real Free_GB;
 };

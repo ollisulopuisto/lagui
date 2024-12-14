@@ -83,6 +83,7 @@ file(GLOB HEADER_FILES
 	./*.h ./*.hpp ./resources/*.h ./resources/*.hpp BuildResources/*.h)
 
 add_definitions(-DLAGUI_FONT_CUSTOM_PATH=\"${LAGUI_FONT_CUSTOM_PATH}\")
+#add_definitions(-Werror=return-type)
 add_definitions(-w)
 
 if(${LAGUI_ANDROID})

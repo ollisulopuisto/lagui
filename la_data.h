@@ -981,8 +981,8 @@ void laGetUDFRelativeDirectory(laUDF *From, laUDF *To, char *Result);
 void laGetFullPath(char *FullFrom, char *Relative, char *Result);
 
 laUDF *laPrepareUDF(char *FileName);
-int laWriteProp(laUDF *udf, char *Path);
-int laWritePropP(laUDF *udf, laPropPack *pp);
+void laWriteProp(laUDF *udf, char *Path);
+void laWritePropP(laUDF *udf, laPropPack *pp);
 int laPackUDF(laUDF *udf, int UseInstanceList, int DoBackup);
 
 laManagedSaveProp* laSaveProp(char* path);

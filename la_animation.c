@@ -430,6 +430,7 @@ void la_AnimationMarkRetargetedReset(laActionRetarget* ar){
 }
 laRetargetedAction* la_AnimationGetRetargetedAction(laActionRetarget* ar, laAction* aa){
     int i=0; for(laAction* a=ar->Actions->pFirst;a&&i<ar->ActionCount;a=a->Item.pNext){ if(a==aa) return &ar->Retargeted[i]; i++; }
+    return 0;
 }
 int laAnimationSyncRetarget(laActionRetarget* ar, real PlayHead){
     int need_sync = (ar->PlaySync != PlayHead);

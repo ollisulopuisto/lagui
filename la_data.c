@@ -257,6 +257,7 @@ void *la_FindMatchingInstance(void *From, laProp *Sub, laProp *p, laPropStep *Va
         }
         return Inst;
     }
+    return 0;
 }
 int la_GetPropFromPath(laPropPack *Self, laPropPack *Base, const char *Path, void **SpecifiedInstance){
     laProp *p = 0;
@@ -1836,6 +1837,7 @@ int laGetEnumArray(laPropPack *pp, laEnumItem **result){
             }
         }
     }
+    return 0;
 }
 laEnumItem *laGetEnumFromIdentifier(laEnumProp *p, char *Identifier){
     laEnumItem *ei;
@@ -2136,6 +2138,7 @@ int laActuateProp(laPropPack *This, laPropPack *RunPP, laOperator *OptionalFrom,
         }
         return laInvokeP(OptionalFrom, ((laOperatorProp *)RunPP->LastPs->p)->OperatorType, e, This, 0, 0); //ARGS
     }
+    return LA_CANCELED;
 }
 
 void laMarkPropChanged(laPropPack* pp){
@@ -2231,10 +2234,12 @@ void la_GetWorkingDirectoryInternal(){
 #ifdef LA_LINUX
     readlink("/proc/self/exe", mbuf, 2048);
     strDiscardLastSegmentSeperateBy(mbuf, '/');
+    chdir(mbuf);
 #endif
 #ifdef _WIN32
     GetModuleFileName(NULL, mbuf, 2048);
     strDiscardLastSegmentSeperateBy(mbuf, '\\');
+    _chdir(mbuf);
 #endif
     int len=strlen(mbuf);if(mbuf[len]!=LA_PATH_SEP){ mbuf[len]=LA_PATH_SEP; mbuf[len+1]=0; }
     strSafeSet(&MAIN.WorkingDirectory, mbuf);
@@ -2340,7 +2345,7 @@ laUDF *laPrepareUDF(char *FileName){
     return udf;
 }
 
-int laWriteProp(laUDF *udf, char *Path){
+void laWriteProp(laUDF *udf, char *Path){
     laUDFPropSegment *ps = CreateNew(laUDFPropSegment);
     strSafeSet(&ps->Path, Path);
     la_GetPropFromPath(&ps->PP, 0, Path, 0);
@@ -2348,7 +2353,7 @@ int laWriteProp(laUDF *udf, char *Path){
     lstAppendItem(&udf->PropsToOperate, ps);
     udf->NumSegmets++;
 }
-int laWritePropP(laUDF *udf, laPropPack *pp){
+void laWritePropP(laUDF *udf, laPropPack *pp){
     char buf[LA_RAW_CSTR_MAX_LEN] = {0};
     laUDFPropSegment *ps = CreateNew(laUDFPropSegment);
 
@@ -2360,13 +2365,13 @@ int laWritePropP(laUDF *udf, laPropPack *pp){
 
     lstAppendItem(&udf->PropsToOperate, ps);
 }
-int la_IncludeHyper2Instance(laUDF *udf, laPropContainer* pc, void* Instance){
+void la_IncludeHyper2Instance(laUDF *udf, laPropContainer* pc, void* Instance){
     laUDFH2Instance *h2 = memAcquire(sizeof(laUDFH2Instance));
     h2->pc=pc; h2->Instance = Instance;
     lstAppendItem(&udf->H2Instances, h2);
     udf->HasInstances=1;
 }
-int la_ClearHyper2Instances(laUDF* udf){
+void la_ClearHyper2Instances(laUDF* udf){
     laUDFH2Instance *h2;
     while(h2=lstPopItem(&udf->H2Instances)){ memFree(h2); }
     udf->HasInstances=0;
@@ -3990,6 +3995,14 @@ void laRefreshUDFResourcesIn(char* rootpath){
 void laRefreshUDFRegistries(){
     laClearUDFRegistries();
     char LookupM[PATH_MAX];
+    /* Always scan root directory. */
+#ifdef LAGUI_ANDROID
+    const char* rootdir="";
+#else
+    const char* rootdir=".";
+#endif
+    realpath(rootdir, LookupM);
+    laRefreshUDFResourcesIn(LookupM);
     for(laResourceFolder* rf = MAIN.ResourceFolders.pFirst;rf;rf=rf->Item.pNext){
 #ifdef LAGUI_ANDROID
         sprintf(LookupM,"%s",SSTR(rf->Path));

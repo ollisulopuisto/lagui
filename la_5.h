@@ -49,6 +49,8 @@
 #ifdef __linux__
 #include <unistd.h>
 #include <dirent.h>
+#include <mntent.h>
+#include <sys/statvfs.h>
 #endif
 
 #include <locale.h>
