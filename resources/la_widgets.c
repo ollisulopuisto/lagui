@@ -2845,8 +2845,9 @@ int OPMOD_Button(laOperator *a, laEvent *e){
     laBoxedTheme *bt = (*ui->Type->Theme);
     int lx, ly;
     int Away = 0;
+    int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
 
-    if (e->type == LA_TIME_IDLE && !ui->State){
+    if (e->type == LA_TIME_IDLE && (!ui->State) && (!NoEvent)){
         int GX = e->x, GY = e->y; laLocalToWindow(a, a->ToPanel, &GX, &GY);
         laPanel *p = laEnableIdlePanel(a->ToPanel, a,  &ui->ExtraPP, 0,  &ui->PP, GX, GX + 150, GY, 600, 200, e);
         return LA_RUNNING;
@@ -2861,6 +2862,8 @@ int OPMOD_Button(laOperator *a, laEvent *e){
         laRedrawCurrentPanel();
         return LA_FINISHED_PASS;
     }
+
+    if(NoEvent){ return LA_RUNNING_PASS; }
 
     if (e->type == LA_L_MOUSE_DOWN){
         ui->State = LA_UI_ACTIVE;

@@ -986,6 +986,10 @@ int OPINV_UDFPropagate(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+int OPINV_Nop(laOperator *a, laEvent *e){
+    return LA_FINISHED;
+}
+
 int OPINV_SendSignal(laOperator *a, laEvent *e){
     const char* sig=strGetArgumentString(a->ExtraInstructionsP,"signal"); if((!sig) || (!sig[0])) return LA_FINISHED;
     laCustomSignal* cs=laFindSignal(sig);
@@ -999,7 +1003,7 @@ int OPINV_NewToolbox(laOperator *a, laEvent *e){
 int OPINV_RemoveToolbox(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMapping* im=a->This->EndInstance;
     char* buf[256];sprintf(buf,"%s \"%s\".",transLate("Will remove toolbox"),SSTR(im->Name));
-    laEnableYesNoPanel(0, 0, "Confirm?", buf, e->x, e->y, 200, e);
+    laEnableYesNoPanel(a, 0, "Confirm?", buf, e->x, e->y, 200, e);
     return LA_RUNNING;
 }
 int OPMOD_RemoveToolbox(laOperator *a, laEvent *e){
@@ -1028,7 +1032,7 @@ int OPINV_NewInputMapping(laOperator *a, laEvent *e){
 int OPINV_RemoveInputMapping(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMapping* im=a->This->EndInstance;
     char* buf[256];sprintf(buf,"%s \"%s\".",transLate("Will remove input mapping"),SSTR(im->Name));
-    laEnableYesNoPanel(0, 0, "Confirm?", buf, e->x, e->y, 200, e);
+    laEnableYesNoPanel(a, 0, "Confirm?", buf, e->x, e->y, 200, e);
     return LA_RUNNING;
 }
 int OPINV_NewInputMappingEntry(laOperator *a, laEvent *e){
@@ -1042,7 +1046,7 @@ int OPINV_NewInputMappingEntry(laOperator *a, laEvent *e){
 }
 int OPINV_RemoveInputMappingEntry(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_CANCELED; laInputMappingEntry* ie=a->This->EndInstance;
-    laEnableYesNoPanel(0, 0, "Confirm?", "Will remove this key map entry", e->x, e->y, 200, e);
+    laEnableYesNoPanel(a, 0, "Confirm?", "Will remove this key map entry", e->x, e->y, 200, e);
     return LA_RUNNING;
 }
 int OPINV_ClearInputMappingFields(laOperator *a, laEvent *e){
@@ -1235,7 +1239,7 @@ int OPMOD_RestoreFactorySettings(laOperator* a, laEvent* e){
     return LA_RUNNING;
 }
 int OPINV_RestoreFactorySettings(laOperator* a, laEvent* e){
-    laEnableYesNoPanel(0, 0, "Confirm?", "This will remove the preference file.\nChanges take effect on restating the program.", e->x, e->y, 200, e);
+    laEnableYesNoPanel(a, 0, "Confirm?", "This will remove the preference file.\nChanges take effect on restating the program.", e->x, e->y, 200, e);
     return LA_RUNNING;
 }
 
@@ -1968,16 +1972,33 @@ int OPINV_SwitchLayout(laOperator *a, laEvent *e){
 }
 
 int OPINV_DeleteTheme(laOperator *a, laEvent *e){
-    laTheme* t = a->This?a->This->EndInstance:MAIN.CurrentTheme;
-    if(!t || MAIN.Themes.pFirst == MAIN.Themes.pLast) return LA_CANCELED;
-
-    laBoxedTheme* NextBt;
-    for(laBoxedTheme* bt=t->BoxedThemes.pFirst; bt; bt=NextBt){
-        NextBt = bt->Item.pNext; lstRemoveItem(&t->BoxedThemes, bt); memFree(bt);
+    laTheme* th=a->This?a->This->EndInstance:MAIN.CurrentTheme;
+    char* buf[256];sprintf(buf,"%s \"%s\".",transLate("Will delete theme"),SSTR(th->Name));
+    laEnableYesNoPanel(a, 0, "Confirm?", buf, e->x-LA_RH*5, e->y-LA_RH*2, 200, e);
+    return LA_RUNNING;
+}
+int OPMOD_DeleteTheme(laOperator *a, laEvent *e){
+    laTheme* th=a->This?a->This->EndInstance:MAIN.CurrentTheme;
+    if(a->ConfirmData){
+        if(a->ConfirmData->Mode == LA_CONFIRM_OK){
+            laTheme* th=a->This?a->This->EndInstance:MAIN.CurrentTheme;
+            if(!th || MAIN.Themes.pFirst == MAIN.Themes.pLast) return LA_CANCELED;
+            la_DestroyTheme(th); la_RefreshThemeColor(MAIN.CurrentTheme);
+            laNotifyUsers("la.themes"); laRedrawAllWindows();
+        }
+        return LA_FINISHED;
     }
-    lstRemoveItem(&MAIN.Themes, t); memFree(t);
-    if(t==MAIN.CurrentTheme){MAIN.CurrentTheme = MAIN.Themes.pFirst;la_RefreshThemeColor(MAIN.CurrentTheme);}
-    laNotifyUsers("themes"); laRedrawCurrentWindow();
+    return LA_RUNNING;
+}
+int OPINV_NewTheme(laOperator *a, laEvent *e){
+    if(strArgumentMatch(a->ExtraInstructionsP,"duplicate","true")){
+        laTheme* th=a->This?a->This->EndInstance:MAIN.CurrentTheme; if(!th) return LA_CANCELED;
+        laTheme* newth=laDuplicateTheme(th);
+        laNotifyUsers("la.themes");
+        return LA_FINISHED;
+    }
+    la_CreateClassicDarkTheme();
+    laNotifyUsers("la.themes");
     return LA_FINISHED;
 }
 
@@ -2557,7 +2578,7 @@ int OPINV_RefreshScreens(laOperator *a, laEvent *e){
 }
 int OPINV_RemoveScreenConfig(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_FINISHED;
-    laEnableYesNoPanel(0, 0, "Confirm?", "Will remove this screen entry", e->x, e->y, 200, e);
+    laEnableYesNoPanel(a, 0, "Confirm?", "Will remove this screen entry", e->x, e->y, 200, e);
     return LA_RUNNING;
 }
 
@@ -2590,6 +2611,8 @@ void la_RegisterBuiltinOperators(){
 
     laCreateOperatorType("LA_terminate_program", "Quit", "Terminate Program Immediately",
                           OPCHK_TerminateProgram, 0, 0, OPINV_TerminateProgram, 0, U'⏻', LA_ACTUATOR_SYSTEM);
+
+    laCreateOperatorType("LA_nop", "Button", "Do nothing", 0, 0, 0, OPINV_Nop, 0, 0, LA_ACTUATOR_SYSTEM);
 
     laCreateOperatorType("LA_undo", "Undo", "Undo from recorded data state", OPCHK_Undo, 0, 0, OPINV_Undo, 0, U'⮌', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_redo", "Redo", "Redo using recorded data state", OPCHK_Redo, 0, 0, OPINV_Redo, 0, U'⮎', LA_ACTUATOR_SYSTEM);
@@ -2801,6 +2824,6 @@ void la_RegisterBuiltinOperators(){
         ->ExtraInstructions = "feedback=CANCEL;";
     laCreateOperatorType("LA_pure_yes_no", "Yes Or No", "Show Yes Or No Box", 0, 0, 0, OPINV_PureYesNo, 0, U'❓', LA_ACTUATOR_SYSTEM);
     
-    laCreateOperatorType("LA_delete_theme", "Delete Theme", "Delete a theme",
-                               0, 0, 0, OPINV_DeleteTheme, 0, U'🞫', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_delete_theme", "Delete Theme", "Delete a theme", 0, 0, 0, OPINV_DeleteTheme, OPMOD_DeleteTheme, U'🞫', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_new_theme", "New Theme", "Create a new theme", 0, 0, 0, OPINV_NewTheme, 0, U'🞧', LA_ACTUATOR_SYSTEM);
 }

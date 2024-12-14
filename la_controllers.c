@@ -272,7 +272,7 @@ int OPINV_RefreshControllers(laOperator* a, laEvent* e){
 }
 int OPINV_RemoveController(laOperator* a, laEvent* e){
     if(!a->This || !a->This->EndInstance) return LA_FINISHED;
-    laEnableYesNoPanel(0, 0, "Confirm?", "Will remove this controller config.", e->x-200, e->y, 200, e);
+    laEnableYesNoPanel(a, 0, "Confirm?", "Will remove this controller config.", e->x-200, e->y, 200, e);
     return LA_RUNNING;
 }
 int OPMOD_RemoveController(laOperator* a, laEvent* e){

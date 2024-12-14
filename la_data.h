@@ -934,6 +934,7 @@ void laRawPropertyExtraFunctions(laProp* p, laRawMultiGetF MultiGet, laRawMultiC
 //void laPropertySignal(laProp* p, int Throw, int Catch);
 
 NEED_STRUCTURE(laBoxedTheme);
+NEED_STRUCTURE(laTheme);
 
 void *laGetInstance(laProp *sub, void *ThisInstance, laPropIterator *pi);
 void *laGetNextInstance(laProp *sub, void *FromInstance, laPropIterator *pi);
@@ -942,7 +943,7 @@ void *laGetActiveInstance(laProp *sub, void *FromInstance, laPropIterator *pi);
 void laSetActiveInstance(laProp *sub, void *FromInstance, void *Instance);
 void laAppendInstance(laSubProp *sub, void *FromInstance, void *Instance);
 int laGetUiState(laProp *sub, void *Instance);
-laBoxedTheme* laGetUiTheme(laProp *sub, void* parent, void *Instance);
+laTheme* laGetUiTheme(laProp *sub, void* parent, void *Instance);
 int laGetUiGap(laProp *sub, void* parent, void *Instance);
 void laGetCategory(laProp *sub, void* parent, void *Instance, char* buf, char** buf_ptr);
 int laCanGetState(laProp *sub);

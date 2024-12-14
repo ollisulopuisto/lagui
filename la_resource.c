@@ -116,32 +116,8 @@ void la_RegisterWindowKeys(){
     laAssignNewKey(km, 0, "LA_system_paste", 0, LA_KEY_CTRL, LA_KEY_DOWN, 'v', 0);
 }
 
-void la_RegisterMainThemes(){
-    laBoxedTheme *bt;
-
-    strSafeSet(&MAIN.example_string,
-"hello(){\n"
-"    world!\n"
-"    This is a LaGUI application 🤔\n"
-"}");
-
-    la_UDFAppendSharedTypePointer("BT Panel", &_LA_THEME_PANEL);
-    la_UDFAppendSharedTypePointer("BT Floating Panel", &_LA_THEME_FLOATING_PANEL);
-    la_UDFAppendSharedTypePointer("BT Valuator", &_LA_THEME_VALUATOR);
-    la_UDFAppendSharedTypePointer("BT Button", &_LA_THEME_BUTTON);
-    la_UDFAppendSharedTypePointer("BT String", &_LA_THEME_STRING);
-    la_UDFAppendSharedTypePointer("BT Selector", &_LA_THEME_SELECTOR);
-    la_UDFAppendSharedTypePointer("BT Collection Selector", &_LA_THEME_COLLECTION_SELECTOR);
-    la_UDFAppendSharedTypePointer("BT Label", &_LA_THEME_LABEL);
-    la_UDFAppendSharedTypePointer("BT Tab", &_LA_THEME_TAB);
-    la_UDFAppendSharedTypePointer("BT Collection Group", &_LA_THEME_COLLECTION_GROUP);
-    la_UDFAppendSharedTypePointer("BT Collection Item", &_LA_THEME_COLLECTION_ITEM);
-    la_UDFAppendSharedTypePointer("BT 3D Viewer", &_LA_THEME_3D_VIEW);
-    la_UDFAppendSharedTypePointer("BT 2D Viewer", &_LA_THEME_2D_VIEW);
-    la_UDFAppendSharedTypePointer("BT Socket", &_LA_THEME_SOCKET);
-
-    laTheme *t;
-
+laTheme* la_CreateClassicLightTheme(){
+    laTheme *t; laBoxedTheme *bt;
     t = laDesignTheme("Classic Light", "YimingWu");{
         LA_SET3(t->Color, 0.58,0.58,0.55);
         LA_SET3(t->AccentColor, 0.27,0.47,0.79);
@@ -182,9 +158,11 @@ void la_RegisterMainThemes(){
 
         la_RefreshThemeColor(t);
     }
+    return t;
+}
 
-    laTheme* t1=t;
-
+laTheme* la_CreateClassicDarkTheme(){
+    laTheme *t; laBoxedTheme *bt;
     t = laDesignTheme("Classic Dark", "YimingWu");{
         LA_SET3(t->Color, 0.5,0.4,0.3);
         LA_SET3(t->AccentColor, 0.17,0.74,0.49);
@@ -196,13 +174,10 @@ void la_RegisterMainThemes(){
         t->SelectedFaceTransparency=0.6,t->SelectedEdgeTransparency=0.9, t->SelectedVertexTransparency=1.0;
         bt = laDesignBoxedTheme(t, "Panel",&_LA_THEME_PANEL,
             0.2, 0.2, 0.1, 0.7, 0.9, 0.8);
-            memAssignRef(bt, &bt->Parent, t1);
         bt = laDesignBoxedTheme(t, "Floating Panel",&_LA_THEME_FLOATING_PANEL,
             0.05, 0.05, 0.4, 0.8, 0.9, 0.8);
-            memAssignRef(bt, &bt->Parent, t1);
         bt = laDesignBoxedTheme(t, "Valuator",&_LA_THEME_VALUATOR,
             0.3, 0.1, 0.4, 0.8, 0.9, 0.9);
-            memAssignRef(bt, &bt->Parent, t1);
         bt = laDesignBoxedTheme(t, "Button",&_LA_THEME_BUTTON,
             0.1, 0.9, 0.3, 0.8, 0.1, 0.95);
         bt = laDesignBoxedTheme(t, "String",&_LA_THEME_STRING,
@@ -228,4 +203,28 @@ void la_RegisterMainThemes(){
 
         la_RefreshThemeColor(t);
     }
+    return t;
+}
+
+void la_RegisterMainThemes(){
+    strSafeSet(&MAIN.example_string,
+"hello(){\n"
+"    world!\n"
+"    This is a LaGUI application 🤔\n"
+"}");
+
+    la_UDFAppendSharedTypePointer("BT Panel", &_LA_THEME_PANEL);
+    la_UDFAppendSharedTypePointer("BT Floating Panel", &_LA_THEME_FLOATING_PANEL);
+    la_UDFAppendSharedTypePointer("BT Valuator", &_LA_THEME_VALUATOR);
+    la_UDFAppendSharedTypePointer("BT Button", &_LA_THEME_BUTTON);
+    la_UDFAppendSharedTypePointer("BT String", &_LA_THEME_STRING);
+    la_UDFAppendSharedTypePointer("BT Selector", &_LA_THEME_SELECTOR);
+    la_UDFAppendSharedTypePointer("BT Collection Selector", &_LA_THEME_COLLECTION_SELECTOR);
+    la_UDFAppendSharedTypePointer("BT Label", &_LA_THEME_LABEL);
+    la_UDFAppendSharedTypePointer("BT Tab", &_LA_THEME_TAB);
+    la_UDFAppendSharedTypePointer("BT Collection Group", &_LA_THEME_COLLECTION_GROUP);
+    la_UDFAppendSharedTypePointer("BT Collection Item", &_LA_THEME_COLLECTION_ITEM);
+    la_UDFAppendSharedTypePointer("BT 3D Viewer", &_LA_THEME_3D_VIEW);
+    la_UDFAppendSharedTypePointer("BT 2D Viewer", &_LA_THEME_2D_VIEW);
+    la_UDFAppendSharedTypePointer("BT Socket", &_LA_THEME_SOCKET);
 }

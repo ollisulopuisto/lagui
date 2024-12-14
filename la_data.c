@@ -60,27 +60,35 @@ laPropContainer *la_ContainerLookup(const char *ID){
     return pc;
 }
 
-void la_CopyPropPack(laPropPack* From, laPropPack* To) {
-	laPropStep* ps,*fps,*LastPs=0;
-	To->RawThis = From->RawThis;
-	To->EndInstance = From->EndInstance;
-
-	la_FreePropStepCache(To->Go);
-	To->Go = To->LastPs = 0;
-
-	for (fps = From->Go; fps; fps = fps->pNext) {
+void la_CopyPropStepRecursive(laPropPack* From, laPropPack* To){
+    if(From->RawThis){ la_CopyPropStepRecursive(From->RawThis,To); }
+    laPropStep *ps,*fps,*LastPs=To->LastPs;
+    for (fps = From->Go; fps; fps = fps->pNext) {
 		ps = memAcquireSimple(sizeof(laPropStep));
 		ps->p = fps->p;
 		ps->UseInstance = fps->UseInstance;
 		ps->Type = fps->Type;
-		if (LastPs)LastPs->pNext = ps;
-		else {
-			To->Go = ps;
-		}
+		if (LastPs) LastPs->pNext = ps;
+		else To->Go = ps;
 		LastPs = ps;
 	}
-    if(!LastPs){ To->LastPs = From->LastPs; }
-    else{ To->LastPs =LastPs; }
+    To->LastPs = LastPs;
+}
+void la_CopyPropPack(laPropPack* From, laPropPack* To) {
+	laPropStep* ps,*fps,*LastPs=0;
+	To->EndInstance = From->EndInstance;  
+	To->Go = To->LastPs = 0;
+
+	la_FreePropStepCache(To->Go);
+
+	la_CopyPropStepRecursive(From, To);
+    if(!To->LastPs){
+		ps = memAcquireSimple(sizeof(laPropStep));
+		ps->p = From->LastPs->p;
+		ps->UseInstance = From->LastPs->UseInstance;
+		ps->Type = From->LastPs->Type;
+        To->LastPs = ps;
+    }
 }
 
 laListHandle* laGetUserList(void* HyperUserMem, laProp* Which, int* IsLocal){
@@ -2112,7 +2120,7 @@ int laCanGetCategory(laProp *sub){ laSubProp *sp = sub; if (sub->PropertyType ==
 int laGetUiState(laProp *sub, void *Instance){
     laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetState) return sp->GetState(Instance); } return 0;
 }
-laBoxedTheme* laGetUiTheme(laProp *sub, void* parent, void *Instance){
+laTheme* laGetUiTheme(laProp *sub, void* parent, void *Instance){
     laSubProp *sp = sub; if (sub->PropertyType == LA_PROP_SUB){ if (sp->GetTheme) return sp->GetTheme(parent,Instance); } return 0;
 }
 int laGetUiGap(laProp *sub, void* parent, void *Instance){
