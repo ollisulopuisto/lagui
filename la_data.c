@@ -4006,11 +4006,17 @@ void laRefreshUDFRegistries(){
     /* Always scan root directory. */
 #ifdef LAGUI_ANDROID
     const char* rootdir="";
+    sprintf(LookupM,"%s",rootdir);
+    laRefreshUDFResourcesIn(LookupM);
+    sprintf(LookupM,"%s/%s",MAIN.ExternalDataPath,rootdir);
+    laRefreshUDFResourcesIn(LookupM);
+    sprintf(LookupM,"%s/%s",MAIN.InternalDataPath,rootdir);
+    laRefreshUDFResourcesIn(LookupM);
 #else
     const char* rootdir=".";
-#endif
     realpath(rootdir, LookupM);
     laRefreshUDFResourcesIn(LookupM);
+#endif
     for(laResourceFolder* rf = MAIN.ResourceFolders.pFirst;rf;rf=rf->Item.pNext){
 #ifdef LAGUI_ANDROID
         sprintf(LookupM,"%s",SSTR(rf->Path));
