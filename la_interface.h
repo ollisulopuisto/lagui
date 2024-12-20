@@ -1462,6 +1462,7 @@ typedef int (*laSystemFunc)(laOperator *, laEvent *);
 #define LA_CONFIRM_IGNORE (1<<12)
 #define LA_CONFIRM_DATA (1<<13)
 #define LA_CONFIRM_CUSTOM_STRING (1<<14)
+#define LA_CONFIRM_TEXT_EDIT (1<<15)
 
 STRUCTURE(laOperatorType){
     laListItem Item;
