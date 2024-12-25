@@ -1573,10 +1573,10 @@ void laSaveUserPreferences(){
 #endif
     laUDF* udf=laPrepareUDF(path);
     laWriteProp(udf,"la.windows");
+    laWriteProp(udf,"la.themes");
     laWriteProp(udf,"la.user_preferences");
     laWriteProp(udf,"la.input_mapping");
     laWriteProp(udf,"la.controllers");
-    laWriteProp(udf,"la.themes");
     for(laListItemPointer* lip=MAIN.ExtraPreferencePaths.pFirst;lip;lip=lip->pNext){
         laWriteProp(udf,lip->p);
     }
