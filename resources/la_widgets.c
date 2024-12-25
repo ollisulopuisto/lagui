@@ -2479,7 +2479,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
             ui->State = LA_UI_NORMAL;
             uit->Dragging = 0;
             uit->On = 0;
-            laRedrawCurrentPanel();
+            laRedrawCurrentPanel(); la_DisplayKeyboard(0);
             return LA_FINISHED_PASS;
         }
     }
@@ -2610,7 +2610,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
             laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             uit->Dragging = 0;
             uit->On = 0;
-            laRedrawCurrentPanel();
+            laRedrawCurrentPanel(); la_DisplayKeyboard(0);
             return LA_FINISHED_PASS;
         }
     }
