@@ -2294,7 +2294,9 @@ int OPINV_EditStringCopySelection(laOperator *a, laEvent *e){
     char* str=strGetEditString(uit->Edit, 1);
     laCopyToClipboard(str); free(str);
 
-    if(strSame(mode,"CUT")){ strClearSelection(uit->Edit); laConfirmInt(a,0,LA_CONFIRM_TEXT_EDIT); return LA_FINISHED_PASS; }
+    if(strSame(mode,"CUT")){ strClearSelection(uit->Edit); laConfirmInt(a,0,LA_CONFIRM_TEXT_EDIT);
+        laRedrawCurrentPanel(); return LA_FINISHED_PASS;
+    }
 
     return LA_FINISHED;
 }
@@ -3187,7 +3189,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
     }
 
     if (ui->State == LA_UI_ACTIVE){
-        if (la_ProcessTextEdit(e, se, ui))laRedrawCurrentPanel();
+        if (la_ProcessTextEdit(e, se, ui)) laRedrawCurrentPanel();
         if (a->ConfirmData){
             if(a->ConfirmData->Mode == LA_CONFIRM_TEXT_EDIT){ laRedrawCurrentPanel(); }
         }
