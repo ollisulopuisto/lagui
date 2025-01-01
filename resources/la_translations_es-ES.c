@@ -40,7 +40,7 @@ static const char *entries[]={
 "Mouse","Ratón",
 "Signal","Señal",
 "Operator","Operador",
-"Editor de la caja de herramientas",
+"Toolbox Editor","Editor de la caja de herramientas",
 "Mode","Modo",
 "Disp","Mostrar",
 "Toolbox","Caja de instrumento",
