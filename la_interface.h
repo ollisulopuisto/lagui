@@ -863,10 +863,13 @@ STRUCTURE(laBoxedTheme){
     real BorderY, Border[4];
 
     real TextY, Text[4];
-    real TextActiveY, TextActive[4], TextInactive[4];
+    real TextActiveY, TextActive[4], TextInactive[4], TextInvert[4];
     real Alpha;
 
-    int TextAlign;
+    int TextShadow;
+    int BoxStyle;
+    int ColorSelection;
+    int NoDecalInvert;
 
     laBoxedTheme **BackRef;
     laTheme* Parent;
@@ -891,27 +894,28 @@ extern unsigned char DATA_LUT_PROOF_CLAY[];
 extern unsigned char DATA_LUT_PROOF_D65P3[];
 
 #define LA_UI_NORMAL  0
-#define LA_UI_ACTIVE  (1<<0)
+#define LA_UI_ACTIVE   (1<<0)
 #define LA_UI_EDITING  (1<<1)
 #define LA_UI_DISABLED (1<<30)
 
 #define LA_BT_NORMAL LA_UI_NORMAL
 #define LA_BT_ACTIVE LA_UI_ACTIVE
-#define LA_BT_BORDER (1<<6)
-#define LA_BT_TEXT   (1<<7)
+#define LA_BT_NO_DECAL (1<<5)
+#define LA_BT_BORDER   (1<<6)
+#define LA_BT_TEXT     (1<<7)
 #define LA_BT_TEXT_NORMAL (LA_BT_TEXT|LA_UI_NORMAL)
 #define LA_BT_TEXT_ACTIVE (LA_BT_TEXT|LA_UI_ACTIVE)
 #define LA_BT_DISABLED LA_UI_DISABLED
-#define LA_BT_VERTEX (1<<8)
-#define LA_BT_EDGE   (1<<9)
-#define LA_BT_FACE   (1<<10)
+#define LA_BT_VERTEX   (1<<8)
+#define LA_BT_EDGE     (1<<9)
+#define LA_BT_FACE     (1<<10)
 #define LA_BT_SELECTED (1<<11)
-#define LA_BT_SVERTEX (LA_BT_VERTEX|LA_BT_SELECTED)
-#define LA_BT_SEDGE   (LA_BT_EDGE|LA_BT_SELECTED)
-#define LA_BT_SFACE   (LA_BT_FACE|LA_BT_SELECTED)
-#define LA_BT_WARNING (1<<12)
+#define LA_BT_SVERTEX  (LA_BT_VERTEX|LA_BT_SELECTED)
+#define LA_BT_SEDGE    (LA_BT_EDGE|LA_BT_SELECTED)
+#define LA_BT_SFACE    (LA_BT_FACE|LA_BT_SELECTED)
+#define LA_BT_WARNING  (1<<12)
 #define LA_UI_WARNING LA_BT_WARNING
-#define LA_BT_SHADOW (1<<13)
+#define LA_BT_SHADOW   (1<<13)
 
 #define LA_UI_TAG_IS_OFFSCREEN  (1<<0)
 #define LA_UI_TAG_CAVANS_SCALED (1<<1)
@@ -921,13 +925,14 @@ extern unsigned char DATA_LUT_PROOF_D65P3[];
 STRUCTURE(laTheme){
     laListItem Item;
     laSafeString *Name;
-    laSafeString *Author;
     laListHandle Colors;
     laListHandle BoxedThemes;
     int abc;
     //
     real ColorBkg[4];
     real Color[4];
+    real ColorB[4];
+    real ColorC[4];
     real AccentColor[4];
     real WarningColor[4];
     real SelectionColor[4];
@@ -936,6 +941,8 @@ STRUCTURE(laTheme){
     real InactiveSaturation;
     real CursorAlpha;
     real SelectionAlpha;
+    real ShadowAlpha;
+    real TextShadowAlpha;
 
     real WireSaturation;
     real WireTransparency;
@@ -947,6 +954,7 @@ STRUCTURE(laTheme){
     real SEdgeColor[4];
     real SFaceColor[4];
     real ShadowColor[4];
+    real TextShadowColor[4];
     real EdgeBrightness, EdgeTransparency;
     real VertexBrightness, VertexTransparency;
     real SelectedVertexTransparency;
@@ -2233,6 +2241,21 @@ int la_ColorPickerGetHeight(laUiItem *ui);
 int la_SymbolGetHeight(laUiItem *ui);
 int la_GroupGetHeight(laUiItem *ui);
 
+void la_DrawBorder(int L, int R, int U, int B);
+void la_DrawBox(int L, int R, int U, int B);
+void la_DrawOuterShadowLength(int L, int R, int U, int B, int sw);
+void la_DrawOuterShadow(int L, int R, int U, int B);
+void la_DrawInnerShadowLength(int L, int R, int U, int B, int sw);
+void la_DrawInnerShadow(int L, int R, int U, int B);
+void la_DrawBoxAutoArrayStyle(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor, int IsVertical, int IsFirst, int BoxStyle);
+void la_DrawBoxAutoArray(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor, int IsVertical, int IsFirst);
+void la_DrawBoxAuto(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor);
+void la_DrawBoxAutoFillArray(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor, int IsVertical, int IsFirst);
+void la_DrawBoxAutoFill(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor);
+void la_DrawBoxAutoBorderArray(int L, int R, int U, int B, laBoxedTheme* bt, int State, int IsVertical, int IsFirst);
+void la_DrawBoxAutoBorder(int L, int R, int U, int B, laBoxedTheme* bt, int State);
+int la_GetBoxOffset(laBoxedTheme* bt, int State);
+
 laPanel *la_FindFreePanelByTemplate(laWindow *w, const laUiTemplate *uit);
 laUiItem *la_FindUiWithMark(laUiList *uil, char *mark);
 laUiList *la_FindSubListWithInstance(laUiItem *ui, void *Instance);
@@ -2578,9 +2601,10 @@ laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer,
 
 laTheme *laDuplicateTheme(laTheme* from);
 void la_DestroyTheme(laTheme* t);
-laTheme *laDesignTheme(const char *Name, const char *AuthorName);
-laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** BackRef,
-                                 real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha);
+laTheme *laDesignTheme(const char *Name);
+laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** BackRef, int ColorSelection,
+                                 real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha,
+                                 int BoxStyle, int TextShadow);
 laTheme *laGetTheme(const char *ThemeName);
 laBoxedTheme *laGetBoxedTheme(const char *ThemeName, const char *BoxName);
 real* laThemeColor(laBoxedTheme* bt, int which);
@@ -2801,5 +2825,6 @@ extern laProp _P_LA_USE_INSTANCE_ONLY;
 #define LA_RH2 ((int)(MAIN.ScaledUiRowHeight/2))
 #define LA_SCROLL_W ((int)(MAIN.ScaledUiRowHeight * 0.67))
 #define LA_SEAM_W ((int)(MAIN.ScaledUiRowHeight * 0.15))
+#define LA_SHADOW_W ((int)(MAIN.ScaledUiRowHeight / 10.0f))
 
 #define LA_M (MAIN.ScaledMargin)

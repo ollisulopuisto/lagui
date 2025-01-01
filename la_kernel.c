@@ -2196,19 +2196,21 @@ void laSetInputProcessCallback(laInputProcessF InputProcess){
 laTheme *laDuplicateTheme(laTheme* from){
     laTheme *t = memAcquireHyper(sizeof(laTheme));
     strSafePrint(&t->Name, "~%s", SSTR(from->Name));
-    strSafeSet(&t->Author, SSTR(from->Author));
     lstPushItem(&MAIN.Themes, t);
     MAIN.CurrentTheme = t;
     char buf[32]; sprintf(buf,"LATHEME_%.22s",SSTR(t->Name));
     laset_InstanceUID(t, buf);
 
     tnsVectorSet3v(t->Color,from->Color);
+    tnsVectorSet3v(t->ColorB,from->ColorB);
+    tnsVectorSet3v(t->ColorC,from->ColorC);
     tnsVectorSet3v(t->AccentColor,from->AccentColor);
     tnsVectorSet3v(t->WarningColor,from->WarningColor);
     t->InactiveMix=from->InactiveMix;
     t->InactiveSaturation=from->InactiveSaturation;
     t->CursorAlpha=from->CursorAlpha;
     t->SelectionAlpha=from->SelectionAlpha;
+    t->ShadowAlpha=from->ShadowAlpha; t->TextShadowAlpha=from->TextShadowAlpha;
     t->WireBrightness=from->WireBrightness;
     t->WireSaturation=from->WireSaturation;
     t->WireTransparency=from->WireTransparency;
@@ -2221,8 +2223,8 @@ laTheme *laDuplicateTheme(laTheme* from){
     t->SelectedVertexTransparency=from->SelectedVertexTransparency;
     
     for(laBoxedTheme* bt=from->BoxedThemes.pFirst;bt;bt=bt->Item.pNext){
-        laBoxedTheme* new_bt = laDesignBoxedTheme(t,SSTR(bt->Name),bt->BackRef,
-            bt->NormalY,bt->ActiveY,bt->BorderY,bt->TextY,bt->TextActiveY,bt->Alpha);
+        laBoxedTheme* new_bt = laDesignBoxedTheme(t,SSTR(bt->Name),bt->BackRef,bt->ColorSelection,
+            bt->NormalY,bt->ActiveY,bt->BorderY,bt->TextY,bt->TextActiveY,bt->Alpha,bt->BoxStyle,bt->TextShadow);
     }
 
     la_RefreshThemeColor(t);
@@ -2232,27 +2234,27 @@ void la_DestroyTheme(laTheme* t){
     MAIN.CurrentTheme = t->Item.pPrev?t->Item.pPrev:t->Item.pNext;
     lstRemoveItem(&MAIN.Themes, t);
     laBoxedTheme*bt; while(bt=lstPopItem(&t->BoxedThemes)){ strSafeDestroy(&bt->Name); *bt->BackRef=0; memFree(bt); }
-    strSafeDestroy(&t->Name); strSafeDestroy(&t->Author);
+    strSafeDestroy(&t->Name);
     memFree(t);
 }
-laTheme *laDesignTheme(const char *Name, const char *AuthorName){
+laTheme *laDesignTheme(const char *Name){
     laTheme *t = memAcquireHyper(sizeof(laTheme));
     strSafeSet(&t->Name, Name);
-    strSafeSet(&t->Author, AuthorName);
     lstPushItem(&MAIN.Themes, t);
     MAIN.CurrentTheme = t;
     char buf[32]; sprintf(buf,"LATHEME_%.22s",Name);
     laset_InstanceUID(t, buf);
     return t;
 }
-laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** BackRef,
-                                 real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha){
+laBoxedTheme *laDesignBoxedTheme(laTheme *t, const char *Name, laBoxedTheme** BackRef, int ColorSelection,
+                                 real NormalY,real ActiveY,real BorderY,real TextY,real TextActiveY, real Alpha,
+                                 int BoxStyle, int TextShadow){
     laBoxedTheme *bt = memAcquire(sizeof(laBoxedTheme));
     strSafeSet(&bt->Name, Name);
-    bt->NormalY=NormalY;
-    bt->ActiveY=ActiveY;
-    bt->BorderY=BorderY;
+    bt->ColorSelection = ColorSelection;
+    bt->NormalY=NormalY; bt->ActiveY=ActiveY; bt->BorderY=BorderY;
     bt->TextY=TextY; bt->TextActiveY=TextActiveY; bt->Alpha = Alpha;
+    bt->BoxStyle = BoxStyle; bt->TextShadow = TextShadow;
     bt->BackRef = BackRef;
     memAssignRef(bt, &bt->Parent, t);
     lstAppendItem(&t->BoxedThemes, bt);
@@ -2284,10 +2286,12 @@ real* laThemeColor(laBoxedTheme* bt, int which){
         case LA_UI_EDITING:
         case LA_BT_ACTIVE: return bt->Active;
         case LA_BT_BORDER: return bt->Border;
-        case LA_BT_TEXT:   return bt->Text; break;
-        case LA_BT_TEXT_ACTIVE: return bt->TextActive; break;
-        case LA_BT_DISABLED: return bt->Inactive; break;
-        case LA_BT_DISABLED|LA_BT_TEXT: return bt->TextInactive; break;
+        case LA_BT_TEXT|LA_BT_NO_DECAL: return bt->TextInvert;
+        case LA_BT_TEXT:   return bt->Text;
+        case LA_BT_TEXT|LA_UI_EDITING:
+        case LA_BT_TEXT_ACTIVE: return bt->TextActive;
+        case LA_BT_DISABLED: return bt->Inactive;
+        case LA_BT_DISABLED|LA_BT_TEXT: return bt->TextInactive;
     }
     return bt->Normal;
 }
@@ -2304,20 +2308,24 @@ real* laAccentColor(int which){
         case LA_BT_SEDGE: return MAIN.CurrentTheme->SEdgeColor;
         case LA_BT_SFACE: return MAIN.CurrentTheme->SFaceColor;
         case LA_BT_SHADOW: return MAIN.CurrentTheme->ShadowColor;
+        case LA_BT_SHADOW|LA_BT_TEXT: return MAIN.CurrentTheme->TextShadowColor;
     }
     return MAIN.CurrentTheme->SelectionColor;
 }
 void la_RefreshBoxedThemeColor(laBoxedTheme* bt){
     real hcy[3]; if(!bt->Parent){ return; }
-    tnsRGB2HCY(bt->Parent->Color,hcy);
+    laTheme* th = bt->Parent; real* color = bt->ColorSelection==2?th->ColorC:(bt->ColorSelection==1?th->ColorB:th->Color);
+    tnsRGB2HCY(color,hcy);
     hcy[2]=bt->NormalY; tnsHCY2RGB(hcy, bt->Normal); bt->Normal[3]=bt->Alpha;
     hcy[2]=bt->ActiveY; tnsHCY2RGB(hcy, bt->Active); bt->Active[3]=bt->Alpha;
     hcy[2]=bt->BorderY; tnsHCY2RGB(hcy, bt->Border); bt->Border[3]=1;
     hcy[2]=bt->TextY;   tnsHCY2RGB(hcy, bt->Text); bt->Text[3]=1;
     hcy[2]=bt->TextActiveY; tnsHCY2RGB(hcy, bt->TextActive); bt->TextActive[3]=1;
+    if(bt->NoDecalInvert){ hcy[2]=1.0f-bt->TextY; tnsHCY2RGB(hcy, bt->TextInvert); bt->TextInvert[3]=1.0f; }
+    else{ tnsVectorSet4v(bt->TextInvert,bt->Text); }
 }
 void la_RefreshThemeColorSelf(laTheme* th){
-    if(!th) return;
+    if((!th) || (!th->BoxedThemes.pFirst)) return;
     tnsVectorCopy3d(th->AccentColor, th->CursorColor);   th->CursorColor[3]=th->CursorAlpha;
     tnsVectorCopy3d(th->AccentColor, th->SelectionColor);th->SelectionColor[3]=th->SelectionAlpha; th->WarningColor[3]=th->SelectionAlpha;
     real hcy[3], usehcy[3];
@@ -2327,12 +2335,13 @@ void la_RefreshThemeColorSelf(laTheme* th){
     tnsVectorCopy3d(th->AccentColor, th->SVertexColor); th->SVertexColor[3]=th->SelectedVertexTransparency;
     tnsVectorCopy3d(th->AccentColor, th->SEdgeColor); th->SEdgeColor[3]=th->SelectedEdgeTransparency;
     tnsVectorCopy3d(th->AccentColor, th->SFaceColor); th->SFaceColor[3]=th->SelectedFaceTransparency;
-    tnsVectorCopy3d(th->Color, th->ShadowColor); th->ShadowColor[3]=th->CursorAlpha;
+    //tnsVectorCopy3d(th->Color, th->ShadowColor); th->ShadowColor[3]=th->CursorAlpha;
+    tnsVectorSet4(th->ShadowColor,0,0,0,th->ShadowAlpha);
+    tnsVectorSet4(th->TextShadowColor,0,0,0,th->TextShadowAlpha);
 }
 void la_RefreshThemeColor(laTheme* th){
     if(!th) return;
     real hcy[3], usehcy[3], normalhcy[3];
-    tnsRGB2HCY(th->Color,hcy);
     la_RefreshThemeColorSelf(th);
     for(laBoxedTheme* bt = th->BoxedThemes.pFirst;bt;bt=bt->Item.pNext){
         la_RefreshBoxedThemeColor(bt);
@@ -2631,10 +2640,12 @@ void la_SetPanelMatrixLRTB(int PW, int PH, int LPadding, int RPadding, int TPadd
     tnsOrtho(XOffset, XOffset + PW - LPadding - RPadding, YOffset + PH - BPadding, YOffset + TPadding, -100, 100);
 }
 void la_PanelBackgroundInit(laPanel *p, laBoxedTheme *bt){
-    glClearColor(LA_COLOR4(laThemeColor(bt,LA_BT_NORMAL)));
+    real* color=laThemeColor(bt,LA_BT_NORMAL);
+    glClearColor(LA_COLOR3(color), p->Block?1.0f:color[3]);
     tnsClearAll();
+    if(bt->BoxStyle==-1){ tnsUseNoTexture(); tnsColor4dv(laAccentColor(LA_BT_SHADOW)); la_DrawInnerShadow(0,p->W,0,p->H); }
 }
-void la_PanelDrawDescendBorder(laPanel* Panel, laBoxedTheme* bt, int Width, real Alpha);
+void la_PanelDrawDescendBorder(laPanel* Panel, laBoxedTheme* bt);
 void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     real Color[] = {1, 1, 1, 1};
     real L, W, U, H;
@@ -2653,7 +2664,7 @@ void la_PanelDrawToWindow(laPanel *p, laWindow *w){
     if (p->Mode && (!p->AnimationMode || (p->AnimationMode && p->AnimationRatio > 0.99) || p->AnimationMode==LA_PANEL_ANIMATION_FLASH)){
         tnsUseNoTexture();
         if (!p->IsMenuPanel){
-            la_PanelDrawDescendBorder(p, (*p->BT), MAIN.SolidShadowLength, MAIN.FloatingAlpha);
+            la_PanelDrawDescendBorder(p, (*p->BT));
         }
         tnsFlush();
     }
@@ -2796,16 +2807,16 @@ void la_PanelRefreshDetachedProp(laPanel *panel){
     }
 }
 
-void la_PanelDrawDescendBorder(laPanel *Panel, laBoxedTheme *bt, int Width, real Alpha){
+void la_PanelDrawDescendBorder(laPanel *Panel, laBoxedTheme *bt){
     real* color=laThemeColor(bt,LA_BT_BORDER);
-    tnsColor4d(0,0,0,Alpha);
-    tnsVertex2d(Panel->X + Width, Panel->Y + Panel->H);
-    tnsVertex2d(Panel->X + Width, Panel->Y + Panel->H + Width);
-    tnsVertex2d(Panel->X + Panel->W, Panel->Y + Panel->H);
-    tnsVertex2d(Panel->X + Panel->W + Width, Panel->Y + Panel->H + Width);
-    tnsVertex2d(Panel->X + Panel->W, Panel->Y + Width);
-    tnsVertex2d(Panel->X + Panel->W + Width, Panel->Y + Width);
-    tnsPackAs(GL_TRIANGLE_STRIP);
+    real* shadow=laAccentColor(LA_BT_SHADOW);
+    int sw=LA_SHADOW_W;
+    tnsColor4d(LA_COLOR3(shadow),shadow[3]);
+    la_DrawOuterShadowLength(Panel->X,Panel->X+Panel->W,Panel->Y,Panel->Y+Panel->H,sw*2);
+    tnsColor4d(LA_COLOR3(shadow),shadow[3]*0.5);
+    la_DrawOuterShadowLength(Panel->X+sw*2,Panel->X+Panel->W+sw*2,Panel->Y+sw*2,Panel->Y+Panel->H+sw*2,sw*2);
+    tnsColor4d(LA_COLOR3(shadow),shadow[3]*0.25);
+    la_DrawOuterShadowLength(Panel->X+sw*4,Panel->X+Panel->W+sw*4,Panel->Y+sw*4,Panel->Y+Panel->H+sw*4,sw*2);
 
     tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
     tnsVertex2d(Panel->X-1, Panel->Y-1);
@@ -3036,7 +3047,6 @@ void la_BlockDefDrawSelf(laBlock *b, int CH){
         b->X + b->W - LA_SEAM_W, CH - (b->Y + b->H - LA_SEAM_W),
         b->X + b->W, CH - b->Y,
         b->X + b->W - LA_SEAM_W, CH - b->Y};
-    real tv[8];
     real ratio = 1.0001f;
     int tw = 0;
     int L = LA_RH+LA_SEAM_W;
@@ -3056,47 +3066,36 @@ void la_BlockDefDrawSelf(laBlock *b, int CH){
     }
     if (tw > b->W - LA_SEAM_W*2 - LA_RH) ratio = (real)(b->W - LA_SEAM_W*2 - LA_RH) / (real)tw;
 
+
+    real* cactive=laThemeColor(bt,LA_BT_ACTIVE);
+    real* cborder=laThemeColor(bt,LA_BT_BORDER);
+
     tnsUseNoTexture();
-    tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE));
+    tnsColor4d(LA_COLOR3(cactive),1);
     tnsVertexArray2d(v, 8);
     tnsPackAs(GL_TRIANGLE_STRIP);
 
     int TitleGap=b->Folded?0:LA_RH;
 
-    tnsMakeQuad2d(tv, b->X, (CH - b->Y),
-                    b->X + b->W, (CH - b->Y),
-                    b->X + b->W, (CH - b->Y - TitleGap),
-                    b->X, (CH - b->Y - TitleGap));
-    tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE));
-    tnsVertexArray2d(tv, 4);
-    tnsPackAs(GL_TRIANGLE_FAN);
-
-    tnsMakeQuad2d(tv,b->X + LA_SEAM_W, (CH - b->Y - TitleGap),
-                    b->X + b->W - LA_SEAM_W, (CH - b->Y - TitleGap),
-                    b->X + b->W - LA_SEAM_W, (CH - b->Y - TitleGap - LA_SEAM_W),
-                    b->X + LA_SEAM_W, (CH - b->Y - TitleGap- LA_SEAM_W));
-    tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-    tnsVertexArray2d(tv, 4);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    tnsColor4d(LA_COLOR3(cactive),1);
+    la_DrawBox(b->X, b->X+b->W, CH-b->Y, CH-b->Y-TitleGap);
+    
+    tnsColor4d(LA_COLOR3(cborder),1);
+    la_DrawBox(b->X+LA_SEAM_W, b->X+b->W-LA_SEAM_W, CH-b->Y-TitleGap, CH-b->Y-TitleGap-LA_SEAM_W);
 
     if(b->Folded){ return;  }
 
     int LT=0,RT=0;
     for (p = b->Panels.pFirst; p; p = p->Item.pNext){
         RT = LT + p->TitleWidth + LA_SEAM_W*2;
-        tnsMakeQuad2d(tv,b->X + L+LT * ratio, (CH - b->Y),
-                         b->X + L+RT * ratio, (CH - b->Y),
-                         b->X + L+RT * ratio, (CH - b->Y - LA_RH),
-                         b->X + L+LT * ratio, (CH - b->Y - LA_RH));
 
         if (p == b->CurrentPanel){
             tnsUseNoTexture();
-            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-            tnsVertexArray2d(tv, 4);
-            tnsPackAs(GL_TRIANGLE_FAN);
-            tnsDrawStringAuto(transLate(p->Title->Ptr), laThemeColor(bt,LA_BT_TEXT_ACTIVE), b->X + L +LT* ratio + LA_SEAM_W, b->X + L +RT* ratio, CH - b->Y, LA_TEXT_REVERT_Y);
+            tnsColor4d(LA_COLOR3(cborder),1);
+            la_DrawBox(b->X+L+LT*ratio, b->X+L+RT*ratio, CH-b->Y, CH-b->Y-LA_RH);
+            tnsDrawStringAuto(transLate(p->Title->Ptr), laThemeColor(bt,LA_BT_TEXT_ACTIVE), b->X+L+LT*ratio+LA_SEAM_W, b->X+L+RT*ratio, CH-b->Y, LA_TEXT_REVERT_Y);
         }else{
-            tnsDrawStringAuto(transLate(p->Title->Ptr), laThemeColor(bt,LA_BT_TEXT), b->X + L +LT* ratio + LA_SEAM_W, b->X + L +RT* ratio, CH - b->Y, LA_TEXT_REVERT_Y);
+            tnsDrawStringAuto(transLate(p->Title->Ptr), laThemeColor(bt,LA_BT_TEXT), b->X+L+LT*ratio+LA_SEAM_W, b->X+L+RT*ratio, CH-b->Y, LA_TEXT_REVERT_Y);
         }
 
         LT =RT;
@@ -3970,9 +3969,10 @@ int laEnclosePanelContent(laPanel *p, laUiList *uil){
     int CW = MAIN.CurrentWindow->CW;
     if(p->SL && p->SR){return 0;}
     la_SetPropMathcerContext(p);
+    int em=bt->BoxStyle==-1?LA_M:0;
 
-    la_UpdateUiListRecursive(&p->TitleBar, LA_M, LA_M, p->TW - LA_M*2, p->TH, 0, p);
-    la_UpdateUiListRecursive(uil, LA_M+p->TitleBar.B, 0, 1000, 0, 0, p);
+    la_UpdateUiListRecursive(&p->TitleBar, LA_M+em, LA_M+em, p->TW - LA_M*2, p->TH, 0, p);
+    la_UpdateUiListRecursive(uil, LA_M+p->TitleBar.B, em, 1000, 0, 0, p);
     MinWt = la_TestUiListMinumWidth(&p->TitleBar);
     MinW = la_TestUiListMinumWidth(uil);
     if (MinW<MinWt){MinW=MinWt;}
@@ -3983,8 +3983,8 @@ int laEnclosePanelContent(laPanel *p, laUiList *uil){
     la_PanelValidateWidth(p,uil);
     laEnsurePanelInBound(p,uil);
     if(p->TW>CW){ p->TW=CW; }
-    la_UpdateUiListRecursive(&p->TitleBar, LA_M, LA_M, p->TW - LA_M*2, p->TH, 0, p);
-    la_UpdateUiListRecursive(uil, LA_M+p->TitleBar.B, LA_M, p->TW - LA_M - ScrollerW, 0, 0, p);
+    la_UpdateUiListRecursive(&p->TitleBar, LA_M+em, LA_M+em, p->TW-LA_M*2, p->TH, 0, p);
+    la_UpdateUiListRecursive(uil, LA_M+p->TitleBar.B, LA_M+em, p->TW-LA_M-ScrollerW, 0, 0, p);
     laRedrawPanel(p);
     return 1;
 }
@@ -4270,6 +4270,7 @@ void laRecalcCurrentPanel(){
 void laRecalcPanelImmediate(laPanel* p){
     p->FrameDistinguish++;
     laBoxedTheme* bt = (*p->BT);
+    int em=bt->BoxStyle==-1?LA_M:0;
     int scrollw=p->UI.ScrollerShownV?LA_M*2+LA_SCROLL_W:0;
     la_PanelRefreshDetachedProp(p);
     int enclosed=0;
@@ -4280,9 +4281,9 @@ void laRecalcPanelImmediate(laPanel* p){
     if(!enclosed){
         la_PanelValidateWidth(p,&p->UI);
         laEnsurePanelInBound(p,p->MenuRefer?p->MenuRefer:&p->UI);
-        la_UpdateUiListRecursive(&p->TitleBar, LA_M, LA_M, p->TW-LA_M, p->TH-LA_M, 0, p);
-        int UseB=p->TitleBar.TB; if((!p->Mode)||(p->Mode==LA_PANEL_FLOATING_PASSIVE)){ UseB=0; }
-        la_UpdateUiListRecursive(&p->UI, UseB+LA_M, LA_M, p->TW-LA_M-scrollw, p->TH-LA_M, 0, p);
+        la_UpdateUiListRecursive(&p->TitleBar, LA_M+em, LA_M+em, p->TW-LA_M, p->TH-LA_M, 0, p);
+        int UseB=p->TitleBar.TB; if((!p->Mode)||(p->Mode==LA_PANEL_FLOATING_PASSIVE)){ UseB=em; }
+        la_UpdateUiListRecursive(&p->UI, UseB+LA_M, LA_M+em, p->TW-LA_M-scrollw, p->TH-LA_M, 0, p);
     }
     laWindow* w=MAIN.CurrentWindow;
     if(w->MaximizedUiPanel==p&&w->MaximizedUi){ int CW = w->CW; int CH = w->CH;
@@ -6460,25 +6461,11 @@ void la_DrawUiListScrollerV(laUiList *uil, int DisplayOffset, int TotalH, int Di
     laBoxedTheme* bt=_LA_THEME_PANEL;
     real* color=laThemeColor(bt, LA_BT_TEXT);
 
-    tnsColor4d(LA_COLOR3(color), 0.2);
-    tnsVertex2d(R-RM, BarTop);
-    tnsVertex2d(L+RM, BarTop);
-    tnsVertex2d(L+RM, BarBottom);
-    tnsVertex2d(R-RM, BarBottom);
-    tnsPackAs(GL_TRIANGLE_FAN);
-    tnsColor4d(LA_COLOR3(color), 0.5);
-    tnsVertex2d(R-RM, BarTop);
-    tnsVertex2d(L+RM, BarTop);
-    tnsVertex2d(L+RM, BarBottom);
-    tnsVertex2d(R-RM, BarBottom);
-    tnsPackAs(GL_LINE_LOOP);
+    real colorb[4]; tnsVectorSet3v(colorb,color); colorb[3]=0.3;
+    la_DrawBoxAutoArrayStyle(L+RM,R-RM,BarTop,BarBottom,bt,LA_BT_NORMAL,colorb,0,1,-1);
 
-    tnsColor4d(LA_COLOR3(color), 1);
-    tnsVertex2d(R, U);
-    tnsVertex2d(L, U);
-    tnsVertex2d(L, B);
-    tnsVertex2d(R, B);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    colorb[3]=1;
+    la_DrawBoxAutoArrayStyle(L,R,U,B,bt,LA_BT_NORMAL,colorb,0,0,0);
 
     int HU=(U+B)/2+LA_RH2;
     tnsDrawStringAuto("⋮",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
@@ -6510,36 +6497,21 @@ void la_DrawUiListScrollerH(laUiList *uil, int DisplayOffset, int TotalW, int Di
 
     laBoxedTheme* bt=_LA_THEME_PANEL;
     real* color=laThemeColor(bt, LA_BT_TEXT);
-    tnsColor4d(LA_COLOR3(color), 0.2);
-    tnsVertex2d(BarLeft,U+RM);
-    tnsVertex2d(BarLeft,B-RM);
-    tnsVertex2d(BarRight,B-RM);
-    tnsVertex2d(BarRight,U+RM);
-    tnsPackAs(GL_TRIANGLE_FAN);
-    tnsColor4d(LA_COLOR3(color), 0.5);
-    tnsVertex2d(BarLeft,U+RM);
-    tnsVertex2d(BarLeft,B-RM);
-    tnsVertex2d(BarRight,B-RM);
-    tnsVertex2d(BarRight,U+RM);
+    
+    real colorb[4]; tnsVectorSet3v(colorb,color); colorb[3]=0.3;
+    la_DrawBoxAutoArrayStyle(BarLeft,BarRight,U+RM,B-RM,bt,LA_BT_NORMAL,colorb,0,1,-1);
     tnsPackAs(GL_LINE_LOOP);
 
-    tnsColor4d(LA_COLOR3(color), 1);
-    tnsVertex2d(R, U);
-    tnsVertex2d(L, U);
-    tnsVertex2d(L, B);
-    tnsVertex2d(R, B);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    colorb[3]=1;
+    la_DrawBoxAutoArrayStyle(L,R,U,B,bt,LA_BT_NORMAL,colorb,0,0,0);
 
     int HU=(U+B)/2+LA_RH2;
     tnsDrawStringAuto("⋯",laThemeColor(bt, LA_BT_BORDER),L-100,R+100,HU,LA_TEXT_REVERT_Y|LA_TEXT_ALIGN_CENTER);
     tnsFlush();
 }
 void la_DrawInstanceBkg(laUiList *uil, real* color, int LP, int RP){
-    tnsUseNoTexture();
-    tnsColor4dv(color);
-    tnsVertex2d(uil->L-LP+0.5, uil->U+0.5); tnsVertex2d(uil->R+RP-0.5, uil->U+0.5);
-    tnsVertex2d(uil->R+RP-0.5, uil->B-0.5); tnsVertex2d(uil->L-LP+0.5, uil->B-0.5);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    tnsUseNoTexture(); tnsColor4dv(color);
+    la_DrawBox(uil->L-LP+1,uil->R+RP-1,uil->U+1,uil->B-1);
 }
 void la_InitSocketRecord(laUiListDraw* uild, laUiList* container){
     laSocketRecord* sr;

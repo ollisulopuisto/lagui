@@ -38,9 +38,13 @@ void laui_DefaultPropDetails(laUiList *uil, laPropPack *This, laPropPack *Extra,
             laProp* p=This->LastPs->p; laPropContainer* pc=p->Container; void* inst=This->LastPs->UseInstance; 
             char FullPath[256]={0}; la_GetPropPackFullPath(This, FullPath);
             strSafePrint(&s,"%s", FullPath); if(ui->ExtraInstructions){ strSafePrint(&s,"(%s)", ui->ExtraInstructions->Ptr); }
+            laShowLabel(uil,c,p->Name,0,0);
+            laShowSeparator(uil,c);
             laShowLabel(uil,c,p->Description,0,0)->Flags|=LA_TEXT_LINE_WRAP;
-            laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
+            laShowLabel(uil,c,SSTR(s),0,0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
         }else{
+            laShowLabel(uil,c,ui->AT->Name,0,0);
+            laShowSeparator(uil,c);
             laShowLabel(uil,c,ui->AT->Description,0,0)->Flags|=LA_TEXT_LINE_WRAP;
             strSafePrint(&s,"%s", ui->AT->Identifier); if(ui->ExtraInstructions){ strSafePrint(&s,"(%s)", ui->ExtraInstructions->Ptr); }
             laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
@@ -51,6 +55,8 @@ void laui_DefaultPropDetails(laUiList *uil, laPropPack *This, laPropPack *Extra,
         char FullPath[256]={0}; la_GetPropPackFullPath(This, FullPath);
         laProp* p=This->LastPs->p; laPropContainer* pc=p->Container; void* inst=This->LastPs->UseInstance;
 
+        laShowLabel(uil,c,p->Name,0,0);
+        laShowSeparator(uil,c);
         laShowLabel(uil,c,p->Description,0,0)->Flags|=LA_TEXT_LINE_WRAP;
         if(p->PropertyType==(LA_PROP_ENUM)||(LA_PROP_ARRAY|LA_PROP_ENUM)){
             laEnumItem* ei=laGetEnumArrayIndexed(This,This->LastIndex);
@@ -59,20 +65,27 @@ void laui_DefaultPropDetails(laUiList *uil, laPropPack *This, laPropPack *Extra,
         laShowLabel(uil,c,FullPath,0,0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
 
         if(inst && !pc->OtherAlloc){
-            laShowSeparator(uil,c); strSafeSet(&s,0); strSafePrint(&s,"[ %s ]", pc->Name?pc->Name:pc->Identifier, inst);
+            laShowSeparator(uil,c); strSafeSet(&s,0); strSafePrint(&s,"[ %s > %s ]",
+                pc->Name?pc->Name:pc->Identifier,p->Name?p->Name:p->Identifier, inst);
             int Level=0; laMemNodeHyper* m=memGetHead(inst,&Level);
-
+            if(pc->SaverDummy){
+                laSubProp*sp=pc->SaverDummy; laListHandle* a=(((char*)inst)+sp->ListHandleOffset); m=memGetHead(a->pFirst,&Level);
+            }
             laListHandle* users=memGetUserList(inst);
-            if(users){ strSafePrint(&s," %d Users", lstCountElements(users)); }
+            if(users){ int count,spec=laCountUserSpecific(users,p,&count); strSafePrint(&s," %d > %d Users",count,spec); }
             laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO;
 
-            if(Level==2){
-                strSafeSet(&s,0);strSafePrint(&s, m->NUID.String);
-                if(laget_InstanceModified(inst)){ strSafePrint(&s, " 🌑 Modified"); }else{ strSafePrint(&s, " Clean"); }
-                laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO;
-                laget_TimeString(&m->TimeCreated, FullPath, 0); 
-                strSafeSet(&s,0); strSafePrint(&s, "Created at %s", FullPath);
-                laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO;
+            if(Level==2 || pc->SaverDummy){
+                if(m){
+                    strSafeSet(&s,0);strSafePrint(&s, m->NUID.String);
+                    if(laget_InstanceModified(inst)){ strSafePrint(&s, " 🌑 Modified"); }else{ strSafePrint(&s, " Clean"); }
+                    laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO;
+                    laget_TimeString(&m->TimeCreated, FullPath, 0); 
+                    strSafeSet(&s,0); strSafePrint(&s, "Created at %s", FullPath);
+                    laShowLabel(uil,c,s->Ptr,0,0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
+                }else{
+                    laShowLabel(uil,c,"<Dummy File Unassigned>",0,0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
+                }
             }
 
             if(m){
@@ -682,7 +695,7 @@ void laui_Theme(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColu
     //	laShowLabel(tuil, crr, 0, "EXEC", 0, 0, 0);
     //}
 
-    col = laFirstColumn(uil); laSplitColumn(uil,col,0.65);
+    col = laFirstColumn(uil); laSplitColumn(uil,col,0.6);
     cl=laLeftColumn(col,0); cr=laRightColumn(col,0);
     
     laShowLabel(uil,col,"Theme Details",0,0)->Flags|=LA_TEXT_ALIGN_CENTER;
@@ -690,9 +703,13 @@ void laui_Theme(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColu
     laShowItem(uil,cl,Base, "name");
 
     ui=laBeginRow(uil,cr, 0,0);
-    laShowItem(uil,cr,Base, "duplicate");
     laShowSeparator(uil,cr)->Expand=1;
     laShowItem(uil,cr,Base, "delete")->Flags|=LA_UI_FLAGS_ICON;
+    laEndRow(uil, ui);
+
+    ui=laBeginRow(uil,col, 0,0);
+    laShowItem(uil,col,Base, "save_as");
+    laShowItem(uil,col,Base, "duplicate");
     laEndRow(uil, ui);
     
     laShowSeparator(uil,col);
@@ -701,11 +718,15 @@ void laui_Theme(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColu
     b=laOnConditionToggle(uil,col,0,0,0,0,0);{
         laShowLabel(uil,col,"Basics",0,0);
         laEndRow(uil, ui);
-        laShowItem(uil, cl, Base, "color"); laShowLabel(uil, cr, "Base Color",0,0);
+        laShowItem(uil, cl, Base, "color"); laShowLabel(uil, cr, "Base Color A",0,0);
+        laShowItem(uil, cl, Base, "color_b"); laShowLabel(uil, cr, "B",0,0);
+        laShowItem(uil, cl, Base, "color_c"); laShowLabel(uil, cr, "C",0,0);
         laShowItem(uil, cl, Base, "accent_color"); laShowLabel(uil, cr, "Accent Color",0,0);
         laShowItem(uil, cl, Base, "warning_color"); laShowLabel(uil, cr, "Warning Color",0,0);
         laShowItem(uil, cl, Base, "cursor_alpha");
         laShowItem(uil, cl, Base, "selection_alpha");
+        laShowItem(uil, cl, Base, "shadow_alpha");
+        laShowItem(uil, cl, Base, "text_shadow_alpha");
         laShowItem(uil, cr, Base, "inactive_mix");
         laShowItem(uil, cr, Base, "inactive_saturation");
     }laElse(uil,b);{
@@ -790,6 +811,12 @@ void laui_BoxedThemeItem(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_Thi
     laShowItemFull(uil, cr, Base, "name", LA_WIDGET_STRING_PLAIN, 0 ,0,0);
 
     bracket = laOnConditionToggle(uil, cl, 0, 0, 0, 0, 0);{
+        laUiItem* b=laBeginRow(uil,crl,1,0);
+        laShowItem(uil, crl, Base, "color_selection")->Flags|=LA_UI_FLAGS_EXPAND;
+        laShowItemFull(uil, crl, Base, "text_shadow",0,"text=Shadow",0,0)->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+        laShowItemFull(uil, crl, Base, "no_decal_invert",0,"text=Invert",0,0)->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_HIGHLIGHT;
+        laEndRow(uil,b);
+        laShowItem(uil, crr, Base, "box_style")->Flags|=LA_UI_FLAGS_EXPAND;
         laShowItem(uil, crl, Base, "normal");
         laShowItem(uil, crr, Base, "active");
         laShowItem(uil, crl, Base, "border");
@@ -1182,7 +1209,7 @@ void laui_ManagedPropInstance(laUiList *uil, laPropPack *Base, laPropPack *Opera
             laShowItem(uil,crr,Base,"__single_saver_dummy.__file");
             continue;
         }
-        laUiItem* b=laOnConditionToggle(uil,cr,0,0,0,0,0);{ strSafePrint(&b->ExtraInstructions,"text=📦 %s;",transLate(p->Name));
+        laUiItem* b=laOnConditionToggle(uil,c,0,0,0,0,0);{ strSafePrint(&b->ExtraInstructions,"text=📦 %s;",transLate(p->Name));
             b->Flags|=LA_UI_FLAGS_NO_DECAL|LA_TEXT_ALIGN_LEFT; b->State=LA_BT_ACTIVE;
             laShowItemFull(uil,cr,Base,p->Identifier,0, 0,laui_ManagedPropInstance,0)
                 ->Flags|=LA_UI_FLAGS_NO_DECAL|LA_UI_COLLECTION_NO_HIGHLIGHT|LA_UI_COLLECTION_MANAGER_FILTER;
@@ -1410,12 +1437,6 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowItem(muil, mcr, &UP->PP, "wire_color_slices");
             laShowItem(muil, mcr, &UP->PP, "wire_thickness");
             laShowItem(muil, mcr, &UP->PP, "wire_saggyness");
-
-            laShowSeparator(muil, mc);
-
-            laShowLabel(muil, mc, "Floating Panel:", 0, 0);
-            laShowItem(muil, mcl, &UP->PP, "floating_alpha");
-            laShowItem(muil, mcr, &UP->PP, "solid_shadow_length");
         }
         
         muil = laAddTabPage(bracket, "Input");{

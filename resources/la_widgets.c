@@ -113,7 +113,7 @@ laWidget *LA_WIDGET_SCOPE=&_LA_WIDGET_SCOPE;
 laWidget *LA_WIDGET_KNOB=&_LA_WIDGET_KNOB;
 laWidget *LA_WIDGET_MOUSE_ACTION_REPORTER=&_LA_WIDGET_MOUSE_ACTION_REPORTER;
 
-//============================================== [Draw]
+//============================================== [Dimension]
 
 int la_ArrayGetHeight(laUiItem *ui){
     return laGetArrayLength(&ui->PP);
@@ -367,6 +367,159 @@ int la_MouseActionReporterMinWidth(laUiItem *ui){
     return (strw + LA_M + LA_M);
 }
 
+
+//============================================== [Draw]
+
+void la_DrawBorder(int L, int R, int U, int B){
+    tnsVertex2d(L+0.5f,U+0.5f); tnsVertex2d(R-0.5f,U+0.5f); tnsVertex2d(R-0.5f,B-0.5f); tnsVertex2d(L+0.5f,B-0.5f); tnsPackAs(GL_LINE_LOOP); 
+}
+void la_DrawBox(int L, int R, int U, int B){
+    tnsVertex2d(L,U); tnsVertex2d(R,U); tnsVertex2d(R,B); tnsVertex2d(L,B); tnsPackAs(GL_TRIANGLE_FAN); 
+}
+void la_DrawOuterShadowLength(int L, int R, int U, int B, int sw){
+    tnsVertex2d(L+sw,B); tnsVertex2d(L+sw,B+sw); tnsVertex2d(R,B); tnsVertex2d(R+sw,B+sw);
+    tnsVertex2d(R,U+sw); tnsVertex2d(R+sw,U+sw); tnsPackAs(GL_TRIANGLE_STRIP);
+}
+void la_DrawOuterShadow(int L, int R, int U, int B){
+    la_DrawOuterShadowLength(L,R,U,B,LA_SHADOW_W);
+}
+void la_DrawInnerShadowLength(int L, int R, int U, int B, int sw){
+    tnsVertex2d(L,B); tnsVertex2d(L+sw,B); tnsVertex2d(L,U), tnsVertex2d(L+sw,U+sw);
+    tnsVertex2d(R,U); tnsVertex2d(R,U+sw); tnsPackAs(GL_TRIANGLE_STRIP);
+}
+void la_DrawInnerShadow(int L, int R, int U, int B){
+    la_DrawInnerShadowLength(L,R,U,B,LA_SHADOW_W);
+}
+void la_DrawBoxAutoArrayStyle(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor, int IsVertical, int IsFirst, int BoxStyle){
+    int sw= LA_SHADOW_W; if(State == LA_UI_EDITING){ State=LA_BT_ACTIVE; } real* rc=ReplaceColor;
+    int sL=((!IsVertical) && (!IsFirst))?-1:0, sU=(IsVertical && (!IsFirst))?-1:0;
+    int sR=R, sB=B; if((!IsFirst) && (bt->BoxStyle)){ if(IsVertical){ sR=L+sw; }else{ sB=U+sw; } }
+    switch(BoxStyle){
+    default: case 0:{
+        if(State==LA_BT_ACTIVE){
+            tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE)); la_DrawBox(L,R,U,B);
+            tnsColor4dv(laAccentColor(LA_BT_SHADOW));   la_DrawInnerShadow(L,sR,U,sB);
+        }else{
+            tnsColor4dv(rc?rc:laThemeColor(bt,State));  la_DrawBox(L,R,U,B);
+        }
+        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L+sL,R,U+sU,B);
+    }break;
+    case 1:{
+        if(State==LA_BT_ACTIVE){
+            tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE)); la_DrawBox(L,R,U,B);
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L+sL,R,U+sU,B);
+        }else{
+            tnsColor4dv(laAccentColor(LA_BT_SHADOW));   la_DrawOuterShadow(L-sw,R-sw,U-sw,B-sw);
+            tnsColor4dv(rc?rc:laThemeColor(bt,State));  la_DrawBox(L-sw,R-sw,U-sw,B-sw);
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L-sw+sL,R-sw,U-sw+sU,B-sw);
+        }
+    }break;
+    case -1:{
+        tnsColor4dv(rc?rc:laThemeColor(bt,State));  la_DrawBox(L,R,U,B);
+        tnsColor4dv(laAccentColor(LA_BT_SHADOW));   la_DrawInnerShadow(L,sR,U,sB);
+        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L+sL,R,U+sU,B);
+    }break;
+    }
+}
+void la_DrawBoxAutoArray(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor, int IsVertical, int IsFirst){
+    la_DrawBoxAutoArrayStyle(L,R,U,B,bt,State,ReplaceColor,IsVertical,IsFirst,bt->BoxStyle);
+}
+void la_DrawBoxAuto(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor){
+    la_DrawBoxAutoArray(L,R,U,B,bt,State,ReplaceColor,0,1);
+}
+void la_DrawBoxAutoFillArray(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor, int IsVertical, int IsFirst){
+    int sw= LA_SHADOW_W; if(State == LA_UI_EDITING){ State=LA_BT_ACTIVE; } real* rc=ReplaceColor;
+    int sR=R, sB=B; if((!IsFirst) && (bt->BoxStyle)){ if(IsVertical){ sR=L+sw; }else{ sB=U+sw; } }
+    switch(bt->BoxStyle){
+    default: case 0:{
+        if(State==LA_BT_ACTIVE){
+            tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE)); la_DrawBox(L,R,U,B);
+            tnsColor4dv(laAccentColor(LA_BT_SHADOW));   la_DrawInnerShadow(L,sR,U,sB);
+        }else{
+            tnsColor4dv(rc?rc:laThemeColor(bt,State));  la_DrawBox(L,R,U,B);
+        }
+    }break;
+    case 1:{
+        if(State==LA_BT_ACTIVE){
+            tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE)); la_DrawBox(L,R,U,B);
+        }else{
+            tnsColor4dv(laAccentColor(LA_BT_SHADOW));   la_DrawOuterShadow(L-sw,R-sw,U-sw,B-sw);
+            tnsColor4dv(rc?rc:laThemeColor(bt,State));  la_DrawBox(L-sw,R-sw,U-sw,B-sw);
+        }
+    }break;
+    case -1:{
+        tnsColor4dv(rc?rc:laThemeColor(bt,State));  la_DrawBox(L,R,U,B);
+        tnsColor4dv(laAccentColor(LA_BT_SHADOW));   la_DrawInnerShadow(L,sR,U,sB);
+    }break;
+    }
+}
+void la_DrawBoxAutoFill(int L, int R, int U, int B, laBoxedTheme* bt, int State, real* ReplaceColor){
+    la_DrawBoxAutoFillArray(L,R,U,B,bt,State,ReplaceColor,0,1);
+}
+void la_DrawBoxAutoBorderArray(int L, int R, int U, int B, laBoxedTheme* bt, int State, int IsVertical, int IsFirst){
+    int sw= LA_SHADOW_W; if(State == LA_UI_EDITING){ State=LA_BT_ACTIVE; }
+    int sL=((!IsVertical) && (!IsFirst))?-1:0, sU=(IsVertical && (!IsFirst))?-1:0;
+    switch(bt->BoxStyle){
+    default: case 0:{
+        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L+sL,R,U+sU,B);
+    }break;
+    case 1:{
+        if(State==LA_BT_ACTIVE){
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L+sL,R,U+sU,B);
+        }else{
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L-sw+sL,R-sw,U-sw+sU,B-sw);
+        }
+    }break;
+    case -1:{
+        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER)); la_DrawBorder(L+sL,R,U+sU,B);
+    }break;
+    }
+}
+void la_DrawBoxAutoBorder(int L, int R, int U, int B, laBoxedTheme* bt, int State){
+    la_DrawBoxAutoBorderArray(L,R,U,B,bt,State,0,1);
+}
+int la_GetBoxOffset(laBoxedTheme* bt, int State){
+    int sw= LA_SHADOW_W;
+    switch(bt->BoxStyle){
+    default: case 0:
+        if(State==LA_BT_ACTIVE || State==LA_UI_EDITING) return -sw;
+        return 0;
+    case 1:
+        if(State==LA_BT_ACTIVE || State==LA_UI_EDITING) return 0;
+        return sw;
+    case -1:
+        return 0;
+    }
+}
+
+real* la_UiStateColorState(laBoxedTheme* bt, laUiItem* ui, int State){
+    int flags = ui->Flags;
+    if(flags&LA_UI_FLAGS_DISABLED){ return laThemeColor(bt, LA_BT_DISABLED); }
+    if(flags&LA_UI_WARNING){ return laAccentColor(LA_BT_WARNING); }
+    if(flags&LA_UI_FLAGS_HIGHLIGHT){ return laAccentColor(LA_BT_ACTIVE); }
+    return laThemeColor(bt, State);
+}
+real* la_UiStateColor(laBoxedTheme* bt, laUiItem* ui){
+    la_UiStateColorState(bt,ui,ui->State);
+}
+real* la_UiTextColorPlain(laBoxedTheme* bt, laUiItem* ui){
+    int flags = ui->Flags;
+    if(flags&LA_UI_FLAGS_DISABLED){ return laThemeColor(bt, LA_BT_DISABLED|LA_BT_TEXT); }
+    if(flags&LA_UI_FLAGS_WARNING){ return laAccentColor(LA_BT_WARNING); }
+    if(flags&LA_UI_FLAGS_HIGHLIGHT){ return laAccentColor(LA_BT_ACTIVE|LA_BT_TEXT); }
+    if(flags&LA_UI_FLAGS_NO_DECAL){ return laThemeColor(bt, LA_BT_NO_DECAL|LA_BT_TEXT); }
+    return laThemeColor(bt,LA_BT_TEXT);
+}
+real* la_UiTextColorState(laBoxedTheme* bt, laUiItem* ui, int State){
+    int flags = ui->Flags;
+    if(flags&LA_UI_FLAGS_DISABLED){ return laThemeColor(bt, LA_BT_DISABLED|LA_BT_TEXT); }
+    if(flags&LA_UI_FLAGS_NO_DECAL){ return laThemeColor(bt, LA_BT_NO_DECAL|LA_BT_TEXT); }
+    return laThemeColor(bt,LA_BT_TEXT|State);
+}
+real* la_UiTextColor(laBoxedTheme* bt, laUiItem* ui){
+    return la_UiTextColorState(bt,ui,ui->State);
+}
+
 void la_SingleLineStringDrawSelection(laUiItem *ui, int Begin, int U, laBoxedTheme *bt, uint32_t *str, laStringEdit *se);
 
 void la_CollectionSelectorDraw(laUiItem *ui, int h){
@@ -376,15 +529,17 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
     tnsVector4d Transp = {0};
     int CrossDraw = 0;
     int Simple=ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     if(Simple){ CrossDraw=0; }
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
 
-    tnsUseNoTexture();
-    tnsColor4dv(laThemeColor(bt,ui->State));
-    tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-    tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    int sw=0;
+    if(!NoDecal){
+        sw=la_GetBoxOffset(bt,ui->State);
+        tnsUseNoTexture();
+        la_DrawBoxAutoFill(ui->L,ui->R,ui->U,ui->B,bt,ui->State,0);
+    }
 
     if(!Simple){
         CrossDraw = laGetActiveInstanceStrict(ui->PP.LastPs->p, ui->PP.LastPs->UseInstance) ? 1 : 0;
@@ -397,29 +552,26 @@ void la_CollectionSelectorDraw(laUiItem *ui, int h){
         tnsMakeLinerGradient4dv(Color, 2, Transp, laThemeColor(bt,LA_BT_BORDER));
         tnsMakeLinerGradient4dv(&Color[8], 2, Transp, laThemeColor(bt,LA_BT_BORDER));
         //tnsMakeLinerGradient4dv(&Color[8], 2, laThemeColor(bt, LA_BT_BORDER), Transp);
-        tnsVertex2d(ui->R - LA_RH, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R - LA_RH, ui->B); tnsVertex2d(ui->R, ui->B);
+        int usw=sw; if(usw<0){ usw=0; }
+        tnsVertex2d(ui->R - LA_RH-usw, ui->U-usw); tnsVertex2d(ui->R-usw, ui->U-usw);
+        tnsVertex2d(ui->R - LA_RH-usw, ui->B-usw); tnsVertex2d(ui->R-usw, ui->B-usw);
         tnsColorArray4d(Color, 4);
         tnsPackAs(GL_TRIANGLE_STRIP);
     }
 
-    tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-    tnsVertex2d(ui->L, ui->U);
-    tnsVertex2d(ui->R, ui->U);
-    tnsVertex2d(ui->R, ui->B);
-    tnsVertex2d(ui->L, ui->B);
-    tnsPackAs(GL_LINE_LOOP);
+    la_DrawBoxAutoBorder(ui->L,ui->R,ui->U,ui->B,bt,ui->State);
 
-    if (CrossDraw){
-        tnsDrawStringAuto("🧹", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->R - LA_RH, ui->R, ui->U, 0);
-    }else{
-        tnsDrawStringAuto("?", laThemeColor(bt, LA_BT_BORDER), ui->L, ui->L+LA_RH, ui->U, LA_TEXT_ALIGN_CENTER);
-    }
     if(Simple){
         int R=ui->R; if(ui->Expand || (ui->Flags&LA_UI_FLAGS_EXPAND)){
-            R=ui->L+LA_RH; tnsDrawStringAuto(transLate("Select"), laThemeColor(bt,ui->State|LA_BT_TEXT), R+LA_M, ui->R, ui->U, 0);
+            R=ui->L+LA_RH; tnsDrawStringAuto(transLate("Select"), laThemeColor(bt,ui->State|LA_BT_TEXT), R+LA_M-sw, ui->R-sw, ui->U-sw, 0);
         }
-        tnsDrawStringAuto("⯆", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->L, R, ui->U, LA_TEXT_ALIGN_CENTER);
+        tnsDrawStringAuto("⯆", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->L-sw, R-sw, ui->U-sw, LA_TEXT_ALIGN_CENTER);
+    }else{
+        if (CrossDraw){
+            tnsDrawStringAuto("🧹", laThemeColor(bt,ui->State|LA_BT_TEXT), ui->R - LA_RH-sw, ui->R-sw, ui->U-sw, 0);
+        }else{
+            tnsDrawStringAuto("?", laThemeColor(bt, LA_BT_BORDER), ui->L-sw, ui->L+LA_RH-sw, ui->U-sw, LA_TEXT_ALIGN_CENTER);
+        }
     }
 }
 void la_EmptyDraw(laUiItem *ui, int h){
@@ -430,19 +582,7 @@ void la_EmptyDraw(laUiItem *ui, int h){
 
     if(!NoDecal){
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt,LA_BT_NORMAL));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,ui->State,0);
     }
 }
 void la_GroupDraw(laUiItem *ui, int h){
@@ -452,19 +592,7 @@ void la_GroupDraw(laUiItem *ui, int h){
 
     if(!NoDecal){
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt,LA_BT_NORMAL));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAutoArrayStyle(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,0,0,1,-1);
     }
 
     if (ui->State != LA_UI_ACTIVE){
@@ -494,8 +622,8 @@ void la_TabDraw(laUiItem *ui, int h){
         tnsVectorCopy4d(&bcolor[4],&bcolor[12]);
         tnsVectorCopy4d(&bcolor[4],&bcolor[16]);
         tnsVectorCopy4d(bcolor,&bcolor[20]);
-        tnsVertex2d(ui->L, ui->U + h); tnsVertex2d(ui->L, TNS_MIN2(ui->U+h*3,ui->B)); tnsVertex2d(ui->L, ui->B);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->R, TNS_MIN2(ui->U+h*3,ui->B)); tnsVertex2d(ui->R, ui->U + h);
+        tnsVertex2d(ui->L+0.5, ui->U+h-0.5); tnsVertex2d(ui->L+0.5, TNS_MIN2(ui->U+h*3,ui->B)-0.5); tnsVertex2d(ui->L+0.5, ui->B-0.5);
+        tnsVertex2d(ui->R-0.5, ui->B-0.5); tnsVertex2d(ui->R-0.5, TNS_MIN2(ui->U+h*3,ui->B)-0.5); tnsVertex2d(ui->R-0.5, ui->U+h-0.5);
         tnsColorArray4d(bcolor,6);
         tnsPackAs(GL_LINE_STRIP);
     }
@@ -505,13 +633,14 @@ void la_TabDraw(laUiItem *ui, int h){
         tnsUseNoTexture();
         if(!IsThisPage){
             tnsColor4dv(laThemeColor(bt,LA_BT_ACTIVE));
-            tnsVertex2d(ui->L + l, ui->U); tnsVertex2d(ui->L + l + w, ui->U);
-            tnsVertex2d(ui->L + l + w, ui->U + h); tnsVertex2d(ui->L + l, ui->U + h);
+            tnsVertex2d(ui->L+l, ui->U); tnsVertex2d(ui->L+l+w, ui->U);
+            tnsVertex2d(ui->L+l+w, ui->U+h); tnsVertex2d(ui->L+l, ui->U+h);
             tnsPackAs(GL_TRIANGLE_FAN);
         }
         tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(ui->L + l, ui->U + h); tnsVertex2d(ui->L + l, ui->U);
-        tnsVertex2d(ui->L + l + w, ui->U); tnsVertex2d(ui->L + l + w, ui->U + h);
+        int ss=1; if(!uil->Item.pNext){ss=-1;}
+        tnsVertex2d(ui->L+l+0.5, ui->U+h+0.5); tnsVertex2d(ui->L+l+0.5, ui->U+0.5);
+        tnsVertex2d(ui->L+l+w+0.5*ss, ui->U+0.5); tnsVertex2d(ui->L+l+w+0.5*ss, ui->U+h+0.5);
         tnsPackAs(IsThisPage?GL_LINE_STRIP:GL_LINE_LOOP);
         tnsDrawStringAuto(transLate(uil->TabName->Ptr), laThemeColor(bt,IsThisPage?LA_BT_BORDER:LA_BT_TEXT), ui->L+l+LA_M, ui->L+l+w-LA_M, ui->U, LA_TEXT_ALIGN_CENTER);
         page++;
@@ -585,9 +714,9 @@ void la_IntDraw(laUiItem *ui, int h){
     int IsIcon=ui->Flags&LA_UI_FLAGS_ICON;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
-    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
     int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER;
     int SliderVertical = ui->Flags&LA_UI_FLAGS_VALUE_METER;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if (laIsPropertyReadOnly(&ui->PP) && !NoDecal) ui->State = LA_BT_DISABLED;
 
@@ -598,7 +727,7 @@ void la_IntDraw(laUiItem *ui, int h){
     Ranged = laGetIntRange(&ui->PP, &min, &max);
 
     for (i = 0; i < Len; i++){
-        int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
+        int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B; int sw;
         if(IsVertical){
             Seg = ui->R - ui->L;
             _U = ui->U + i * LA_RH; _B = _U+LA_RH;
@@ -621,6 +750,8 @@ void la_IntDraw(laUiItem *ui, int h){
             Original = ui->State;
             ui->State = LA_UI_ACTIVE;
         }
+        
+        sw=0;
 
         if(IsKnob && !ui->Extra->Edit){
             real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=TNS_MIN2((_B-_U)/2.0f,(_R-_L)/2.0f);
@@ -660,11 +791,9 @@ void la_IntDraw(laUiItem *ui, int h){
             }
         }else{
             if(!NoDecal){
+                sw=la_GetBoxOffset(bt,ui->State);
                 tnsUseNoTexture();
-                tnsColor4dv(laThemeColor(bt,ui->State));
-                tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-                tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-                tnsPackAs(GL_TRIANGLE_FAN);
+                la_DrawBoxAutoFillArray(_L,_R,_U,_B,bt,ui->State,la_UiStateColor(bt,ui),IsVertical,i==0);
 
                 if (Ranged){
                     int L1 = _L;
@@ -672,26 +801,21 @@ void la_IntDraw(laUiItem *ui, int h){
                     int U1 = SliderVertical?(_B - (real)(Data[i] - min) / (real)(max - min) * (real)(_B-_U)):_U;
                     tnsUseNoTexture(); real* color=laThemeColor(bt,LA_BT_TEXT);
                     tnsColor4d(LA_COLOR3(color),0.3);
-                    tnsVertex2d(L1, U1); tnsVertex2d(R1, U1);
-                    tnsVertex2d(R1, _B); tnsVertex2d(L1, _B);
+                    la_DrawBox(L1-sw,R1-sw,U1-sw,_B-sw);
                     tnsPackAs(GL_TRIANGLE_FAN);
                 }
 
-                tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-                tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-                tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-                tnsPackAs(GL_LINE_LOOP);
+                la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==Len-1);
             }
             if (ui->Extra->On == i + 1 && ui->Extra->Edit){
                 uint32_t *buf = strGetCursorLine(ui->Extra->Edit, 0)->Buf;
                 int LL = _L + (Seg - tnsStringGetWidthU(buf, 0, ui->Flags&LA_TEXT_MONO)) / 2;
                 tnsColor4dv(laThemeColor(bt, LA_BT_TEXT));
-                la_SingleLineStringDrawSelection(ui, _L, _U, bt, buf, ui->Extra->Edit);
+                la_SingleLineStringDrawSelection(ui, _L-sw, _U-sw, bt, buf, ui->Extra->Edit);
 
-                tnsDrawStringM(0, buf, laThemeColor(bt, LA_BT_TEXT_ACTIVE), _L + LA_M, _R - LA_M, _U, ui->Flags);
+                tnsDrawStringM(0, buf, laThemeColor(bt, LA_BT_TEXT_ACTIVE), _L+LA_M-sw, _R-LA_M-sw, _U-sw, ui->Flags|sf);
             }else{
-                tnsDrawStringWithPriority(NoLabel?0:buf2, buf,
-                    IsDisabled?laThemeColor(bt, LA_BT_DISABLED):laThemeColor(bt, LA_BT_TEXT|ui->State), bt->TextAlign, _L + LA_M, _R - LA_M, _U, ui->Flags);//, ui->ExtraInstructions);
+                tnsDrawStringWithPriority(NoLabel?0:buf2, buf, la_UiTextColor(bt,ui), 0, _L+LA_M-sw, _R-LA_M-sw, _U-sw, ui->Flags|sf);//, ui->ExtraInstructions);
             }
         }
 
@@ -715,9 +839,9 @@ void la_FloatDraw(laUiItem *ui, int h){
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int IsRad=ui->PP.LastPs->p->IsRadAngle;
     int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
-    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
     int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER;
     int SliderVertical = ui->Flags&LA_UI_FLAGS_VALUE_METER;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if (laIsPropertyReadOnly(&ui->PP) && !NoDecal) ui->State = LA_BT_DISABLED;
 
@@ -728,7 +852,7 @@ void la_FloatDraw(laUiItem *ui, int h){
     Ranged = laGetFloatRange(&ui->PP, &min, &max);
 
     for (i = 0; i < Len; i++){
-        int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
+        int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B; int sw;
         if(IsVertical){
             Seg = ui->R - ui->L;
             _U = ui->U + i * LA_RH; _B = _U+LA_RH;
@@ -747,6 +871,8 @@ void la_FloatDraw(laUiItem *ui, int h){
             Original = ui->State;
             ui->State = LA_UI_ACTIVE;
         }
+
+        sw=0;
 
         if(IsKnob && !ui->Extra->Edit){
             real ctrx = (real)(_L+_R)/2.0f, ctry=(real)(_U+_B)/2.0f, radius=TNS_MIN2((_B-_U)/2.0f,(_R-_L)/2.0f);
@@ -790,11 +916,9 @@ void la_FloatDraw(laUiItem *ui, int h){
             }
         }else{
             if(!NoDecal){
+                sw=la_GetBoxOffset(bt,ui->State);
                 tnsUseNoTexture();
-                tnsColor4dv(laThemeColor(bt,ui->State));
-                tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-                tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-                tnsPackAs(GL_TRIANGLE_FAN);
+                la_DrawBoxAutoFillArray(_L,_R,_U,_B,bt,ui->State,0,IsVertical,i==0);
 
                 if (Ranged){
                     int L1 = _L;
@@ -802,26 +926,22 @@ void la_FloatDraw(laUiItem *ui, int h){
                     int U1 = SliderVertical?(_B - (real)(Data[i] - min) / (real)(max - min) * (real)(_B-_U)):_U;
                     tnsUseNoTexture(); real* color=laThemeColor(bt,LA_BT_TEXT);
                     tnsColor4d(LA_COLOR3(color),0.3);
-                    tnsVertex2d(L1, U1); tnsVertex2d(R1, U1);
-                    tnsVertex2d(R1, _B); tnsVertex2d(L1, _B);
+                    tnsVertex2d(L1-sw, U1-sw); tnsVertex2d(R1-sw, U1-sw);
+                    tnsVertex2d(R1-sw, _B-sw); tnsVertex2d(L1-sw, _B-sw);
                     tnsPackAs(GL_TRIANGLE_FAN);
                 }
 
-                tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-                tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-                tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-                tnsPackAs(GL_LINE_LOOP);
+                la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==0);
             }
             if (ui->Extra->On == i + 1 && ui->Extra->Edit){
                 uint32_t *buf = strGetCursorLine(ui->Extra->Edit,0)->Buf;
                 int LL = _L + (Seg - tnsStringGetWidthU(buf, 0, ui->Flags&LA_TEXT_MONO)) / 2;
                 tnsColor4dv(laThemeColor(bt, LA_BT_TEXT));
-                la_SingleLineStringDrawSelection(ui, _L, _U, bt, buf, ui->Extra->Edit);
+                la_SingleLineStringDrawSelection(ui, _L-sw, _U-sw, bt, buf, ui->Extra->Edit);
 
-                tnsDrawStringM(0, buf, laThemeColor(bt, LA_BT_TEXT_ACTIVE), _L + LA_M, _R - LA_M, _U, ui->Flags);
+                tnsDrawStringM(0, buf, laThemeColor(bt, LA_BT_TEXT_ACTIVE), _L + LA_M, _R - LA_M, _U, ui->Flags|sf);
             }else{
-                tnsDrawStringWithPriority(NoLabel?0:buf2, buf,
-                    IsDisabled?laThemeColor(bt, LA_BT_DISABLED):laThemeColor(bt, LA_BT_TEXT|ui->State), bt->TextAlign, _L + LA_M, _R - LA_M, _U, ui->Flags);//, ui->ExtraInstructions);
+                tnsDrawStringWithPriority(NoLabel?0:buf2, buf,la_UiTextColor(bt,ui), 0, _L+LA_M-sw, _R-LA_M-sw, _U-sw, ui->Flags|sf);//, ui->ExtraInstructions);
             }
         }
         if (ui->Extra && ui->Extra->On == i + 1) ui->State = Original;
@@ -881,6 +1001,7 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
     int NoEvent=ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int Highlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
     int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
     // norm      e1
     // expand    e1 e2 e3
     // expand vertical  (vertical)
@@ -939,30 +1060,24 @@ void la_EnumSelectorDraw(laUiItem *ui, int h){
             if(IsExpand&&!IsCycle){ use_ei = ei; ei=ei->Item.pNext; ExtraState=(use_ei==Data[i])?LA_BT_ACTIVE:ExtraState; }
             else{ use_ei = Data[i]; if(Highlight && Data[i]->Index!=0){ ExtraState=LA_BT_ACTIVE; } }
 
+            int sw=0;
             if(!NoDecal){
+                sw=la_GetBoxOffset(bt, ExtraState);
                 tnsUseNoTexture();
-                tnsColor4dv(laThemeColor(bt, ExtraState));
-                tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-                tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-                tnsPackAs(GL_TRIANGLE_FAN);
-
-                tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-                tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-                tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-                tnsPackAs(GL_LINE_LOOP);
+                la_DrawBoxAutoArray(_L,_R,_U,_B,bt, ExtraState, laThemeColor(bt,ExtraState),IsVertical,j==0);
             }
 
             if(Highlight){ if(!HasText && ArrLen==1) strcpy(buf, transLate(ui->PP.LastPs->p->Name)); else{ if(i<8)strcat(buf, &prefix[i]); } }
             if((!HasText) && (!buf[0])) strcpy(buf, transLate(use_ei->Name));
             int iconR; if(IconOnly)iconR=TNS_MAX2(_L+LA_RH,_R);else{ iconR=TNS_MIN2(_L+LA_RH,_R); }
             if (use_ei->IconID && !ico){ ico=use_ei->IconID; }
-            if (ico) tnsDrawIcon(ico, laThemeColor(bt, LA_BT_TEXT|ExtraState), _L,iconR, _U, LA_TEXT_ALIGN_CENTER|ui->Flags);
+            if (ico) tnsDrawIcon(ico, la_UiTextColorState(bt,ui,ExtraState), _L-sw,iconR-sw, _U-sw, LA_TEXT_ALIGN_CENTER|ui->Flags|sf);
             if(!IconOnly){
                 int UseFlags=ui->Flags; if(!HasIcon && IsExpand){ if(!(UseFlags&LA_TEXT_ALIGN)); UseFlags|=LA_TEXT_ALIGN_CENTER; }
-                tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT|ExtraState), _L+LA_M+(HasIcon?LA_RH:0), _R-LA_M, _U, UseFlags);
+                tnsDrawStringAuto(buf, la_UiTextColorState(bt,ui,ExtraState), _L+LA_M+(HasIcon?LA_RH:0)-sw, _R-LA_M-sw, _U-sw, UseFlags|sf);
             }
             if (!IsExpand && !IsVertical && !IconOnly && !IsCycle && !NoEvent){
-                tnsDrawIcon(U'🔻', laThemeColor(bt, LA_BT_TEXT|ExtraState), _R-LA_RH, _R, _U, ui->Flags);
+                tnsDrawIcon(U'🔻', la_UiTextColorState(bt,ui,ExtraState), _R-LA_RH-sw, _R-sw, _U-sw, ui->Flags|sf);
             }
         }
     }
@@ -978,8 +1093,6 @@ void la_ButtonDraw(laUiItem *ui, int h){
     laOperatorProp *ap = 0;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int IconOnly=ui->Flags&LA_UI_FLAGS_ICON;
-    int IsHighlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
-    int IsWarning=ui->Flags&LA_UI_FLAGS_WARNING;
 
     if (ui->PP.LastPs && ui->PP.LastPs->p){
         ap = ui->PP.LastPs->p;
@@ -996,19 +1109,11 @@ void la_ButtonDraw(laUiItem *ui, int h){
     elif (ap && ap->OperatorType && (!laOperatorAvailablePSafe(ap->OperatorType, ui->PP.RawThis, ui->PP.Go->UseInstance, ui->Instructions))) ui->State = LA_UI_DISABLED;
     else if (ui->State == LA_UI_DISABLED) ui->State = LA_UI_NORMAL;
 
+    int sw=0;
     if(!NoDecal){
+        sw=la_GetBoxOffset(bt,ui->State);
         tnsUseNoTexture();
-        tnsColor4dv(ui->State==LA_UI_NORMAL?(
-                IsHighlight?laAccentColor(LA_BT_NORMAL):(IsWarning?laAccentColor(LA_BT_WARNING):laThemeColor(bt, ui->State)))
-            :laThemeColor(bt, ui->State));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,ui->State,la_UiStateColor(bt,ui));
     }
 
     uint32_t tIconID=0;
@@ -1025,19 +1130,16 @@ void la_ButtonDraw(laUiItem *ui, int h){
         }
     }
 
-
     if (IconID) L = ui->L + LA_M  + h;
     else L = ui->L + LA_M;
 
-    if (IconID) tnsDrawIcon(IconID, laThemeColor(bt, ui->State|LA_BT_TEXT), ui->L, IconOnly?(ui->R):(ui->L+LA_RH), ui->U, LA_TEXT_ALIGN_CENTER);
-
-    if (!IconOnly) tnsDrawStringAuto(label, laThemeColor(bt, ui->State|LA_BT_TEXT), L, ui->R-LA_M, ui->U, ui->Flags);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
+    if (IconID) tnsDrawIcon(IconID, la_UiTextColor(bt,ui), ui->L-sw, (IconOnly?(ui->R):(ui->L+LA_RH))-sw, ui->U-sw, LA_TEXT_ALIGN_CENTER|sf);
+    if (!IconOnly) tnsDrawStringAuto(label, la_UiTextColor(bt,ui), L-sw, ui->R-LA_M-sw, ui->U-sw, ui->Flags|sf);
 }
 void la_LabelDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
-    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
-    int IsHighlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
-    int IsWarning=ui->Flags&LA_UI_FLAGS_WARNING;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
     if (ui->ExtraInstructions && !ui->Instructions){
@@ -1046,11 +1148,7 @@ void la_LabelDraw(laUiItem *ui, int h){
 
     //int State = ui->Instructions ? (strArgumentMatch(ui->Instructions, "disabled", "true") ? LA_THEME_DISABLED : LA_UI_NORMAL) : LA_UI_NORMAL;
 
-    tnsDrawStringAuto(transLate(SSTR(ui->Display)),
-        IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):
-            (IsHighlight?laAccentColor(LA_BT_TEXT):
-                (IsWarning?laAccentColor(LA_BT_WARNING):laThemeColor(bt,LA_BT_TEXT))),
-        ui->L, ui->R, ui->U, ui->Flags);
+    tnsDrawStringAuto(transLate(SSTR(ui->Display)),la_UiTextColorPlain(bt, ui), ui->L, ui->R, ui->U, ui->Flags|sf);
 }
 void la_SingleLineStringDrawSelection(laUiItem *ui, int Begin, int U, laBoxedTheme *bt, uint32_t *str, laStringEdit *se){
     tnsUseNoTexture();
@@ -1079,21 +1177,15 @@ void la_SingleLineStringDraw(laUiItem *ui, int h){
     char* _temp[LA_RAW_CSTR_MAX_LEN] = {0}; char* temp=_temp;
     uint32_t* line=0;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
-    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
 
+    int sw=0;
     if(!NoDecal){
+        sw=la_GetBoxOffset(bt,ui->State);
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt, ui->State));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,ui->State,la_UiStateColor(bt,ui));
     }
 
     if (ui->Extra && ui->Extra->Edit){
@@ -1102,20 +1194,20 @@ void la_SingleLineStringDraw(laUiItem *ui, int h){
         laGetString(&ui->PP, _temp, &temp);
     }
 
-    if (line) la_SingleLineStringDrawSelection(ui, ui->L+(NoDecal?0:LA_M), ui->U, bt, line, ui->Extra->Edit);
+    if (line) la_SingleLineStringDrawSelection(ui, ui->L+(NoDecal?0:LA_M)-sw, ui->U-sw, bt, line, ui->Extra->Edit);
 
     if(ui->PP.LastPs->p->CanTranslate){ temp=transLate(temp); }
-    tnsDrawStringAutoM(line?0:temp, line, IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):laThemeColor(bt,LA_BT_TEXT), ui->L+(NoDecal?0:LA_M), ui->R-(NoDecal?0:LA_M), ui->U, ui->Flags);
+    tnsDrawStringAutoM(line?0:temp, line, la_UiTextColor(bt,ui), ui->L+(NoDecal?0:LA_M)-sw, ui->R-(NoDecal?0:LA_M)-sw, ui->U-sw, ui->Flags|sf);
 }
 void la_MultiStringDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     char _temp[LA_RAW_CSTR_MAX_LEN] = {0}; char* temp=_temp;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
 
     int NumberWidth=LA_M;
-
 
     if((!ui->Extra->Edit) || (ui->Extra->Ptr1!=ui->PP.EndInstance)){
         laGetString(&ui->PP, _temp, &temp);
@@ -1132,35 +1224,28 @@ void la_MultiStringDraw(laUiItem *ui, int h){
             ui->Extra->HeightCoeff>0?ui->Extra->HeightCoeff:((ui->B-ui->U)/LA_RH),(ui->R-ui->L-NumberWidth-LA_M*2-LA_M)/MonoWidth);
     }
 
+    int sw=0;
     if(!NoDecal){
+        sw=la_GetBoxOffset(bt,ui->State);
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt, ui->State));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
+        la_DrawBoxAutoFill(ui->L,ui->R,ui->U,ui->B,bt,ui->State,la_UiStateColor(bt,ui));
 
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
-
-        tnsColor4d(LA_COLOR3(laThemeColor(bt,LA_BT_BORDER)),0.8);
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->L+NumberWidth, ui->U);
-        tnsVertex2d(ui->L, ui->B); tnsVertex2d(ui->L+NumberWidth, ui->B);
-        tnsPackAs(GL_TRIANGLE_STRIP);
+        real SideColor[4]; tnsVectorSet3v(SideColor,laThemeColor(bt,LA_BT_BORDER));SideColor[3]=0.8;
+        la_DrawBoxAutoFill(ui->L,ui->L+NumberWidth,ui->U,ui->B,bt,ui->State,SideColor);
 
         if(!(se->CursorLine<se->ViewStartLine||se->CursorLine>se->ViewStartLine+se->ViewHeight)){
             int LineU=(se->CursorLine-se->ViewStartLine)*LA_RH+ui->U;
             tnsColor4dv(ui->State==LA_UI_ACTIVE?laAccentColor(LA_BT_NORMAL):laThemeColor(bt,LA_BT_BORDER));
-            tnsVertex2d(ui->L, LineU); tnsVertex2d(ui->R, LineU);
-            tnsVertex2d(ui->L, LineU+LA_RH); tnsVertex2d(ui->R, LineU+LA_RH);
+            int _R=ui->R-sw; if(_R>ui->R){ _R=ui->R; }
+            tnsVertex2d(ui->L-sw, LineU+0.5f-sw); tnsVertex2d(_R, LineU+0.5f-sw);
+            tnsVertex2d(ui->L-sw, LineU+LA_RH-0.5f-sw); tnsVertex2d(_R, LineU+LA_RH-0.5f-sw);
             tnsPackAs(GL_LINES);
 
             tnsColor4dv(ui->State==LA_UI_ACTIVE?laAccentColor(LA_BT_TEXT):laThemeColor(bt,LA_BT_TEXT_NORMAL));
-            tnsVertex2d(ui->L, LineU); tnsVertex2d(ui->L+NumberWidth, LineU);
-            tnsVertex2d(ui->L, LineU+LA_RH); tnsVertex2d(ui->L+NumberWidth, LineU+LA_RH);
-            tnsPackAs(GL_TRIANGLE_STRIP);
+            la_DrawBox(ui->L-sw,ui->L+NumberWidth-sw,LineU-sw,LineU+LA_RH-sw);
         }
+
+        la_DrawBoxAutoBorder(ui->L,ui->R,ui->U,ui->B,bt,ui->State);
     }else{
         NumberWidth=LA_M;
     }
@@ -1175,9 +1260,9 @@ void la_MultiStringDraw(laUiItem *ui, int h){
         int slen=strlenU(sl->Buf);
         sprintf(num,"%d", UseLine+1); int LineU=ui->U+Line*LA_RH;
         tnsDrawStringM(num, 0, laThemeColor(bt, ((UseLine==se->CursorLine)?LA_BT_NORMAL:LA_BT_TEXT)),
-             _L-LA_M -(tnsStringGetWidth(num, 0, ui->Flags&LA_TEXT_MONO)), ui->R, LineU, ui->Flags);
+             _L-LA_M -(tnsStringGetWidth(num, 0, ui->Flags&LA_TEXT_MONO))-sw, ui->R-sw, LineU-sw, ui->Flags|sf);
         if(slen>=se->ViewStartCol){
-            tnsDrawStringM(0, &sl->Buf[se->ViewStartCol], laThemeColor(bt, ui->State|LA_BT_TEXT), _L, ui->R, LineU, ui->Flags|LA_TEXT_OVERFLOW_ARROW);
+            tnsDrawStringM(0, &sl->Buf[se->ViewStartCol], laThemeColor(bt, ui->State|LA_BT_TEXT), _L-sw, ui->R-sw, LineU-sw, ui->Flags|LA_TEXT_OVERFLOW_ARROW|sf);
         }
         if(UseLine>=se->BeginLine&&UseLine<=se->EndLine){
             int BeginC=UseLine==se->BeginLine?se->BeginBefore:0; int EndC=UseLine==se->EndLine?se->EndBefore:slen; 
@@ -1185,18 +1270,16 @@ void la_MultiStringDraw(laUiItem *ui, int h){
             tnsUseNoTexture();
             int UseL=BeginC*MonoWidth+_L, UseR=EndC*MonoWidth+_L;
             TNS_CLAMP(UseL, _L, ui->R); TNS_CLAMP(UseR, _L, ui->R);
-            tnsVertex2d(UseL, LineU);     tnsVertex2d(UseR, LineU);
-            tnsVertex2d(UseR, LineU+LA_RH); tnsVertex2d(UseL, LineU+LA_RH);
             tnsColor4dv(laAccentColor(LA_BT_NORMAL));
-            tnsPackAs(GL_TRIANGLE_FAN);
+            la_DrawBox(UseL-sw,UseR-sw,LineU-sw,LineU+LA_RH-sw);
         }
         int len=strlenU(sl->Buf); 
         if(UseLine==se->CursorLine){
             int Dist=se->CursorBefore==0?0:tnsStringGetWidthU(sl->Buf,se->CursorBefore,ui->Flags&LA_TEXT_MONO);
             tnsUseNoTexture(); int d=se->ViewStartCol*MonoWidth; int w2=LA_M;
             tnsColor4dv(ui->State==LA_UI_ACTIVE?laAccentColor(LA_BT_TEXT):laThemeColor(bt,LA_BT_TEXT_NORMAL));
-            tnsVertex2d(_L+Dist-w2-d, LineU); tnsVertex2d(_L+Dist+w2-d, LineU);
-            tnsVertex2d(_L+Dist-w2-d, LineU+LA_RH); tnsVertex2d(_L+Dist+w2-d, LineU+LA_RH);
+            tnsVertex2d(_L+Dist-w2-d-sw, LineU-sw); tnsVertex2d(_L+Dist+w2-d, LineU-sw);
+            tnsVertex2d(_L+Dist-w2-d-sw, LineU+LA_RH-sw); tnsVertex2d(_L+Dist+w2-d, LineU+LA_RH-sw);
             tnsPackAs(GL_TRIANGLE_STRIP);
         }
         Line++;
@@ -1204,11 +1287,11 @@ void la_MultiStringDraw(laUiItem *ui, int h){
     }
 
     if(ui->Extra->HeightCoeff>=0)
-        tnsDrawStringAuto("◿",laThemeColor(bt,LA_BT_BORDER),ui->R-LA_RH, ui->R, ui->B-LA_M-LA_RH, LA_TEXT_ALIGN_CENTER);
+        tnsDrawStringAuto("◿",laThemeColor(bt,LA_BT_BORDER),ui->R-LA_RH-sw, ui->R-sw, ui->B-LA_M-LA_RH-sw, LA_TEXT_ALIGN_CENTER|sf);
 
     if(!NoDecal){
         char buf[100]={0}; sprintf(buf, "%d,%d | %d Lines", se->CursorLine+1, se->CursorBefore+1, se->TotalLines);
-        tnsDrawStringAuto(buf,laThemeColor(bt,LA_BT_BORDER),ui->L, ui->R-LA_RH, ui->B-LA_M-LA_RH, LA_TEXT_MONO|LA_TEXT_ALIGN_RIGHT);
+        tnsDrawStringAuto(buf,laThemeColor(bt,LA_BT_BORDER),ui->L-sw, ui->R-LA_RH-sw, ui->B-LA_M-LA_RH-sw, LA_TEXT_MONO|LA_TEXT_ALIGN_RIGHT|sf);
     }
 
     tnsFlush();
@@ -1224,7 +1307,7 @@ void la_UiSeperatorDraw(laUiItem *ui, int h){
     }else{
         tnsUseNoTexture();
         tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        real u=(ui->U+ui->B)/2; tnsVertex2d(ui->L, u); tnsVertex2d(ui->R, (ui->U+ui->B)/2);
+        real u=(ui->U+ui->B)/2; tnsVertex2d(ui->L+0.5, u+0.5); tnsVertex2d(ui->R+0.5, (ui->U+ui->B)/2+0.5);
         tnsPackAs(GL_LINES);
     }
 }
@@ -1370,19 +1453,15 @@ void la_ColorCircleDrawHCY(laUiItem *ui, int h){
 void la_MenuItemDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
+    int sw=0;
     if(!NoDecal){
+        sw=la_GetBoxOffset(bt,ui->State);
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt, ui->State));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,ui->State,la_UiStateColor(bt,ui));
     }
-    tnsDrawStringAuto(transLate(ui->Display->Ptr), laThemeColor(bt, LA_BT_TEXT|ui->State), ui->L+LA_M, ui->R, ui->U, ui->Flags);
+    tnsDrawStringAuto(transLate(ui->Display->Ptr), la_UiTextColor(bt,ui), ui->L+LA_M-sw, ui->R-sw, ui->U-sw, ui->Flags|sf);
 }
 void la_ConditionToggleDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -1390,30 +1469,20 @@ void la_ConditionToggleDraw(laUiItem *ui, int h){
     char *buf2[LA_RAW_CSTR_MAX_LEN]; buf2[0]=0;
     uint32_t IconID;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if (!ui->State) ui->State = LA_UI_NORMAL;
     int UseState=ui->State;
     if (!(ui->Flags&LA_TEXT_ALIGN)) ui->Flags|=LA_TEXT_ALIGN_CENTER;
 
+    int sw=0;
     if(!NoDecal){
+        sw=la_GetBoxOffset(bt,ui->State);
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt, ui->State));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U);
-        tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B);
-        tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,ui->State,la_UiStateColor(bt,ui));
     }else{
         UseState=LA_UI_NORMAL;
     }
-
 
     buf[0] = 0;
     if (ui->ExtraInstructions){
@@ -1422,9 +1491,8 @@ void la_ConditionToggleDraw(laUiItem *ui, int h){
         }
     }
     if (buf[0]){ sprintf(buf2,"%s%s",transLate(buf),(NoDecal&&(ui->State==LA_UI_NORMAL))?" [...]":""); }
-    if (buf2[0]) tnsDrawStringAuto(buf2, laThemeColor(bt, LA_BT_TEXT|UseState), ui->L+LA_M, ui->R-LA_M, ui->U, ui->Flags);
-    else
-        tnsDrawStringAuto(ui->State == LA_UI_ACTIVE ? "⯆" : "⯈", laThemeColor(bt, LA_BT_TEXT|UseState), ui->L+LA_M, ui->R-LA_M, ui->U, ui->Flags);
+    if (buf2[0]) tnsDrawStringAuto(buf2, la_UiTextColorState(bt,ui,UseState), ui->L+LA_M-sw, ui->R-LA_M-sw, ui->U-sw, ui->Flags|sf);
+    else tnsDrawStringAuto(ui->State == LA_UI_ACTIVE ? "⯆" : "⯈", la_UiTextColorState(bt,ui,UseState), ui->L+LA_M-sw, ui->R-LA_M-sw, ui->U-sw, ui->Flags|sf);
 }
 void la_DrawColumnAdjusterRecursive(int U, int B, laColumn *c, int W, tnsVector4d color, int LeftMost){
     if (c->LS){
@@ -1440,7 +1508,7 @@ void la_ColumnAdjusterDraw(laUiItem *ui, int h){
 
     tnsUseNoTexture();
     tnsColor4dv(laThemeColor(bt,LA_BT_TEXT));
-    la_DrawColumnAdjusterRecursive(ui->U, ui->U + LA_RH, ui->C, (LA_M+LA_M)/2, laThemeColor(bt, LA_BT_TEXT), ui->C->IL);
+    la_DrawColumnAdjusterRecursive(ui->U, ui->U + LA_RH, ui->C, (LA_M+LA_M)/2, la_UiTextColor(bt,ui), ui->C->IL);
 }
 void la_ColumnViewerDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -1466,16 +1534,19 @@ void la_NodeSocketDraw(laUiItem *ui, int h){
     char* label=0; char* icon;
     laProp* p=ui->PP.LastPs->p; laPropContainer* pc=la_EnsureSubTarget(p,0);
     real* ColorBkg=0,*ColorSocket;
-    if(pc==LA_PC_SOCKET_IN)   { laNodeInSocket*s=ui->PP.EndInstance; ColorSocket=laThemeColor(bt,LA_BT_TEXT); ColorBkg=laThemeColor(bt, LA_BT_NORMAL); label=s->Label?s->Label->Ptr:""; }
-    elif(pc==LA_PC_SOCKET_OUT){ laNodeOutSocket*s=ui->PP.EndInstance; ColorSocket=laThemeColor(bt,LA_BT_TEXT_ACTIVE); ColorBkg=laThemeColor(bt, LA_BT_ACTIVE); label=s->Label?s->Label->Ptr:""; }
+    if(pc==LA_PC_SOCKET_IN)   { laNodeInSocket*s=ui->PP.EndInstance; if(!s) return; ColorSocket=laThemeColor(bt,LA_BT_TEXT); ColorBkg=laThemeColor(bt, LA_BT_NORMAL); label=s->Label?s->Label->Ptr:""; }
+    elif(pc==LA_PC_SOCKET_OUT){ laNodeOutSocket*s=ui->PP.EndInstance; if(!s) return; ColorSocket=laThemeColor(bt,LA_BT_TEXT_ACTIVE); ColorBkg=laThemeColor(bt, LA_BT_ACTIVE); label=s->Label?s->Label->Ptr:""; }
 
     int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
+    int NoDecal = ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
+    int sw=0;
 
-    tnsUseNoTexture();
-    tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-    tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-    tnsColor4dv(ColorBkg);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    if(!NoDecal){
+        sw=la_GetBoxOffset(bt,LA_BT_NORMAL);
+        tnsUseNoTexture();
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,ColorBkg);
+    }
 
     int tl,tr,tu,sl,sr,su;
     if(ui->Flags&LA_UI_SOCKET_LABEL_N){ tl=ui->L; tu=ui->U; tr=ui->R; sl=ui->L; sr=ui->R; su=ui->U+LA_RH; }
@@ -1484,14 +1555,15 @@ void la_NodeSocketDraw(laUiItem *ui, int h){
     elif(ui->Flags&LA_UI_SOCKET_LABEL_E){ tu=ui->U; tr=ui->R; tl=tr-LA_2RH; sl=ui->L; sr=tl; su=ui->U; }
     else{ sl=ui->L; su=ui->U; sr=ui->R; label=0; }
 
-    tnsDrawStringAuto("⭗", IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, sl, sr, su, LA_TEXT_ALIGN_CENTER);
-    if(label) tnsDrawStringAuto(label, IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, tl, tr, tu, LA_TEXT_ALIGN_CENTER|LA_TEXT_MONO);
+    tnsDrawStringAuto("⭗", IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, sl, sr, su, LA_TEXT_ALIGN_CENTER|sf);
+    if(label) tnsDrawStringAuto(label, IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):ColorSocket, tl-sw, tr-sw, tu-sw, LA_TEXT_ALIGN_CENTER|LA_TEXT_MONO|sf);
 }
 void la_HeightAdjusterDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
     char* str="☰";
     if(ui->State==LA_BT_ACTIVE){ str="🡙"; }
-    tnsDrawStringAuto(str, laThemeColor(bt,LA_BT_TEXT), ui->L-1000, ui->R+1000, ui->U, LA_TEXT_ALIGN_CENTER);
+    tnsDrawStringAuto(str, laThemeColor(bt,LA_BT_TEXT), ui->L-1000, ui->R+1000, ui->U, LA_TEXT_ALIGN_CENTER|sf);
 }
 void la_RawPropDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -1506,15 +1578,7 @@ void la_MapperDraw(laUiItem *ui, int h){
 
     if(!NoDecal){
         tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt, LA_BT_NORMAL));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,0);
     }
 
     laPropContainer* pc=la_EnsureSubTarget(ui->PP.LastPs->p,ui->PP.EndInstance);
@@ -1522,18 +1586,18 @@ void la_MapperDraw(laUiItem *ui, int h){
         tnsDrawStringAuto("Property is not a la_value_mapper.",0,ui->L+LA_M,ui->R-LA_M,LA_M,LA_TEXT_LINE_WRAP); return;
     }
 
-    laValueMapper* vm=ui->PP.EndInstance; int any=0;
+    laValueMapper* vm=ui->PP.EndInstance;
 
-    tnsColor4dv(laAccentColor(LA_BT_TEXT));
+    tnsColor4dv(laAccentColor(LA_BT_TEXT)); tnsLineWidth(2);tnsPointSize(5);
     for(laValueMapperPoint* vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
-        tnsVertex2d(tnsInterpolate(ui->L,ui->R,vmp->x),tnsInterpolate(ui->B,ui->U,vmp->y)); any++;
+        tnsVertex2d(tnsInterpolate(ui->L,ui->R,vmp->x),tnsInterpolate(ui->B,ui->U,vmp->y));
     } tnsPackAs(GL_LINE_STRIP);
 
     for(laValueMapperPoint* vmp=vm->Points.pFirst;vmp;vmp=vmp->Item.pNext){
         tnsVertex2d(tnsInterpolate(ui->L,ui->R,vmp->x),tnsInterpolate(ui->B,ui->U,vmp->y));
     } tnsPackAs(GL_POINTS);
 
-    if(any){ glLineWidth(2); glPointSize(5); tnsFlush(); glPointSize(1); glLineWidth(1); }
+    tnsLineWidth(1);tnsPointSize(1);
 }
 void la_ImageDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme);
@@ -1574,6 +1638,9 @@ void la_ValueMeterType1Draw(laUiItem *ui, int h){
     real min=-100, max=100;
     int s, State; int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
     int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sw=NoDecal?0:la_GetBoxOffset(bt,LA_BT_NORMAL);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     int IsInt=(ui->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
     Len = laGetArrayLength(&ui->PP);
@@ -1596,40 +1663,36 @@ void la_ValueMeterType1Draw(laUiItem *ui, int h){
             _U = ui->U + i * Seg; _B=_U+Seg;
         }
 
-        tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt,ui->State));
-        tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-        tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-        tnsPackAs(GL_TRIANGLE_FAN);
+        if(!NoDecal){
+            tnsUseNoTexture();
+            la_DrawBoxAutoFillArray(_L,_R,_U,_B,bt,ui->State,la_UiStateColor(bt,ui),IsVertical,i==0);
+
+            int R1=_R,U1=_U;
+            if(IsVertical){ U1 = (real)(max - Data[i]) / (real)(max - min) * (real)(_B-_U) + _U; }
+            else{ R1 = (real)(Data[i] - min) / (real)(max - min) * (real)(_R-_L) + _L; }
+            tnsUseNoTexture(); real* color=laThemeColor(bt,LA_BT_TEXT);
+            tnsColor4d(LA_COLOR3(color),0.4);
+            la_DrawBox(_L-sw,R1-sw,U1-sw,_B-sw);
+            tnsPackAs(GL_TRIANGLE_FAN);
+
+            la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==Len-1);
+        }
+
+        if(!NoLabel){
+            if(Len==1){ sprintf(buf,"%s",ui->PP.LastPs->p->Name); } else{ if(i<8)sprintf(buf,"%s",prefix[i]); }
+            if(buf[0]) tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT), _L+LA_M-sw, _R-LA_M-sw, _U-sw, ui->Flags|sf);//, ui->ExtraInstructions);
+        }
 
         int oflow=0,ofhigh=0;
         if(Data[i]<min){ oflow=1; Data[i]=min; }
         if(Data[i]>max){ ofhigh=1; Data[i]=max; }
-        
-        int R1=_R,U1=_U;
-        if(IsVertical){ U1 = (real)(max - Data[i]) / (real)(max - min) * (real)(_B-_U) + _U; }
-        else{ R1 = (real)(Data[i] - min) / (real)(max - min) * (real)(_R-_L) + _L; }
-        tnsUseNoTexture(); real* color=laThemeColor(bt,LA_BT_TEXT);
-        tnsColor4d(LA_COLOR3(color),0.4);
-        tnsVertex2d(_L, U1); tnsVertex2d(R1, U1);
-        tnsVertex2d(R1, _B); tnsVertex2d(_L, _B);
-        tnsPackAs(GL_TRIANGLE_FAN);
 
-        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-        tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-        tnsPackAs(GL_LINE_LOOP);
-
-        if(!NoLabel){
-            if(Len==1){ sprintf(buf,"%s",ui->PP.LastPs->p->Name); } else{ if(i<8)sprintf(buf,"%s",prefix[i]); }
-            if(buf[0]) tnsDrawStringAuto(buf, laThemeColor(bt, LA_BT_TEXT), _L + LA_M, _R - LA_M, _U, ui->Flags);//, ui->ExtraInstructions);
-        }
         if(IsVertical){
-            if(oflow){ tnsDrawStringAuto("⯆",laThemeColor(bt, LA_BT_TEXT), _L+LA_M,_R-LA_M, _U, LA_TEXT_ALIGN_CENTER); }
-            elif(ofhigh){ tnsDrawStringAuto("⯅",laThemeColor(bt, LA_BT_TEXT), _L+LA_M,_R-LA_M, _B-LA_RH, LA_TEXT_ALIGN_CENTER); }
+            if(oflow){ tnsDrawStringAuto("⯆",laThemeColor(bt, LA_BT_TEXT), _L+LA_M-sw,_R-LA_M-sw, _U-sw, LA_TEXT_ALIGN_CENTER|sf); }
+            elif(ofhigh){ tnsDrawStringAuto("⯅",laThemeColor(bt, LA_BT_TEXT), _L+LA_M-sw,_R-LA_M-sw, _B-LA_RH-sw, LA_TEXT_ALIGN_CENTER|sf); }
         }else{
-            if(oflow){ tnsDrawStringAuto("⯇",laThemeColor(bt, LA_BT_TEXT), _L+LA_M,_R-LA_M, _U, LA_TEXT_ALIGN_LEFT); }
-            elif(ofhigh){ tnsDrawStringAuto("⯈",laThemeColor(bt, LA_BT_TEXT), _L+LA_M,_R-LA_M, _U, LA_TEXT_ALIGN_RIGHT); }
+            if(oflow){ tnsDrawStringAuto("⯇",laThemeColor(bt, LA_BT_TEXT), _L+LA_M-sw,_R-LA_M-sw, _U-sw, LA_TEXT_ALIGN_LEFT|sf); }
+            elif(ofhigh){ tnsDrawStringAuto("⯈",laThemeColor(bt, LA_BT_TEXT), _L+LA_M-sw,_R-LA_M-sw, _U-sw, LA_TEXT_ALIGN_RIGHT|sf); }
         }
     }
 
@@ -1655,6 +1718,7 @@ void la_ValueMeterType1Draw(laUiItem *ui, int h){
                     Seg = (real)(ui->B-ui->U)/Len;
                     _U = ui->U + i * Seg; _B=_U+Seg;
                 }
+                _L-=sw; _R-=sw; _U-=sw; _B-=sw;
                 int R1=_R,U1=_U;
                 if(IsVertical){ U1 = (real)(max - Data[i]) / (real)(max - min) * (real)(_B-_U) + _U; }
                 else{ R1 = (real)(Data[i] - min) / (real)(max - min) * (real)(_R-_L) + _L; }
@@ -1687,6 +1751,9 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
     int Imin=-100, Imax=100; real min=-100, max=100;
     int s, State; int IsVertical=ui->Flags&LA_UI_FLAGS_TRANSPOSE;
     int NoLabel=ui->Flags&LA_UI_FLAGS_NO_LABEL;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sw=NoDecal?0:la_GetBoxOffset(bt,LA_BT_NORMAL);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     int IsInt=(ui->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
     Len = laGetArrayLength(&ui->PP);
@@ -1721,14 +1788,13 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
         }
 
         real cx=(_L+_R)/2,cy=(_U+_B)/2,cw=(_R-_L),ch=(_B-_U);
-        
-        tnsPushStringClip(_L,_R,_U,_B);
 
-        tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt,ui->State));
-        tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-        tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-        tnsPackAs(GL_TRIANGLE_FAN);
+        if(!NoDecal){
+            tnsUseNoTexture();
+            la_DrawBoxAutoFillArray(_L,_R,_U,_B,bt,ui->State,la_UiStateColor(bt,ui),IsVertical,i==0);
+
+            tnsPushStringClip(_L-sw,_R-sw,_U-sw,_B-sw);
+        }
 
         int oflow=0,ofhigh=0;
         if(Data[i]<min){ oflow=1; Data[i]=min; }
@@ -1740,9 +1806,7 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
         else{ SL=_SL=cx-Move; SR=_SR=SL+ScaleLen; SB=_B; SU=_U; TNS_CLAMP(SL,_L,_R); TNS_CLAMP(SR,_L,_R); }
         tnsUseNoTexture(); real* color=laThemeColor(bt,LA_BT_TEXT);
         tnsColor4d(LA_COLOR3(color),0.3);
-        tnsVertex2d(SL, SU); tnsVertex2d(SR, SU);
-        tnsVertex2d(SR, SB); tnsVertex2d(SL, SB);
-        tnsPackAs(GL_TRIANGLE_FAN);
+        la_DrawBox(SL-sw,SR-sw,SU-sw,SB-sw);
 
         tnsColor4d(LA_COLOR3(color),0.7);
         int scalelow=min/seg-1, scalehigh=max/seg+1;
@@ -1752,9 +1816,9 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
                 real sfac = (real)(val-min) / (max - min); int smove=Move-sfac*ScaleLen;
                 real lfac = ssi==0?(si==ssi?0.5:0.3):(ssi==5?0.2:0.1);
                 if(IsVertical){ int scaleb=cy+smove; if(scaleb>_B || scaleb<_U) continue;
-                    tnsVertex2d(cx-cw*lfac,scaleb); tnsVertex2d(cx+cw*lfac,scaleb);
+                    tnsVertex2d(cx-cw*lfac-sw,scaleb-sw); tnsVertex2d(cx+cw*lfac-sw,scaleb-sw);
                 }else{ int scalel=cx-smove; if(scalel<_L || scalel>_R) continue;
-                    tnsVertex2d(scalel,cy+ch*lfac); tnsVertex2d(scalel,cy-ch*lfac);
+                    tnsVertex2d(scalel,cy-sw+ch*lfac-sw); tnsVertex2d(scalel-sw,cy-ch*lfac-sw);
                 }
             }
         }
@@ -1772,30 +1836,28 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
                 }
             }
             if(IsVertical){
-                tnsDrawStringAuto(limits[0],laThemeColor(bt,LA_BT_TEXT|ui->State),_L+LA_M,_R-LA_M,_SB,ui->Flags);
-                tnsDrawStringAuto(limits[1],laThemeColor(bt,LA_BT_TEXT|ui->State),_L+LA_M,_R-LA_M,_SU-LA_RH,ui->Flags);
+                tnsDrawStringAuto(limits[0],laThemeColor(bt,LA_BT_TEXT|ui->State),_L+LA_M-sw,_R-LA_M-sw,_SB-sw,ui->Flags|sf);
+                tnsDrawStringAuto(limits[1],laThemeColor(bt,LA_BT_TEXT|ui->State),_L+LA_M-sw,_R-LA_M-sw,_SU-LA_RH-sw,ui->Flags|sf);
             }else{
-                tnsDrawStringAuto(limits[0],laThemeColor(bt,LA_BT_TEXT|ui->State),_SL-100,_SL-LA_M,_B-LA_RH,LA_TEXT_ALIGN_RIGHT);
-                tnsDrawStringAuto(limits[1],laThemeColor(bt,LA_BT_TEXT|ui->State),_SR+LA_M,_SR+100,_B-LA_RH,LA_TEXT_ALIGN_LEFT);
+                tnsDrawStringAuto(limits[0],laThemeColor(bt,LA_BT_TEXT|ui->State),_SL-100-sw,_SL-LA_M-sw,_B-LA_RH-sw,LA_TEXT_ALIGN_RIGHT|sf);
+                tnsDrawStringAuto(limits[1],laThemeColor(bt,LA_BT_TEXT|ui->State),_SR+LA_M-sw,_SR+100-sw,_B-LA_RH-sw,LA_TEXT_ALIGN_LEFT|sf);
             }
+        }
+
+        if(times!=1){ sprintf(buf,"%d",times10);
+            if(IsVertical && cw>LA_RH) tnsDrawStringAuto(buf,laAccentColor(LA_BT_BORDER),_L+LA_M-sw,_R-LA_M-sw,cy-sw,LA_TEXT_MONO|LA_TEXT_ALIGN_RIGHT|sf);
+            elif(ch>LA_RH) tnsDrawStringAuto(buf,laAccentColor(LA_BT_BORDER),cx+LA_M-sw,cx+100-sw,_U-sw,LA_TEXT_MONO|LA_TEXT_ALIGN_LEFT|sf);
         }
 
         tnsUseNoTexture();
         tnsColor4dv(laAccentColor(LA_BT_BORDER));
-        if(IsVertical){tnsVertex2d(_L,cy); tnsVertex2d(_R,cy);}
-        else{tnsVertex2d(cx,_U); tnsVertex2d(cx,_B);}
+        if(IsVertical){tnsVertex2d(_L-sw,cy-sw); tnsVertex2d(_R-sw,cy-sw);}
+        else{tnsVertex2d(cx-sw,_U-sw); tnsVertex2d(cx-sw,_B-sw);}
         tnsPackAs(GL_LINES);
 
-        if(times!=1){ sprintf(buf,"%d",times10);
-            if(IsVertical && cw>LA_RH) tnsDrawStringAuto(buf,laAccentColor(LA_BT_BORDER),_L+LA_M,_R-LA_M,cy,LA_TEXT_MONO|LA_TEXT_ALIGN_RIGHT);
-            elif(ch>LA_RH) tnsDrawStringAuto(buf,laAccentColor(LA_BT_BORDER),cx+LA_M,cx+100,_U,LA_TEXT_MONO|LA_TEXT_ALIGN_LEFT);
+        if(!NoDecal){
+            la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==Len-1);
         }
-
-        tnsUseNoTexture();
-        tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-        tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-        tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-        tnsPackAs(GL_LINE_LOOP);
 
         //if(IsVertical){
         //    if(oflow){ tnsDrawStringAuto("⯆",laThemeColor(bt, LA_BT_TEXT), _L+LA_M,_R-LA_M, _U, LA_TEXT_ALIGN_CENTER); }
@@ -1815,10 +1877,8 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
         laGetPrefixP(&CPP->PP, prefix);
         if(IsInt){
             laGetIntArray(&CPP->PP, SDataI); for(int i=0;i<Len;i++){ SData[i]=SDataI[i]; }
-            //laGetIntRange(&CPP->PP, &Imin, &Imax); min=Imin; max=Imax;
         }else{
             laGetFloatArray(&CPP->PP, SData);
-            //laGetFloatRange(&CPP->PP,&min,&max);
         }
         if(CPP->Slot <= LA_SLOT_MARKER_4){
             for (i = 0; i < Len; i++){
@@ -1839,17 +1899,17 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
                 
                 tnsUseNoTexture();
                 tnsColor4dv(laThemeColor(bt,LA_BT_TEXT|LA_BT_ACTIVE));
-                if(IsVertical){ tnsVertex2d(_L, SB); tnsVertex2d(_R, SB); }
-                else{ tnsVertex2d(SL, _U); tnsVertex2d(SL, _B); }
+                if(IsVertical){ tnsVertex2d(_L-sw, SB-sw); tnsVertex2d(_R-sw, SB-sw); }
+                else{ tnsVertex2d(SL-sw, _U-sw); tnsVertex2d(SL-sw, _B-sw); }
                 tnsPackAs(GL_LINES);
                 if(IsVertical){
-                    if(! CPP->Slot % 2){ tnsVertex2d(_L, SB); tnsVertex2d(_L+trisize, SB); tnsVertex2d(_L, SB-trisize); }
-                    else{ tnsVertex2d(_R, SB+trisize); tnsVertex2d(_R-trisize, SB); tnsVertex2d(_R, SB); }
+                    if(! CPP->Slot % 2){ tnsVertex2d(_L-sw, SB-sw); tnsVertex2d(_L-sw+trisize, SB-sw); tnsVertex2d(_L-sw, SB-trisize-sw); }
+                    else{ tnsVertex2d(_R-sw, SB+trisize-sw); tnsVertex2d(_R-sw-trisize, SB-sw); tnsVertex2d(_R-sw, SB-sw); }
                     if(SB==_SB){ tnsPackAs(GL_TRIANGLES); }else{ tnsPackAs(GL_LINE_LOOP); }
                 }
                 else{
-                    if(! CPP->Slot % 2){ tnsVertex2d(SL, _B); tnsVertex2d(SL, _B-trisize); tnsVertex2d(SL+trisize, _B); }
-                    else{ tnsVertex2d(SL-trisize, _U); tnsVertex2d(SL, _U+trisize); tnsVertex2d(SL, _U); }
+                    if(! CPP->Slot % 2){ tnsVertex2d(SL-sw, _B-sw); tnsVertex2d(SL-sw, _B-trisize-sw); tnsVertex2d(SL+trisize-sw, _B-sw); }
+                    else{ tnsVertex2d(SL-trisize-sw, _U-sw); tnsVertex2d(SL-sw, _U+trisize-sw); tnsVertex2d(SL-sw, _U-sw); }
                     if(SL==_SL){ tnsPackAs(GL_TRIANGLES); }else{ tnsPackAs(GL_LINE_LOOP); }
                 }
             }
@@ -1868,6 +1928,9 @@ void la_ValueMeter2DDraw(laUiItem *ui, int h){
     int Original;
     int Imin=-100, Imax=100;
     real min=-100, max=100;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sw=NoDecal?0:la_GetBoxOffset(bt,LA_BT_NORMAL);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     int IsInt=(ui->PP.LastPs->p->PropertyType&LA_PROP_INT)?1:0;
     Len = laGetArrayLength(&ui->PP);
@@ -1883,13 +1946,13 @@ void la_ValueMeter2DDraw(laUiItem *ui, int h){
     int _L=ui->L, _R=ui->R, _U=ui->U, _B=ui->B;
 
     tnsUseNoTexture();
-    tnsColor4dv(laThemeColor(bt,LA_BT_NORMAL));
-    tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-    tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-    tnsPackAs(GL_TRIANGLE_FAN);
 
-    real CL=(real)(Data[0] - min) / (real)(max - min) * (real)(_R-_L) + _L;
-    real CU=(real)(max - Data[1]) / (real)(max - min) * (real)(_B-_U) + _U;
+    if(!NoDecal){
+        la_DrawBoxAutoFill(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,0);
+    }
+
+    real CL=(real)(Data[0] - min) / (real)(max - min) * (real)(_R-_L) + _L +sw;
+    real CU=(real)(max - Data[1]) / (real)(max - min) * (real)(_B-_U) + _U +sw;
     real HW=((real)_R-(real)_L)/4; real HH=((real)_B-(real)_U)/4;
     real ML=((real)_R+(real)_L)/2; real MU=((real)_B+(real)_U)/2;
 
@@ -1904,33 +1967,36 @@ void la_ValueMeter2DDraw(laUiItem *ui, int h){
     tnsVertex2d(_R,MU); tnsVertex2d(_L,MU);
     tnsPackAs(GL_LINES);
 
-    tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-    tnsVertex2d(_L, _U); tnsVertex2d(_R, _U);
-    tnsVertex2d(_R, _B); tnsVertex2d(_L, _B);
-    tnsPackAs(GL_LINE_LOOP);
+    if(!NoDecal){
+        la_DrawBoxAutoBorder(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL);
+    }
 
-    tnsFlush();
+    tnsLineWidth(2);
 
     tnsColor4dv(laThemeColor(bt,LA_BT_TEXT));
-    tnsVertex2d(_L, CU); tnsVertex2d(_R, CU);
-    tnsVertex2d(CL, _U); tnsVertex2d(CL, _B);
+    tnsVertex2d(_L-sw, CU); tnsVertex2d(_R-sw, CU);
+    tnsVertex2d(CL-sw, _U); tnsVertex2d(CL, _B-sw);
     tnsPackAs(GL_LINES);
 
     real circle[48];
     tnsMakeCircle2d(circle,24,CL,CU,LA_RH2,0);
     tnsVertexArray2d(circle,24);
     tnsPackAs(GL_LINE_LOOP);
+    
+    tnsLineWidth(1);
 
-    glLineWidth(2);
     tnsFlush();
-    glLineWidth(1);
 }
 
 void la_ScopeDraw(laUiItem *ui, int h){
     laBoxedTheme *bt = (*ui->Type->Theme); laSynthNodeScope* s=ui->PP.EndInstance;
     if(!s) return;
+    int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
+    int sw=NoDecal?0:la_GetBoxOffset(bt,LA_BT_NORMAL);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
+
     real* lcolor=laAccentColor(LA_BT_TEXT); int plen=LA_SYNTH_PLEN;
-    int cl=ui->L+2, cr=ui->R-2, cu=ui->U+2, cb=ui->B-2; real cc=(real)(cu+cb)/2;
+    int cl=ui->L+LA_M-sw, cr=ui->R-LA_M-sw, cu=ui->U+LA_M-sw, cb=ui->B-LA_M-sw; real cc=(real)(cu+cb)/2;
     real yfac1=(real)(1<<(s->Gain1+1))/4.0f, yfac2=(real)(1<<(s->Gain2+1))/4.0f; yfac1/=10; yfac2/=10;
     real off1=s->Offset1/20*(cb-cu), off2=s->Offset2/20*(cb-cu);
     real arrx[LA_SYNTH_PLEN];
@@ -1939,12 +2005,12 @@ void la_ScopeDraw(laUiItem *ui, int h){
 
     tnsFlush(); tnsUseNoTexture();
     
-    tnsColor4d(0,0,0,0.8);
-    tnsVertex2d(ui->L,ui->U); tnsVertex2d(ui->R,ui->U);
-    tnsVertex2d(ui->R,ui->B); tnsVertex2d(ui->L,ui->B);
-    tnsPackAs(GL_TRIANGLE_FAN);
+    if(!NoDecal){
+        real bkg[4]={0,0,0,0.8};
+        la_DrawBoxAutoFill(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,bkg);
+    }
 
-    tnsFlush(); tnsLineWidth(3.0);
+    tnsLineWidth(3.0);
 
     laSpinLock(&s->Lock);
 
@@ -1988,10 +2054,9 @@ void la_ScopeDraw(laUiItem *ui, int h){
 
     tnsFlush(); tnsLineWidth(1.0);
 
-    tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-    tnsVertex2d(ui->L,ui->U); tnsVertex2d(ui->R,ui->U);
-    tnsVertex2d(ui->R,ui->B); tnsVertex2d(ui->L,ui->B);
-    tnsPackAs(GL_LINE_LOOP);
+    if(!NoDecal){
+        la_DrawBoxAutoBorder(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL);
+    }
 
     if(s->FromSynth && laget_SynthPlaying(s->FromSynth)){ laDeferredRedraw(MAIN.CurrentPanel); }
 }
@@ -2007,23 +2072,12 @@ void la_MouseActionReporterDraw(laUiItem *ui, int h){
     laOperatorProp *ap = 0;
     int NoDecal=ui->Flags&LA_UI_FLAGS_NO_DECAL;
     int IconOnly=ui->Flags&LA_UI_FLAGS_ICON;
-    int IsHighlight=ui->Flags&LA_UI_FLAGS_HIGHLIGHT;
-    int IsWarning=ui->Flags&LA_UI_FLAGS_WARNING;
-    int IsDisabled=ui->Flags&LA_UI_FLAGS_DISABLED;
+    int sw=NoDecal?0:la_GetBoxOffset(bt,LA_BT_NORMAL);
+    int sf=bt->TextShadow?LA_TEXT_SHADOW:0;
 
     if(!NoDecal){
         tnsUseNoTexture();
-        tnsColor4dv(IsDisabled?laThemeColor(bt,LA_UI_DISABLED):
-                   (IsHighlight?laAccentColor(LA_BT_ACTIVE):
-                   (IsWarning?laAccentColor(LA_BT_WARNING):laThemeColor(bt,LA_BT_NORMAL))));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_TRIANGLE_FAN);
-
-        tnsColor4dv(laThemeColor(bt, LA_BT_BORDER));
-        tnsVertex2d(ui->L, ui->U); tnsVertex2d(ui->R, ui->U);
-        tnsVertex2d(ui->R, ui->B); tnsVertex2d(ui->L, ui->B);
-        tnsPackAs(GL_LINE_LOOP);
+        la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,la_UiStateColorState(bt,ui,LA_BT_NORMAL));
     }
 
     if (ui->ExtraInstructions){
@@ -2037,9 +2091,7 @@ void la_MouseActionReporterDraw(laUiItem *ui, int h){
     if(label[0]=='\0'){ label="🖱"; }
 
     int UseU = (ui->B-ui->U-LA_RH)/2+ui->U;
-    tnsDrawStringAuto(label,
-        IsDisabled?laThemeColor(bt,LA_BT_TEXT|LA_UI_DISABLED):laThemeColor(bt,LA_BT_TEXT),
-        ui->L, ui->R, UseU, ui->Flags);
+    tnsDrawStringAuto(label,la_UiTextColorState(bt,ui,LA_BT_NORMAL), ui->L-sw, ui->R-sw, UseU-sw, ui->Flags|sf);
 }
 
 void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
@@ -3234,8 +3286,8 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
   laUiList *uil;
   int lx = e->x, ly = e->y;
   int at = 0;
-  laUiList *ToUil =
-      a->ToPanel->MenuRefer ? a->ToPanel->MenuRefer : &a->ToPanel->UI;
+  laUiList *ToUil = a->ToPanel->MenuRefer ? a->ToPanel->MenuRefer : &a->ToPanel->UI;
+  int NoEvent=ui->Flags&LA_UI_FLAGS_NO_EVENT;
 
   if (!laIsInUiItem(ui, a, e->x, e->y) /* || e->y>(ui->Subs.pFirst?((laUiList*)ui->Subs.pFirst)->HeightCoeff:10000)*/){
     return LA_FINISHED_PASS;
@@ -3304,7 +3356,7 @@ int OPMOD_Collection(laOperator *a, laEvent *e) {
     }
     return LA_RUNNING_PASS;
   }
-  elif (e->type == LA_R_MOUSE_DOWN) {
+  elif (e->type == LA_R_MOUSE_DOWN && (!NoEvent)) {
     laUiList *uil;
     for (uil = ui->Subs.pFirst; uil; uil = uil->Item.pNext) {
       if (laIsInBound(e->x, e->y, uil->L, uil->R, uil->U, uil->B)) {

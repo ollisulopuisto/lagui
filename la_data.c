@@ -103,6 +103,14 @@ laListHandle* laGetUserList(void* HyperUserMem, laProp* Which, int* IsLocal){
     *IsLocal=0;
     return memGetUserList(HyperUserMem);
 }
+int laCountUserSpecific(laListHandle* users, laProp* which, int* r_count){
+    int spec=0,count=0;
+    for(laItemUserLinker* iul=users->pFirst;iul;iul=iul->Pointer.pNext){
+        if(which == iul->Which){ spec++; } count++;
+    }
+    if(r_count){ *r_count=count; }
+    return spec;
+}
 
 laItemUserLinker *laUseDataBlock(void *HyperUserMem, laProp *Which, unsigned int FrameDistinguish, void *User, laUserRemoveFunc Remover, int ForceRecalc){
     laItemUserLinker *iul; laItemUserLinkerLocal *iull; int local;
@@ -3385,8 +3393,8 @@ int la_ExtractProp(laUDF *udf, laManagedUDF* mUDF, laPropPack *pp, void *ParentI
                             }
                         }
 
+                        if (pc->PostReadIm) pc->PostReadIm(Instance);
                         if (!IsExceptionNode && !replaced){
-                            if (pc->PostReadIm) pc->PostReadIm(Instance);
                             if (pp->LastPs->UseInstance){
                                 if (!p->UDFIsSingle){
                                     if (((laSubProp *)p)->ListHandleOffset){
@@ -3730,7 +3738,12 @@ int la_ScanForModifiedRecursive(laPropPack* pp, int ReturnIfAnyMod, int ReturnIf
             }
         }else{
             laMemNodeHyper* m = memGetHead(inst,0);
-            if(!m->FromFile || m->FromFile==MAIN.DummyManageUDF){ result|=1; if(rempty)*rempty|=1; if((ReturnIfAnyMod||ReturnIfAnyEmpty)&&result)return result; }
+            int DummyClean=((p!=p->Container->SaverDummy)||((p==p->Container->SaverDummy)&&(!m->Modified)));
+            if(!m->FromFile || m->FromFile==MAIN.DummyManageUDF){
+                if(!DummyClean){
+                    result|=1; if(rempty)*rempty|=1; if((ReturnIfAnyMod||ReturnIfAnyEmpty)&&result)return result;
+                }
+            }
             if((!p->UDFIsSingle)&&(!p->UDFNoCreate)&&RegisterToUDF&&m->FromFile&&m->FromFile->udf){ la_IncludeHyper2Instance(m->FromFile->udf, pc, inst); }
             if(m->Modified){
                 if(m->FromFile && m->FromFile->udf){ m->FromFile->udf->Modified=1; }
