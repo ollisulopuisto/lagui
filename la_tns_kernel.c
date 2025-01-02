@@ -2123,6 +2123,7 @@ static void _tns_png_read(png_struct *ps, png_byte *data, png_size_t length){
     PNGRead->NextData+=length;
 }
 void tns_ImageToTexture(tnsImage* im){
+    if(!im) return;
     if(!im->MemPNG) return;
     png_structp png_ptr=0;
     png_infop info_ptr=0;
@@ -2165,6 +2166,7 @@ cleanup_png_read:
     if(png_ptr && info_ptr) png_destroy_read_struct(&png_ptr,&info_ptr,0);
 }
 void tnsUseImage(tnsImage* im){
+    if(!im) return;
     if(im->UserCount==0 || !im->Texture){
         if(!im->MemPNG){
             if(im->Texture){ tnsDeleteTexture(im->Texture); im->Texture=0; }
@@ -2175,14 +2177,17 @@ void tnsUseImage(tnsImage* im){
     im->UserCount++;
 }
 void tnsRefreshImage(tnsImage* im,void* data){
+    if(!im) return;
     if(im->MemPNG){free(im->MemPNG);}
     im->MemPNG=data; tnsDeleteTexture(im->Texture); im->Texture=0;
 }
 void tnsStopUsingImage(tnsImage* im){
+    if(!im) return;
     im->UserCount--;
     if(im->UserCount<=0){ im->UserCount=0; tnsDeleteTexture(im->Texture); im->Texture=0; }
 }
 void tnsRemoveImage(tnsImage* im){
+    if(!im) return;
     while(im->UserCount) tnsStopUsingImage(im);
     if(im->MemPNG) free(im->MemPNG);
     lstRemoveItem(&T->Images,im); memFree(im);

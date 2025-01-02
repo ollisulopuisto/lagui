@@ -4156,6 +4156,8 @@ laPanel *laEnableOperatorPanel(laOperator *For, laPropPack *This, int X, int Y, 
     int b;
     laUiDefineFunc def = 0;
 
+    if(ai->OperatorPanel){ return ai->OperatorPanel; }
+
     if (ai->Type->UiDefine) def = ai->Type->UiDefine;
     else def = laui_DefaultPropUiDefine;
     

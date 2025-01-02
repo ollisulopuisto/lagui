@@ -4067,16 +4067,18 @@ void laClearManagedUDF(){
     while(m=MAIN.ManagedUDFs.pFirst){ laStopManageUDF(m); }
 }
 
-void laSaveManagedUDF(int ModifiedOnly){
+int laSaveManagedUDF(int ModifiedOnly){
+    int allsuccess=1;
     laRegisterModifications(0,0,0,1);
     if(MAIN.PreSave){ MAIN.PreSave(); }
     for(laManagedUDF* m=MAIN.ManagedUDFs.pFirst;m;m=m->Item.pNext){
         if(!m->udf) continue;
         if(ModifiedOnly && !m->udf->Modified){ continue; }
-        if(m->udf->PropsToOperate.pFirst){ laPackUDF(m->udf, 1, 1); }
+        if(m->udf->PropsToOperate.pFirst){ if(!laPackUDF(m->udf, 1, 1)){ allsuccess=0; }; }
         laCloseUDF(m->udf);// just in case
     }
     if(MAIN.PostSave){ MAIN.PostSave(); }
+    return allsuccess;
 }
 
 void laPropagateUDF(laPropContainer* pc, void* inst, int force){

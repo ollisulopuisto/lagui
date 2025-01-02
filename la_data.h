@@ -1014,7 +1014,7 @@ void la_MakeDummyManagedUDF();
 void laStopManageUDF(laManagedUDF* m);
 void laClearManagedUDF();
 
-void laSaveManagedUDF(int ModifiedOnly);
+int laSaveManagedUDF(int ModifiedOnly);
 
 void laPropagateUDF(laPropContainer* pc, void* inst, int force);
 
