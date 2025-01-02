@@ -3976,8 +3976,6 @@ void laRefreshUDFResourcesIn(char* rootpath){
     struct dirent **NameList=0;
     NumFiles=scandir(rootpath,&NameList,0,alphasort);
 
-    logPrintNew("%d %s",NumFiles,rootpath);
-
     for(int i=0;i<NumFiles;i++){
         struct dirent* d = NameList[i]; int dlen;
         char *format = strGetLastSegment(d->d_name, '.'); int file_okay=0;

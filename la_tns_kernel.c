@@ -197,7 +197,6 @@ void tnsContextMakeWindowCurrent(laWindow* w){
 #ifdef LAGUI_ANDROID
     T->CurrentContext=MAIN.glc; T->CurrentSurface=MAIN.egl_surf;
     if (eglMakeCurrent(MAIN.egl_dpy, MAIN.egl_surf, MAIN.egl_surf, MAIN.glc) == EGL_FALSE) { logPrint("Android can't make current"); return; }
-    return;
 #else
     tnsContextMakeCurrent(w->glc,w->win,w->egl_surf);
 #endif

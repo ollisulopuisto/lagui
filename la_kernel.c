@@ -1038,6 +1038,7 @@ void laSetDefaultInitArguments(laInitArguments* ia){
 }
 void laSetCompleteInitArguments(laInitArguments* ia){
     ia->GLMajor=3; ia->GLMinor=3; ia->BufferSamples=0;
+    ia->GLESMajor=3; ia->GLESMinor=0;
     ia->UseColorManagement=1;
     ia->HasWorldObjects=1;
     ia->HasAction=1;
@@ -7609,7 +7610,7 @@ int laInvokePCreateThis(laOperator *From, laOperatorType *at, laEvent *e, laProp
 }
 int laInvokeUiP(laOperator *From, laOperatorType *at, laEvent *e, void *inst, laListHandle *Locals, int IgnoreLocals){
     laOperator *a, *f = From;
-    int rev;
+    int rev=0;
 
     if (!at || (la_UiOperatorExists(inst))){ return -1; }
     a = la_CreateOperator(at);
@@ -8895,6 +8896,7 @@ static int32_t la_AndroidInputCallback(struct android_app *app, AInputEvent *eve
         if(!gesture_handled){
             if (flags == AMOTION_EVENT_ACTION_DOWN || flags == AMOTION_EVENT_ACTION_BUTTON_PRESS){
                 la_SendMouseEvent(0,LA_MOUSEMOVE,x,y);
+                la_SendMouseEvent(0,LA_MOUSEMOVE,x,y);
                 int btn=AMotionEvent_getButtonState(event);
                 int evtype=LA_L_MOUSE_DOWN;
                 if(btn & AMOTION_EVENT_BUTTON_STYLUS_PRIMARY){ evtype=LA_M_MOUSE_DOWN; }
@@ -9082,7 +9084,6 @@ void la_DisplayKeyboard(bool pShow) {
     // Retrieves NativeActivity.
     jobject lNativeActivity = MAIN.app->activity->clazz;
     jclass ClassNativeActivity = (*lJNIEnv)->GetObjectClass(lJNIEnv,lNativeActivity);
-    logPrintNew("jvm3");
 
     // Retrieves Context.INPUT_METHOD_SERVICE.
     jclass ClassContext = (*lJNIEnv)->FindClass(lJNIEnv,"android/content/Context");
@@ -9093,7 +9094,6 @@ void la_DisplayKeyboard(bool pShow) {
         (*lJNIEnv)->GetStaticObjectField(lJNIEnv,ClassContext,
             FieldINPUT_METHOD_SERVICE);
     //jniCheck(INPUT_METHOD_SERVICE);
-    logPrintNew("jvm4");
 
     // Runs getSystemService(Context.INPUT_METHOD_SERVICE).
     jclass ClassInputMethodManager = (*lJNIEnv)->FindClass(lJNIEnv,
