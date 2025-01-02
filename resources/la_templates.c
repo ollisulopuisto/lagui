@@ -533,6 +533,16 @@ void laui_DefaultMenuButtonsOptionEntries(laUiList *uil, laPropPack *pp, laPropP
     laShowItemFull(uil, c, 0, "LA_panel_activator", 0, "panel_id=LAUI_user_preferences;", 0, 0);
     laShowLabel(uil, c, "Information", 0, 0)->Flags|=LA_TEXT_MONO|LA_UI_FLAGS_DISABLED;
     laShowItemFull(uil, c, 0, "LA_panel_activator", 0, "panel_id=LAUI_about;text=About;", 0, 0);
+#ifdef _WIN32
+    laShowSeparator(uil,c);
+    laShowItem(uil,c,0,"LA_toggle_system_console");
+#endif
+    if(MAIN.InitArgs.HasTerminal){
+#ifndef _WIN32
+        laShowSeparator(uil,c);
+#endif
+        laShowItemFull(uil, c, 0, "LA_panel_activator", 0, "panel_id=LAUI_terminal;", 0, 0);
+    }
 }
 void laui_DefaultMenuButtons(laUiList *uil, laPropPack *pp, laPropPack *actinst, laColumn *extracol, int context){
     laUiList *muil; laColumn *mc,*c = laFirstColumn(uil);
@@ -700,11 +710,10 @@ void laui_Theme(laUiList *uil, laPropPack *Base, laPropPack *UNUSED_This, laColu
     
     laShowLabel(uil,col,"Theme Details",0,0)->Flags|=LA_TEXT_ALIGN_CENTER;
 
-    laShowItem(uil,cl,Base, "name");
 
-    ui=laBeginRow(uil,cr, 0,0);
-    laShowSeparator(uil,cr)->Expand=1;
-    laShowItem(uil,cr,Base, "delete")->Flags|=LA_UI_FLAGS_ICON;
+    ui=laBeginRow(uil,col, 0,0);
+    laShowItem(uil,col,Base, "name")->Expand=1;
+    laShowItem(uil,col,Base, "delete");
     laEndRow(uil, ui);
 
     ui=laBeginRow(uil,col, 0,0);

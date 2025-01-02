@@ -805,7 +805,7 @@ void la_IntDraw(laUiItem *ui, int h){
                     tnsPackAs(GL_TRIANGLE_FAN);
                 }
 
-                la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==Len-1);
+                la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==0);
             }
             if (ui->Extra->On == i + 1 && ui->Extra->Edit){
                 uint32_t *buf = strGetCursorLine(ui->Extra->Edit, 0)->Buf;
@@ -1675,7 +1675,7 @@ void la_ValueMeterType1Draw(laUiItem *ui, int h){
             la_DrawBox(_L-sw,R1-sw,U1-sw,_B-sw);
             tnsPackAs(GL_TRIANGLE_FAN);
 
-            la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==Len-1);
+            la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==0);
         }
 
         if(!NoLabel){
@@ -1856,7 +1856,7 @@ void la_ValueMeterType2Draw(laUiItem *ui, int h){
         tnsPackAs(GL_LINES);
 
         if(!NoDecal){
-            la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==Len-1);
+            la_DrawBoxAutoBorderArray(_L,_R,_U,_B,bt,ui->State,IsVertical,i==0);
         }
 
         //if(IsVertical){

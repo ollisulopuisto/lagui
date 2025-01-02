@@ -452,6 +452,7 @@ STRUCTURE(LA){
     AAssetManager *AssetManager;
     char *InternalDataPath;
     char *ExternalDataPath;
+    char *AndroidLastPath;
 #endif
     int InkOrWinTab;
     int WacomDeviceStylus; real StylusPressure, StylusOrientation, StylusDeviation, StylusMaxPressure;
@@ -1380,12 +1381,6 @@ STRUCTURE(laPanel){
     int Mode;
     int NoConfirm;
 
-    int LiveEditing;
-    laUiItem *EditingUi;
-    laUiItem *FocusingUi;
-
-    void *SFPNode;
-
     int SL, SR, ST, SB; //Snap To Edge
 
     laSafeString *Title;
@@ -1394,6 +1389,8 @@ STRUCTURE(laPanel){
     laPropPack PP;
     laPropStep FakePS;
 
+    //laSafeString *_ToolboxName;
+    //int _ToolboxLayout;
     laPropContainer* PropLinkContainer;
     laSubProp* PropLinkFakeProp;
     laPropPack PropLinkPP;
@@ -1419,12 +1416,6 @@ STRUCTURE(laPanel){
     laOperator *ParentOperator;
 
     u64bit Tag;
-
-    //64 Main Types are useable,with 31 subtypes avainable each.
-    //Main Type 0~63(some are occupied by LA internal)
-    //Sub Type 0~31
-    //Main (Low)  0|            1|            2|            3|...
-    //[---32bits---][---32bits---][---32bits---][---32bits---]...
 };
 
 STRUCTURE(laPanelMessage){

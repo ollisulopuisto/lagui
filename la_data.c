@@ -3492,6 +3492,11 @@ int laPackUDF(laUDF *udf, int UseInstanceList, int DoBackup){
         }
     }
 
+#ifdef LAGUI_ANDROID
+    if(!laAndroidEnsureValidFilePath(SSTR(udf->FileName),W_OK)){ logPrintNew("Can't open \"%s\" on android\n",SSTR(udf->FileName)); return 0; }
+    strSafeSet(&udf->FileName, MAIN.AndroidLastPath);
+    logPrintNew(MAIN.AndroidLastPath);
+#endif
     sprintf(OldPath,"%s",SSTR(udf->FileName));
     sprintf(FilePath,"%s.incomplete",SSTR(udf->FileName));
     udf->DiskFile = fopen(FilePath, "wb");
@@ -3837,10 +3842,15 @@ laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRe
 
     udf=memAcquire(sizeof(laUDF));
 
-    strSafeSet(&udf->FileName, FileName);
 
-    udf->DiskFile = fopen(SSTR(udf->FileName), "rb");
+    udf->DiskFile = fopen(FileName, "rb");
     if (!udf->DiskFile) return 0;
+
+#ifdef LAGUI_ANDROID
+    strSafeSet(&udf->FileName, MAIN.AndroidLastPath);
+#else
+    strSafeSet(&udf->FileName, FileName);
+#endif
 
     if(ReadToMemory){ la_ReadUDFToMemory(udf); fclose(udf->DiskFile); udf->DiskFile = 0; }
 

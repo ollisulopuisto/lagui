@@ -424,7 +424,7 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
 #ifdef LAGUI_ANDROID
     strcpy(fb->Path, MAIN.ExternalDataPath);
     laBookmarkedFolder* bf=memAcquireSimple(sizeof(laBookmarkedFolder));
-    strcpy(bf->Path,fb->Path); strcpy(bf->Name,strGetLastSegment(fb->Path,"External")); lstAppendItem(&fb->Bookmarks,bf);
+    strcpy(bf->Path,fb->Path); strcpy(bf->Name,strGetLastSegment(fb->Path,"/")); lstAppendItem(&fb->Bookmarks,bf);
     bf=memAcquireSimple(sizeof(laBookmarkedFolder));
     strcpy(bf->Path,MAIN.InternalDataPath); strcpy(bf->Name,"Internal"); lstAppendItem(&fb->Bookmarks,bf);
 
@@ -872,7 +872,7 @@ int OPINV_ManagedSave(laOperator *a, laEvent *e){
             if(!empty){
                 if(!laSaveManagedUDF(modified_only)){
                     laEnableMessagePanel(0,0,"Caution",
-                        "Not all files have been successfully written.\nSee messages in terminal for details.",e->x,e->y,400,e);
+                        "Not all files have been successfully written.\nSee messages in terminal for details.\n",e->x,e->y,400,e);
                 }
                 return LA_FINISHED;
             }
@@ -2558,6 +2558,18 @@ int OPINV_PanPanel(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+#ifdef _WIN32
+#define _WIN32_WINNT 0x0500
+#include <wincon.h> 
+
+int OPINV_ToggleSystemConsole(laOperator *a, laEvent *e){
+    HWND wnd=GetConsoleWindow();
+    int showhide=IsWindowVisible(wnd)?SW_HIDE:SW_SHOW;
+    ShowWindow(wnd,showhide);
+    return LA_FINISHED;
+}
+#endif
+
 int OPCHK_IsHyper(laPropPack *This, laStringSplitor *ss){
     if (This && This->LastPs->p->Container->Hyper) return 1;
     return 0;
@@ -2682,6 +2694,11 @@ void la_RegisterBuiltinOperators(){
     laCreateOperatorType("LA_dock_panel", "Dock Panel", "Dock a panel",
                           OPCHK_IsPanel, 0, 0, OPINV_DockPanel, 0, 0, LA_ACTUATOR_SYSTEM);
     
+#ifdef _WIN32
+    laCreateOperatorType("LA_toggle_system_console", "Toggle System Console", "Toggle Win32 console window",
+                          0, 0, 0, OPINV_ToggleSystemConsole, 0, 0, LA_ACTUATOR_SYSTEM|LA_ACTUATOR_HIDDEN);
+#endif
+
     laCreateOperatorType("LA_prop_restore_default", "Restore default value", "Restore property back to its default value", OPCHK_PropSetValue, 0, 0, OPINV_PropSetDefault, 0, U'⭯', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_prop_set_min", "Set Min Value", "Set property to its minimum value", OPCHK_PropSetValue, 0, 0, OPINV_PropSetMin, 0, 0, LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_prop_set_max", "Set Max Value", "Set property to its maximum value", OPCHK_PropSetValue, 0, 0, OPINV_PropSetMax, 0, 0, LA_ACTUATOR_SYSTEM);

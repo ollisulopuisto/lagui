@@ -761,6 +761,9 @@ void strMoveView(laStringEdit *se, int DownLines, int RightCharacters);
 
 int laCopyFile(char *to, char *from);
 int laEnsureDir(const char *dir);
+#ifdef LAGUI_ANDROID
+char* laAndroidEnsureValidFilePath(char* file_path, int mode);
+#endif
 
 void transNewLanguage(const char * LanguageID);
 void transSetLanguage(const char * LanguageID);

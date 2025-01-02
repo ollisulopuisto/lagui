@@ -2372,6 +2372,36 @@ int laEnsureDir(const char *dir) {
 #endif
 }
 
+#ifdef LAGUI_ANDROID
+static char* la_FileDoableOrDir(char* file_path,int mode){
+    if(!access(file_path,F_OK)){
+        if(!access(file_path,mode)){ return file_path; }
+    }else{
+        char buf[PATH_MAX];
+        strcpy(buf,file_path);
+        strDiscardLastSegmentSeperateBy(buf,'/');
+        struct stat statbuf;
+        if(stat(buf, &statbuf) != 0){ return 0; }
+        if(S_ISDIR(statbuf.st_mode)){
+            if(mode&W_OK){ if(statbuf.st_mode & S_IWUSR) return file_path; }
+            if(mode&R_OK){ if(statbuf.st_mode & S_IRUSR) return file_path; }
+        }
+    }
+    return 0;
+}
+char* laAndroidEnsureValidFilePath(char* file_path, int mode){
+    static char buf[PATH_MAX];
+    MAIN.AndroidLastPath=0;
+    char* result=0;
+    if(result=la_FileDoableOrDir(file_path, mode)){ MAIN.AndroidLastPath=result; return result; }
+    sprintf(buf,"%s/%s", MAIN.InternalDataPath, file_path);
+    if(result=la_FileDoableOrDir(buf, mode)){ MAIN.AndroidLastPath=result; return result; }
+    sprintf(buf,"%s/%s", MAIN.ExternalDataPath, file_path);
+    if(result=la_FileDoableOrDir(buf, mode)){ MAIN.AndroidLastPath=result; return result; }
+    return 0;
+}
+#endif
+
 //======================================================[ translation ]
 
 void transNewLanguage(const char *LanguageID){
