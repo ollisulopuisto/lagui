@@ -538,7 +538,7 @@ void *laget_FileBrowserActiveFile(laFileBrowser *fb){
 }
 void laget_FileBrowserDiskID(laDiskItem *di, char *result, char** move){
 #ifdef _WIN32
-    result[0] = di->ID;
+    result[0] = di->Path[0];
     result[1] = U':';
     result[2] = LA_PATH_SEP;
     result[3] = U'\0';
