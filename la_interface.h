@@ -49,6 +49,7 @@
 #include <GL/wglew.h>
 #endif
 
+#include <threads.h>
 #include "la_5.h"
 #include "la_data.h"
 //#include "llvm-c/Analysis.h"
@@ -326,6 +327,7 @@ STRUCTURE(laProgressDisplay){
     HBRUSH brush_fg;
     HPEN pen_fg;
     HDC hdc;
+    thrd_t th;
 #endif
     laTimeRecorder TimeCalled;
     real p1,p2;
@@ -2129,6 +2131,8 @@ void laValueMapperDestroy(laValueMapper* vm);
 laValueMapper* laValueMapperCopy(laValueMapper* new_optional, laValueMapper* vm);
 real laValueMapperEvaluate(laValueMapper* vm, real x, real* force_InMin, real* force_InMax, real* force_OutMin, real* force_OutMax, int ClampIn, int ClampOut);
 
+#define LA_PROGRESS_REPAINT_MESSAGE (WM_APP+1)
+
 void laShowProgress(real p1, real p2);
 void laHideProgress();
 
@@ -2728,10 +2732,28 @@ extern LA MAIN; // because of progress bar
         eglMakeCurrent(MAIN.egl_dpy,MAIN.egl_surf,MAIN.egl_surf,MAIN.glc)
 #define LA_LEAVE_GLES_CONTEXT \
         eglMakeCurrent(MAIN.egl_dpy,0,0,0)
-#else
+#endif
+
+#ifdef _WIN32
+#define LA_ACQUIRE_DC \
+    MAIN.Progress.hdc=GetDC(MAIN.Progress.w);
+#define LA_LEAVE_DC \
+    ReleaseDC(MAIN.Progress.w, MAIN.Progress.hdc);
+#endif
+
+#ifndef LA_ACQUIRE_DC
+#define LA_ACQUIRE_DC
+#endif
+#ifndef LA_LEAVE_DC
+#define LA_LEAVE_DC
+#endif
+#ifndef LA_ACQUIRE_GLES_CONTEXT
 #define LA_ACQUIRE_GLES_CONTEXT
+#endif
+#ifndef LA_LEAVE_GLES_CONTEXT
 #define LA_LEAVE_GLES_CONTEXT
 #endif
+
 
 extern laUiType *_LA_UI_FIXED_GROUP;
 extern laUiType *_LA_UI_TAB;

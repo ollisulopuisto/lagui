@@ -45,6 +45,7 @@
 //#include <io.h>
 #include <stddef.h> //offsetof
 #include <stdio.h>
+#include <threads.h>
 
 #ifdef __linux__
 #include <unistd.h>

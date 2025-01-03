@@ -443,7 +443,7 @@ void la_SetupGLEnviornment(laWindow* window, HWND hwnd, int Sync) {
 
     hglrc = wglCreateContextAttribsARB(hdc, MAIN.glc, Attrib);
 
-    if (!hglrc) SEND_PANIC_ERROR("Can't Create Opengl Context!\n", );
+    if (!hglrc) SEND_PANIC_ERROR("Can't Create Opengl Context!\n");
 
     tnsContextMakeCurrent(hglrc, hdc,0);
 
@@ -913,9 +913,7 @@ void laShowProgress(real p1, real p2){
             XMapWindow(MAIN.dpy,MAIN.Progress.w);
 #endif
 #ifdef _WIN32
-            int w=GetSystemMetrics(SM_CXFULLSCREEN), h=GetSystemMetrics(SM_CYFULLSCREEN);
-            SetWindowPos(MAIN.Progress.w, MAIN.CurrentWindow->win,w/2-ww/2,h/2-LA_RH*2/2,ww,LA_RH*2, SWP_ASYNCWINDOWPOS);
-            ShowWindowAsync(MAIN.Progress.w,SW_SHOW);
+            ShowWindow(MAIN.Progress.w, SW_NORMAL);
 #endif
             MAIN.Progress.Shown = 1;
         }
@@ -929,23 +927,7 @@ void laShowProgress(real p1, real p2){
     XSync(MAIN.dpy, 1); XFlush(MAIN.dpy);
 #endif
 #ifdef _WIN32
-    InvalidateRect(MAIN.Progress.w,0,1);
-    if(!MAIN.Progress.brush_bg){ MAIN.Progress.brush_bg=CreateSolidBrush(LA_COLOR3_TO_RGB(bg)); }
-    if(!MAIN.Progress.brush_fg){ MAIN.Progress.brush_fg=CreateSolidBrush(LA_COLOR3_TO_RGB(fg)); }
-    if(!MAIN.Progress.pen_fg){ MAIN.Progress.pen_fg=CreatePen(PS_SOLID, 2, LA_COLOR3_TO_RGB(fg)); }
-    RECT rect; GetClientRect(MAIN.Progress.w, &rect);
-    PAINTSTRUCT ps; BeginPaint(MAIN.Progress.w,&ps);
-    SelectObject(MAIN.Progress.hdc, MAIN.Progress.brush_bg);
-    Rectangle(MAIN.Progress.hdc, 0, 0, rect.right, rect.bottom);
-    SelectObject(MAIN.Progress.hdc, MAIN.Progress.brush_fg);
-    Rectangle(MAIN.Progress.hdc,LA_RH*2,0,LA_RH*2+PROGRESSW*MAIN.Progress.p1,LA_RH);
-    Rectangle(MAIN.Progress.hdc,LA_RH*2,LA_RH,LA_RH*2+PROGRESSW*MAIN.Progress.p2,LA_RH+LA_RH);
-    SelectObject(MAIN.Progress.hdc, MAIN.Progress.pen_fg);
-    tnsDrawLCD7_ProgressSystem(LA_RH*1.5,0,MAIN.Progress.p1);
-    tnsDrawLCD7_ProgressSystem(LA_RH*1.5,LA_RH,MAIN.Progress.p2);
-    EndPaint(MAIN.Progress.w,&ps);
-    MSG msg;
-    while (PeekMessage(&msg, 0, 0, 0, PM_REMOVE)){ TranslateMessage(&msg); DispatchMessage(&msg); };
+    PostMessage(MAIN.Progress.w, LA_PROGRESS_REPAINT_MESSAGE, 0, 0);
 #endif
 #ifdef LAGUI_ANDROID
     laWindow* window=MAIN.CurrentWindow; int pw=window->CW;
@@ -976,7 +958,7 @@ void laHideProgress(){
     XUnmapWindow(MAIN.dpy,MAIN.Progress.w); XSync(MAIN.dpy, 1); XFlush(MAIN.dpy);
 #endif
 #ifdef _WIN32
-    ShowWindowAsync(MAIN.Progress.w,SW_HIDE);
+    ShowWindow(MAIN.Progress.w,SW_HIDE);
     if(MAIN.CurrentWindow) UpdateWindow(MAIN.CurrentWindow->win);
 #endif
 #ifdef LAGUI_ANDROID
@@ -987,6 +969,34 @@ void laHideProgress(){
 
 //=======================
 
+#ifdef _WIN32
+void la_Win32ProgressWindowThread(void* unused) {
+    laSpinLock(&MAIN.OpsLock);
+
+    WNDCLASSW wc;
+    wc.hInstance = MAIN.hinstance;
+    wc.lpfnWndProc = LA_ProgressWindowProc;
+    wc.hIcon = LoadIcon(NULL, IDI_APPLICATION);
+    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
+    wc.cbWndExtra = 0;
+    wc.cbClsExtra = 0;
+    wc.lpszClassName = L"_LAGUIPROGRESS";
+    wc.lpszMenuName = NULL;
+    wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
+
+    if (!RegisterClassW(&wc)) { return; }
+
+    MAIN.Progress.w = CreateWindowW(L"_LAGUIPROGRESS", L"Progress", WS_POPUP, 0, 0, PROGRESSW + LA_RH * 2, LA_RH * 2, 0, 0, MAIN.hinstance, 0);
+
+    laSpinUnlock(&MAIN.OpsLock);
+
+    MSG msg;
+    while (GetMessage(&msg, MAIN.Progress.w, 0, 0)) {
+        TranslateMessage(&msg); DispatchMessage(&msg);
+    }
+}
+#endif
 void la_InitProgressWindow(){
 #ifdef LA_LINUX
     MAIN.Progress.w=XCreateSimpleWindow(MAIN.dpy, RootWindow(MAIN.dpy, 0), 0, 0, PROGRESSW+LA_RH*2, LA_RH*2, 0, BlackPixel(MAIN.dpy, 0), WhitePixel(MAIN.dpy, 0));
@@ -1000,24 +1010,9 @@ void la_InitProgressWindow(){
     XSync(MAIN.dpy,0);
 #endif
 #ifdef _WIN32
-    WNDCLASSW wc;
-    wc.hInstance = MAIN.hinstance;
-    wc.lpfnWndProc = LA_ProgressWindowProc;
-    wc.hIcon = LoadIcon(NULL, IDI_APPLICATION);
-    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
-    wc.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
-    wc.cbWndExtra = 0;
-    wc.cbClsExtra = 0;
-    wc.lpszClassName = L"_LAGUIPROGRESS";
-    wc.lpszMenuName = NULL;
-    wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
+    thrd_create(&MAIN.Progress.th, la_Win32ProgressWindowThread, 0);
 
-    if (!RegisterClassW(&wc)){ return; }
-    
-    MAIN.Progress.w=CreateWindowW(L"_LAGUIPROGRESS",L"Progress", WS_POPUP, 0,0,PROGRESSW+LA_RH*2,LA_RH*2,0,0,MAIN.hinstance,0);
-
-    MAIN.Progress.hdc=GetDC(MAIN.Progress.w);
-
+    //MAIN.Progress.hdc=GetDC(MAIN.Progress.w);
 #endif
 }
 
@@ -1481,6 +1476,13 @@ void laShutoff(int SavePrefereces){
     //         transLate(p->Description);
     //    }
     //}
+
+#ifdef _WIN32
+    laSpinLock(&MAIN.OpsLock);
+    PostMessage(MAIN.Progress.w, WM_QUIT, 0, 0);
+    laSpinUnlock(&MAIN.OpsLock);
+    thrd_join(MAIN.Progress.th, 0);
+#endif
 
     transDumpMissMatchRecord("TranslationDump.txt");
 
@@ -8024,6 +8026,36 @@ LRESULT CALLBACK LA_WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lp
     return DefWindowProc(hwnd, message, wparam, lparam);
 }
 LRESULT CALLBACK LA_ProgressWindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam){
+    switch (message) {
+    case WM_CLOSE:
+        return 0;
+    case WM_DESTROY:
+        return 0;
+    case LA_PROGRESS_REPAINT_MESSAGE:
+        InvalidateRect(MAIN.Progress.w, 0, 1);
+        int w = GetSystemMetrics(SM_CXFULLSCREEN), h = GetSystemMetrics(SM_CYFULLSCREEN);
+        int ww = PROGRESSW + LA_RH * 2;
+        SetWindowPos(MAIN.Progress.w, HWND_TOPMOST,w/2-ww/2,h/2-LA_RH*2/2,ww,LA_RH*2, 0);
+        return 0;
+    case WM_PAINT:
+        LA_ACQUIRE_DC
+        laBoxedTheme* bt = _LA_THEME_TAB; real* fg = laThemeColor(bt, LA_BT_TEXT); real* bg = laThemeColor(bt, LA_BT_NORMAL);
+        if (!MAIN.Progress.brush_bg) { MAIN.Progress.brush_bg = CreateSolidBrush(LA_COLOR3_TO_RGB(bg)); }
+        if (!MAIN.Progress.brush_fg) { MAIN.Progress.brush_fg = CreateSolidBrush(LA_COLOR3_TO_RGB(fg)); }
+        if (!MAIN.Progress.pen_fg) { MAIN.Progress.pen_fg = CreatePen(PS_SOLID, 2, LA_COLOR3_TO_RGB(fg)); }
+        RECT rect; GetClientRect(MAIN.Progress.w, &rect);
+        PAINTSTRUCT ps; BeginPaint(MAIN.Progress.w, &ps);
+        SelectObject(MAIN.Progress.hdc, MAIN.Progress.brush_bg);
+        Rectangle(MAIN.Progress.hdc, 0, 0, rect.right, rect.bottom);
+        SelectObject(MAIN.Progress.hdc, MAIN.Progress.brush_fg);
+        Rectangle(MAIN.Progress.hdc, LA_RH * 2, 0, LA_RH * 2 + PROGRESSW * MAIN.Progress.p1, LA_RH);
+        Rectangle(MAIN.Progress.hdc, LA_RH * 2, LA_RH, LA_RH * 2 + PROGRESSW * MAIN.Progress.p2, LA_RH + LA_RH);
+        SelectObject(MAIN.Progress.hdc, MAIN.Progress.pen_fg);
+        tnsDrawLCD7_ProgressSystem(LA_RH * 1.5, 0, MAIN.Progress.p1);
+        tnsDrawLCD7_ProgressSystem(LA_RH * 1.5, LA_RH, MAIN.Progress.p2);
+        EndPaint(MAIN.Progress.w, &ps);
+        LA_LEAVE_DC
+    }
     return DefWindowProc(hwnd, message, wparam, lparam);
 }
 #endif
