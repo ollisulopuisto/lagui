@@ -389,7 +389,7 @@ void laget_LayoutTitle(laLayout *l, char *result, char** result_direct){
 }
 void laset_LayoutTitle(laLayout *l, char *content){
     strSafeSet(&l->ID, content);
-    if(l->ID->Ptr) laRenameWindow(MAIN.CurrentWindow, l->ID->Ptr);
+    laRenameWindow(MAIN.CurrentWindow, SSTR(l->ID));
 }
 //void* laget_LayoutPanelFirst(laLayout* l) {
 //	return l->Panels.pFirst;
@@ -680,6 +680,7 @@ void laget_PanelTemplateCategory(void* rack_unused, laUiTemplate* uit, char* cop
 
 void lapost_Window(laWindow *w){
     laStartWindow(w);
+    laDisableIME(w);
 }
 int la_CreateSystemWindow(laWindow *window, int synctovbank);
 void la_AssignWindowPP(laWindow* w);

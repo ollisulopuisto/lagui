@@ -134,6 +134,7 @@
 
 #define LA_KEY_PANNING    (1<<26)
 
+#define LA_PASTE    (1<<29)
 #define LA_OPERATOR_EVENT (1<<30)
 #define LA_SIGNAL_EVENT   (1<<31)
 
@@ -404,6 +405,7 @@ STRUCTURE(LA){
 
     char *InputBuf; int InputBufNext, InputBufMax;
     int32_t *InputBufU; int InputBufUNext, InputBufUMax;
+    laSafeString* PasteString;
 #ifdef LA_LINUX
     Atom MsgDelWindow;
     Atom bufid;
@@ -731,6 +733,7 @@ STRUCTURE(laWindow){
     struct NVGcontext* nvg;
 #ifdef _WIN32
     HDC hdc;
+    HIMC himc;
 #endif
 
     int X,Y,W,H;
@@ -2724,6 +2727,8 @@ void laui_DefaultPropUiDefine(laUiList *uil, laPropPack *This, laPropPack *Opera
 void laui_PropOperatorUiDefine(laUiList *uil, laPropPack *This, laPropPack *Unused, laColumn *UNUSED, int context);
 
 int laCopyToClipboard(unsigned char * text);
+void laDisableIME(laWindow* w);
+void laEnableIME(laWindow* w);
 
 #ifdef LAGUI_ANDROID
 bool la_check_permission(const char* permission);

@@ -300,7 +300,6 @@ static const char *entries[]={
 "Move Left","Mueve a la Izquierda",
 "Move Right","Mueve a la Derecha",
 "Driver:","Driver:",
-"Not yet implemened on Windows.","Aún no está implementado en Windows.",
 "Set Min","Establecer Mínimo",
 "Set Max","Establecer Máximo",
 "Restore Default","Restaurar Defecto",

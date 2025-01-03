@@ -2013,6 +2013,7 @@ char* strGetEditString(laStringEdit *se, int SelectionOnly){
     return result;
 }
 char* strEndEdit(laStringEdit **se, int FreeString){
+    laDisableIME(MAIN.CurrentWindow);
     char *p=0; laStringLine *sl, *NextSl;
     if (!se || !(*se)) return 0;
     p=strGetEditString(*se, 0);

@@ -2353,6 +2353,7 @@ int OPINV_EditStringCopySelection(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+int la_AccpetedUnicodeInput(uint32_t ch);
 int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui){
     int Select=e->SpecialKeyBit&LA_KEY_SHIFT;
     real _L, MonoWidth;
@@ -2363,9 +2364,14 @@ int la_ProcessTextEdit(laEvent *e, laStringEdit *se, laUiItem* ui){
         case 0x7f: if(strHasSelection(se)) strClearSelection(se); else { strMoveCursor(se,0,0); strBackspace(se); } return 1;
         case 0x09: strInsertChar(se, ' ');strInsertChar(se, ' ');strInsertChar(se, ' ');strInsertChar(se, ' '); return 1;
         case 0x1B: case 0x0D: return 0;
-        default: strInsertChar(se, e->Input); return 1;
+        default: if(e->Input>=32) strInsertChar(se, e->Input); return 1;
         }
         break;
+    case LA_PASTE:
+        unsigned char* pasted=MAIN.PasteString?MAIN.PasteString->Ptr:0; if(!pasted) break;
+        uint32_t uni = 0, adv = 0;
+        while(uni=laToUnicode(pasted,&adv)){ pasted+=adv; if(la_AccpetedUnicodeInput(uni)){ strInsertChar(se, uni); } }
+        return 1;
     case LA_KEY_DOWN:
         switch (e->key){
         case LA_KEY_ENTER: strInsertChar(se, '\n'); return 1;
@@ -3174,7 +3180,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
         if ((e->type & LA_MOUSEDOWN) == LA_MOUSEDOWN){
             buf=strGetEditString(es->Edit, 0); laSetString(&ui->PP, buf); free(buf);
             laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-            ui->State = LA_UI_NORMAL;
+            ui->State = LA_UI_NORMAL; la_DisplayKeyboard(0);
             laRedrawCurrentPanel();
             return LA_FINISHED_PASS;
         }
@@ -3194,7 +3200,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
             if(ui->State != LA_UI_NORMAL){
                 buf=strGetEditString(es->Edit, 0); laSetString(&ui->PP, buf); free(buf);
                 laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
-                ui->State = LA_UI_NORMAL; laRedrawCurrentPanel();la_SetMultistringViewRange(ui,es->Edit,bt);
+                ui->State = LA_UI_NORMAL; laRedrawCurrentPanel(); la_SetMultistringViewRange(ui,es->Edit,bt); la_DisplayKeyboard(0);
             }
             if(es->Dragging){ es->Dragging=0; es->HeightCoeff=es->TargetIndexVali; laRecalcCurrentPanel();la_SetMultistringViewRange(ui,es->Edit,bt); }
             return LA_FINISHED;
@@ -3227,7 +3233,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
             ui->State = LA_UI_ACTIVE;
             laGetString(&ui->PP, _buf, &buf);
             strBeginEdit(&es->Edit,buf);la_SetMultistringViewRange(ui,es->Edit,bt);
-            laRedrawCurrentPanel();
+            laRedrawCurrentPanel(); la_DisplayKeyboard(1);
             return LA_RUNNING;
         }
     }
@@ -3381,7 +3387,13 @@ int OPMOD_CollectionSelector(laOperator *a, laEvent *e){
     int ReadOnly=laIsPropertyReadOnly(&ui->PP);
     int Simple=ui->Flags&LA_UI_COLLECTION_SIMPLE_SELECTOR;
 
-    if (laConfirmSameDataIfAny(a)){
+    if(ui->Flags & LA_UI_FLAGS_NO_CONFIRM){
+        if (a->ConfirmData) {
+            ui->State = LA_UI_NORMAL;
+            laRecalcCurrentPanel();
+            return LA_RUNNING_PASS;
+        }
+    }elif (laConfirmSameDataIfAny(a)){
         ui->State = LA_UI_NORMAL;
         laRecalcCurrentPanel();
         return LA_RUNNING_PASS;

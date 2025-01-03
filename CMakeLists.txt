@@ -77,6 +77,8 @@ embed_resource("resources/soft_proof_table_Clay.lagui.lut" "BuildResources/soft_
 embed_resource("resources/soft_proof_table_D65P3.lagui.lut" "BuildResources/soft_proof_table_D65P3.lagui.lut.c" "DATA_LUT_PROOF_D65P3")
 
 add_compile_options("$<$<C_COMPILER_ID:MSVC>:/std:c11>")
+add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
+add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 
 file(GLOB SOURCE_FILES 
 	./*.c ./*.cpp ./resources/*.c ./resources/*.cpp BuildResources/*.c)

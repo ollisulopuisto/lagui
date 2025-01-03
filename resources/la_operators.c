@@ -67,6 +67,7 @@ void la_EnsurePanelSnapping(laPanel *p, int CW, int CH);
 void la_RecalcBlockRecursive(laBlock *b, int X, int Y, int W, int H);
 void la_ConditionNodeFreeRecursive(laUiConditionNode *ucn);
 void la_SendSignalEvent(SYSWINDOW* hwnd, int signal);
+void la_SendPasteEvent(SYSWINDOW* hwnd);
 
 int OPMOD_FinishOnData(laOperator* a, laEvent* e){
     if(a->ConfirmData){
@@ -1989,7 +1990,7 @@ int OPINV_SwitchLayout(laOperator *a, laEvent *e){
     else newlayout = w->CurrentLayout->Item.pNext ? w->CurrentLayout->Item.pNext : w->Layouts.pFirst;
     memAssignRef(w, &w->CurrentLayout, newlayout);
 
-    laRenameWindow(w, w->CurrentLayout->ID->Ptr);
+    laRenameWindow(w, SSTR(w->CurrentLayout->ID));
 
     la_StopAllOperators();
     laRetriggerOperators();
@@ -2048,6 +2049,21 @@ int la_GenericTopPanelProcessing(laOperator* a, laEvent* e){
 void la_GeneratePasteEvent(laWindow* w){
 #ifdef LA_LINUX
     XConvertSelection(MAIN.dpy, MAIN.bufid, MAIN.fmtid, MAIN.propid, w->win, CurrentTime);
+#endif
+#ifdef _WIN32
+    if (!MAIN.CurrentWindow) return;
+    if (!IsClipboardFormatAvailable(CF_TEXT)) return;
+    if (!OpenClipboard(GetDesktopWindow())) return;
+    HGLOBAL hg = GetClipboardData(CF_TEXT);
+    if(hg){
+        LPCSTR strData = (LPCSTR)GlobalLock(hg);
+        if (strData) {
+            strSafeSet(&MAIN.PasteString, strData);
+            la_SendPasteEvent(MAIN.CurrentWindow->win);
+            GlobalUnlock(hg);
+        }
+    }
+    CloseClipboard();
 #endif
 }
 int OPINV_SystemPaste(laOperator *a, laEvent *e){ la_GeneratePasteEvent(MAIN.CurrentWindow); return LA_FINISHED; }
