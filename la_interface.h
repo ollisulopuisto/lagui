@@ -47,6 +47,7 @@
 #endif
 #ifdef _WIN32
 #include <GL/wglew.h>
+#include <shlobj_core.h>
 #endif
 
 #include <threads.h>
