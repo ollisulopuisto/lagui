@@ -427,7 +427,7 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
 #ifdef LAGUI_ANDROID
     strcpy(fb->Path, MAIN.ExternalDataPath);
     laBookmarkedFolder* bf=memAcquireSimple(sizeof(laBookmarkedFolder));
-    strcpy(bf->Path,fb->Path); strcpy(bf->Name,strGetLastSegment(fb->Path,"/")); lstAppendItem(&fb->Bookmarks,bf);
+    strcpy(bf->Path,fb->Path); strcpy(bf->Name,strGetLastSegment(fb->Path,'/ ')); lstAppendItem(&fb->Bookmarks,bf);
     bf=memAcquireSimple(sizeof(laBookmarkedFolder));
     strcpy(bf->Path,MAIN.InternalDataPath); strcpy(bf->Name,"Internal"); lstAppendItem(&fb->Bookmarks,bf);
 
