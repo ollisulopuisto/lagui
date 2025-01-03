@@ -2,7 +2,7 @@
 
 LaGUI 是一个图形应用程序框架。
 
-版权所有 (C) 2022-2023 吴奕茗
+版权所有 (C) 2022-2025 吴奕茗
 
 了解更多: https://ChengduLittleA.com/lagui
 
@@ -17,7 +17,7 @@ LaGUI 采用 GNU GPL v3 许可证，Noto 字体采用 SIL Open Font 许可证
 
 LaGUI: A graphical application framework.
 
-Copyright (C) 2022-2023 Wu Yiming
+Copyright (C) 2022-2025 Wu Yiming
 
 Learn more about LaGUI: https://ChengduLittleA.com/lagui
 
