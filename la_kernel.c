@@ -1081,6 +1081,8 @@ int laGetReadyWith(laInitArguments* ia){
     if(MAIN.InitArgs.GLESMinor<0){ MAIN.InitArgs.GLESMinor=0; }
     if(MAIN.BufferSamples==1){ MAIN.BufferSamples=0; }
 
+    la_GetWorkingDirectoryInternal();
+
     tnsInit();
 
 #ifdef LA_LINUX
@@ -1316,8 +1318,6 @@ int laGetReadyWith(laInitArguments* ia){
     if (WtAvailable){ MAIN.WinTabAvailable=1; logPrint("WinTab service is available.\n"); }
 
 #endif
-
-    la_GetWorkingDirectoryInternal();
 
     MAIN.SavePreferenceOnExit=1;
     
