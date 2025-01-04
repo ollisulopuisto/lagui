@@ -1054,8 +1054,8 @@ tnsMaterialSlot* tnsget_ActiveMaterialSlot(tnsObject* o){
     return 0;
 }
 void tnsset_ActiveMaterialSlot(tnsObject* o, tnsMaterialSlot* ms){
-    if(o->Type==TNS_OBJECT_MESH) return memAssignRef(o,&((tnsMeshObject*)o)->CurrentMaterial,ms);
-    if(o->Type==TNS_OBJECT_SHAPE) return memAssignRef(o,&((tnsShapeObject*)o)->CurrentMaterial,ms);
+    if(o->Type==TNS_OBJECT_MESH){ memAssignRef(o,&((tnsMeshObject*)o)->CurrentMaterial,ms); return; }
+    if(o->Type==TNS_OBJECT_SHAPE){ memAssignRef(o,&((tnsShapeObject*)o)->CurrentMaterial,ms); return; }
 }
 void tnsset_ShapeObjectBackdrop(tnsShapeObject* o, int v){
     o->Backdrop=v; tnsInvalidateEvaluation(o); laNotifyUsers("tns.world");
