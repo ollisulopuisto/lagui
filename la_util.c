@@ -2371,6 +2371,7 @@ int laEnsureDir(const char *dir) {
     if(stat(dir, &statbuf) != 0){ return 0; }
     return S_ISDIR(statbuf.st_mode);
 #endif
+    return 0;
 }
 
 #ifdef LAGUI_ANDROID

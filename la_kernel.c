@@ -531,7 +531,7 @@ void la_glDebugOutput(GLenum source, GLenum type, unsigned int id,
 //#endif
 }
 
-void la_SetCurrentGLContextDebug(){
+static void la_SetCurrentGLContextDebug(){
 //#ifndef LAGUI_ANDROID
     int force=MAIN.InitArgs.GLDebug;
     if(MAIN.EnableGLDebug || force){ glEnable(GL_DEBUG_OUTPUT); }else{ glDisable(GL_DEBUG_OUTPUT); }
@@ -8246,12 +8246,13 @@ int laCopyToClipboard(unsigned char * text){
     EmptyClipboard();
     size_t allocsize = strlen(text) + 1;
     HGLOBAL hg = GlobalAlloc(GMEM_MOVEABLE, allocsize);
-    if (!hg){ CloseClipboard(); return; }
+    if (!hg){ CloseClipboard(); return 0; }
     memcpy(GlobalLock(hg), text, allocsize);
     GlobalUnlock(hg);
     SetClipboardData(CF_TEXT, hg);
     CloseClipboard();
     GlobalFree(hg);
+    return 1;
 #endif
     return 0;
 }
