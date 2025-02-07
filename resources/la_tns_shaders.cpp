@@ -678,13 +678,17 @@ void main(){
 })";
 
 extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 310 es
-
+#extension GL_ARB_shading_language_420pack : enable // uniform sampler binding
 precision highp float;
 precision highp int;
-uniform highp sampler2D TexColor;
-uniform highp sampler2DMS TexColorMS;
-uniform highp usampler2D TexColorUI;
-uniform highp sampler3D TexLut;
+layout (binding=0) uniform highp sampler2D TexColor;
+layout (binding=1) uniform highp sampler2DMS TexColorMS;
+layout (binding=2) uniform highp usampler2D TexColorUI;
+layout (binding=3) uniform highp sampler3D TexLut;
+layout (binding=4) uniform highp sampler2D TexColor2;
+layout (binding=5) uniform highp sampler2D TexColorUI2;
+uniform int TexIsUI;
+uniform int Tex2IsUI;
 uniform int UseLut;
 uniform int TextureMode;
 uniform int ColorMode;
@@ -754,12 +758,29 @@ vec4 cunpack(uint d){
 }
 #endif
 
+#ifdef GLES_UINT_TEXTURE
+#define textureUI(sampler,uv) \
+	cunpack(texture(sampler,uv).r)
+#else
+#define textureUI(sampler,uv) \
+	vec4(texture(sampler,uv))/vec4(65535.)
+#endif
+
+vec4 texture1(vec2 uv){
+	if(TexIsUI!=0){ vec4 c=textureUI(TexColorUI,uv); return c; }
+	return texture(TexColor,uv);
+}
+vec4 texture2(){
+	if(Tex2IsUI!=0){ vec4 c=texelFetch(TexColorUI2,ivec2(gl_FragCoord.xy),0); return c; }
+	return texelFetch(TexColor2,ivec2(gl_FragCoord.xy),0);
+}
+
 void main(){
     vec4 color=vec4(1,0,1,1);
     if(TextureMode==0){ color = fColor; if(UseHalftone>0.) color.a=HalftoneSingle(color.a,htsize,rad(7.),0.); }
-    else if(TextureMode==1){color = vec4(fColor.rgb,fColor.a*texture(TexColor,fUV.st).r);}
+    else if(TextureMode==1){color = vec4(fColor.rgb,fColor.a*texture1(fUV.st).r);}
     else if(TextureMode==2){
-        color=texture(TexColor,fUV.st);
+        color=texture1(fUV.st);
         if(MultiplyColor!=0){color*=fColor;}
     }else if(TextureMode==3){
         color=vec4(0,0,0,0);
@@ -768,12 +789,15 @@ void main(){
         color/=float(SampleAmount);
         if(MultiplyColor!=0){color*=fColor;}
     }else if(TextureMode==4){
-#ifdef GLES_UINT_TEXTURE
-		color=cunpack(texture(TexColorUI,fUV.st).r);
-#else
-		color=vec4(texture(TexColorUI,fUV.st))/vec4(65535.);
-#endif
-        if(MultiplyColor!=0){color*=fColor;}
+        color=vec4(1,0,1,1); //deprecated
+	}else if(TextureMode==5){
+        vec4 color1=texture1(fUV.st); if(MultiplyColor!=0){color1*=fColor;}
+		vec4 color2=texture2();
+		color = color1+color2*(1.0-color1.a);
+	}else if(TextureMode==6){
+        vec4 color1=texture1(fUV.st); if(MultiplyColor!=0){color1*=fColor;}
+		vec4 color2=texture2();
+		color = color1+color2;
 	}else if(TextureMode==101){ // YUYV
 		ivec2 tsize = textureSize(TexColor,0);
 		vec2 pixel = fUV.st * vec2(tsize);

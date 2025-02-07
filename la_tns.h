@@ -57,6 +57,9 @@ extern const char* LA_SELECTION_FRAGMENT_SHADER;
 #define TNS_COLOR_SPACE_CLAY 1
 #define TNS_COLOR_SPACE_D65_P3 2
 
+#define TNS_MIX_NORMAL 0
+#define TNS_MIX_ADD    1
+
 //typedef real tnsMatrix33d[9];
 
 typedef float tnsMatrix44f[16];
@@ -101,15 +104,17 @@ struct _tnsShader{
     int iVertex, iNormal, iColor, iUV;
     int iUseNormal;
 
-    int iTexColor,iTexNormal,iTexGPos;
-    int iTexColorMS,iTexColorU;
-    int iMultiplyColor, StateMultiplyColor;
-    int iTextureMode, StateTextureMode, iColorMode,iHCYGamma;
-    int iSampleAmount, StateSampleAmount;
+    int iTexColor,iTexColor2,iTexNormal,iTexGPos;
+    int iTexIsUI,iTex2IsUI;
+    int iTexColorMS,iTexColorU,iTexColor2U;
+    int iMultiplyColor;
+    int iTextureMode,iColorMode,iHCYGamma;
+    int iSampleAmount;
     int iInputColorSpace, iOutputColorSpace, iShowStripes, iTexLut, iUseLut;
     int iComposing, iComposingGamma, iComposingBlackpoint;
     int iDoOffset;
     int iUseHalftone,iHalftoneSize;
+    int StateTextureMode,StateMultiplyColor,StateSampleAmount,StateTexIsUI,StateTex2IsUI;
 
     int uViewDir,uViewPos,uFOV,uNear,uFar;
 };
@@ -144,6 +149,7 @@ STRUCTURE(tnsCommand){
 
     tnsShader *ReplaceShader;
     tnsTexture *ColorTexture;
+    tnsTexture *ColorTexture2;
     int TextureMode;
     int MultiplyColor;
 
@@ -245,10 +251,12 @@ struct _tnsMain {
 
     // Corresponds to current GL_TEXTURE0/1...
     tnsTexture *TexColor;
+    tnsTexture *TexColor2; //==TEXTURE4
     tnsTexture *TexRenderbuffer;
 
     // For commands
     tnsTexture *StateTexColor;
+    tnsTexture *StateTexColor2;
     int StateTextureMode;
     int StateMultiplyColor;
     int StateUseNormal;
@@ -1394,11 +1402,13 @@ tnsOffscreen *tnsCreateDeferredOffscreen(int w, int h, int Multisample);
 void tnsCopyScreenTo2DTexture(tnsTexture *target, int x_lower_left, int y_lower_left, int w, int h);
 void tnsActiveTexture(GLenum tex);
 void tnsBindTexture(tnsTexture *t);
+void tnsBindTexture2(tnsTexture *t);
 void tnsUnbindTexture();
+void tnsUnbindTexture2();
 void tnsUniformUseNormal(tnsShader* s, int Use);
 void tnsUniformUseHalftone(tnsShader* s, real Use);
 void tnsUniformHalftoneSize(tnsShader* s, real Use);
-void tnsUniformUseTexture(tnsShader* s, int mode, int sample);
+void tnsUniformUseTexture(tnsShader* s, int mode, int sample, int TexIsUInt, int Tex2IsUInt);
 void tnsUniformColorMode(tnsShader *s, int mode);
 void tnsUniformHCYGamma(tnsShader* s, float Gamma);
 void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace);
@@ -1408,6 +1418,7 @@ void tnsUniformColorComposing(tnsShader* s, int Composing, real gamma, real blac
 void tnsUniformUseMultiplyColor(tnsShader* s, int enable);
 void tnsUseMaskTexture(tnsTexture *t);
 void tnsUseTexture(tnsTexture *t);
+void tnsUseTexture2(tnsTexture* t, int mixmode);
 void tnsUseNoTexture();
 void tnsUseMultiplyColor(int enable);
 void tnsDeleteTexture(tnsTexture *t);
@@ -1432,7 +1443,7 @@ void tnsDrawToOffscreen(tnsOffscreen *toff, int HowMany, GLuint *AttachmentArray
 void tnsDrawToExtraColorAttachment(tnsOffscreen *toff);
 void tnsDrawToExtraNormalAttachment(tnsOffscreen *toff);
 void tnsDrawToAllExtraAttachments(tnsOffscreen *toff);
-void tnsDrawToOffscreenOnlyBind(tnsOffscreen *toff, int HowMany, GLuint *AttachmentArray);
+void tnsDrawToOffscreenOnlyBind(tnsOffscreen *toff);
 void tnsReadFromOffscreen(tnsOffscreen *toff);
 
 void tnsDrawToScreen();
