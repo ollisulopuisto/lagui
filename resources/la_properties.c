@@ -43,6 +43,7 @@ void lapostim_Theme(laTheme *th){
     }
     MAIN.CurrentTheme = th;
     la_RefreshThemeColor(th);
+    la_RegenerateWireColors();
     laRedrawAllWindows();
 }
 laTheme* laget_ThemePreviewTheme(void* unused, laTheme* theme){

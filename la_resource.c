@@ -160,6 +160,7 @@ laTheme* la_CreateClassicLightTheme(){
             0.75, 0.6, 0.50, 0.1, 0.92, 0.6, 0, 0);
 
         la_RefreshThemeColor(t);
+        la_RegenerateWireColors();
     }
     return t;
 }
@@ -208,6 +209,7 @@ laTheme* la_CreateClassicDarkTheme(){
             0.25, 0.5, 0.55, 0.7, 0.1, 0.6, 0, 0);
 
         la_RefreshThemeColor(t);
+        la_RegenerateWireColors();
     }
     return t;
 }

@@ -2244,6 +2244,7 @@ laTheme *laDuplicateTheme(laTheme* from){
     }
 
     la_RefreshThemeColor(t);
+    la_RegenerateWireColors();
     return t;
 }
 void la_DestroyTheme(laTheme* t){
