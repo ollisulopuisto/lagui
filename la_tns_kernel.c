@@ -3186,7 +3186,7 @@ int tnsMakeLCD16(real x, real y, real w, real h, real shear, int ch){
     }
     return 1;
 }
-void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags, real Scale){
+void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, uint64_t Flags, real Scale){
     if(Scale<1e-5) return;
     real MA=FM->UsingFont->MonoAdvance;
     real sx = L; int sy = T; real dx=MA; real hgap=LA_RH/15; real vgap=LA_RH/5;
@@ -3223,20 +3223,14 @@ void tnsDrawStringLCD(char *content, uint32_t* contentU, real Color[4], int L, i
     if(any){ tnsColor4dv(Color); tnsPackAs(GL_LINES); }
 }
 
-    //arr[0] = x1;
-    //arr[1] = y1;
-    //arr[2] = x2;
-    //arr[3] = y2;
-
-    //arr[4] = x3;
-    //arr[5] = y3;
-    //arr[6] = x2;
-    //arr[7] = y2;
-    
-    //arr[8] = x3;
-    //arr[9] = y3;
-    //arr[10] = x4;
-    //arr[11] = y4;
+void tns_RotateText(real* v, int detent,real x,real y){
+    switch(detent){
+        case 0: default: return;
+        case 1: for(int i=0;i<6;i++){ v[i*2]-=x;v[i*2+1]-=y;  LA_SWAP(real,v[i*2],v[i*2+1]); v[i*2+1]*=-1; v[i*2]+=x;v[i*2+1]+=y; } return;
+        case 2: for(int i=0;i<6;i++){ v[i*2]-=x;v[i*2+1]-=y;  v[i*2]*=-1;v[i*2+1]*=-1; v[i*2]+=x;v[i*2+1]+=y; } return;
+        case 3: for(int i=0;i<6;i++){ v[i*2]-=x;v[i*2+1]-=y;  LA_SWAP(real,v[i*2],v[i*2+1]); v[i*2]*=-1; v[i*2]+=x;v[i*2+1]+=y; } return;
+    }
+}
 int tns_ClipCharacterT2D(real* v, real* t){
     real l=v[0]; if(l>FM->R) return 0; real r=v[4]; if(r<FM->L) return 0;
     real u=v[1]; if(u>FM->B) return 0; real b=v[3]; if(b<FM->U) return 0;
@@ -3247,7 +3241,7 @@ int tns_ClipCharacterT2D(real* v, real* t){
     if(b>FM->B){ real p=(b-(real)FM->B)/(b-u); t[3]-=p*(tb-tu); t[7]=t[11]=t[3]; v[7]=v[11]=v[3]=FM->B; }
     return 1;
 }
-void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags){
+void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, uint64_t Flags){
     if(Flags&LA_TEXT_SHADOW){
         int offset = FM->UsingFont->height*MAIN.UiScale/16.0f;
         tnsDrawStringM(content, contentU, laAccentColor(LA_BT_SHADOW|LA_BT_TEXT), L+offset, R+offset, T+offset, Flags&(~LA_TEXT_SHADOW));
@@ -3255,13 +3249,16 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
     if(!FM->UsingFont){return;} if(Flags&(LA_TEXT_LCD_16|LA_TEXT_LCD_7)){
         tnsDrawStringLCD(content,contentU,Color,L,R,T,Flags,1.0); return;
     }
-    real sx = L; int sy = (LA_RH!=LA_RH0)?(((((real)FM->UsingFont->height/LA_RH0-0.5)/MAIN.UiScale)+0.5)*LA_RH + T):(FM->UsingFont->height+T);
+    unsigned int fh=FM->UsingFont->height;
+    real sx = L; int sy = (LA_RH!=LA_RH0)?(((((real)fh/LA_RH0-0.5)/MAIN.UiScale)+0.5)*LA_RH + T):(fh+T);
     real MA=FM->UsingFont->MonoAdvance;
     int i,advance=1;
     int len = contentU?strlenU(contentU):(content?strlen(content):0); if(!len) return;
     real xo, yo, xl, yl;
     real TexCoord[12];
     real VertArr[12];
+    int rx=L+LA_RH0/2,ry=T+LA_RH0/2;
+    int detent = (Flags&LA_TEXT_ROTATE_N)?1:((Flags&LA_TEXT_ROTATE_W)?2:((Flags&LA_TEXT_ROTATE_S)?3:0));
     int total_width = 0;
     tnsFont *f = FM->UsingFont;
     int FscHeight, RestoreI;
@@ -3311,6 +3308,7 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
                           cx + fsc->width, +cy);
         
         if(tns_ClipCharacterT2D(VertArr,TexCoord)){
+            tns_RotateText(VertArr,detent,rx,ry);
             tnsUseMaskTexture(&f->TexBuffer);
             tnsVertexArray2d(VertArr, 6);
             tnsTexCoordArray2d(TexCoord, 6);
@@ -3322,9 +3320,9 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
     }
     if(any) tnsPackAs(GL_TRIANGLES);
 }
-void tnsDrawStringAutoM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, int Flags){
+void tnsDrawStringAutoM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, uint64_t Flags){
     int LL;
-    int al = Flags&LA_TEXT_ALIGN;
+    uint64_t al = Flags&LA_TEXT_ALIGN;
     
     if (!content && !contentU) return;
     switch (al){
@@ -3336,19 +3334,31 @@ void tnsDrawStringAutoM(char *content, uint32_t* contentU, real Color[4], int L,
     }
     tnsDrawStringM(content, contentU, Color, LL, R, T, Flags);
 }
-void tnsDrawStringAuto(char *content, real Color[4], int L, int R, int T, int Flags){
+void tnsDrawStringAuto(char *content, real Color[4], int L, int R, int T, uint64_t Flags){
     tnsDrawStringAutoM(content,0,Color,L,R,T,Flags);
 }
-void tnsDrawStringWithPriority(char *Label, char *MajorContent, real Color[4], int TextAlign, int L, int R, int T, int Flags){
+void tnsDrawStringWithPriority(char *Label, char *MajorContent, real Color[4], int TextAlign, int L, int R, int T, uint64_t Flags){
     int W = R - L;
     int Str1W = tnsStringGetWidth(Label, 0, Flags&LA_TEXT_MONO);
     int Str2W = tnsStringGetWidth(MajorContent, 0, Flags&LA_TEXT_MONO);
+
+    int rx=L+LA_RH0/2,ry=T+LA_RH0/2;
+    int detent = (Flags&LA_TEXT_ROTATE_N)?1:((Flags&LA_TEXT_ROTATE_W)?2:((Flags&LA_TEXT_ROTATE_S)?3:0));
+    int offx,offy;
+    int remain = TNS_MAX2(0,W-Str2W);
+    switch(detent){
+        case 0: offx=0;offy=0; break;
+        case 1: offx=remain; offy=remain; break;
+        case 2: offx=remain-LA_RH*2; offy=0; break;
+        case 3: offx=remain; offy=-remain; break;
+    }
+    
     if (Str1W + Str2W > W){
         if (Str2W < W){
-            tnsDrawStringM(MajorContent, 0, Color, R - Str2W, R, T, Flags);
+            tnsDrawStringM(MajorContent, 0, Color, R - Str2W-offx, R-offx, T-offy, Flags);
             tnsDrawStringM(Label, 0, Color, L, R - Str2W, T, Flags);
         }else
-            tnsDrawStringM(MajorContent, 0, Color, L, R, T, Flags);
+            tnsDrawStringM(MajorContent, 0, Color, L-offx, R-offx, T-offy, Flags);
     }else{
         int LL = L, ML;
         switch (Flags&LA_TEXT_ALIGN){
@@ -3366,10 +3376,10 @@ void tnsDrawStringWithPriority(char *Label, char *MajorContent, real Color[4], i
         }
 
         tnsDrawStringM(Label, 0, Color, LL, R, T, Flags);
-        tnsDrawStringM(MajorContent, 0, Color, ML, R, T, Flags);
+        tnsDrawStringM(MajorContent, 0, Color, ML-offx, R-offx, T-offy, Flags);
     }
 }
-void tnsDrawIcon(uint32_t ID, real Color[4], int L,int R, int T, int Flags){
+void tnsDrawIcon(uint32_t ID, real Color[4], int L,int R, int T, uint64_t Flags){
     char buf[5]={0}; char* next; laToUTF8(ID,buf,&next);
     tnsDrawStringAuto(buf, Color, L,R,T,Flags);
 }

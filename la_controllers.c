@@ -540,10 +540,10 @@ void laui_X56Throttle(laUiList *uil, laPropPack *This, laPropPack *Extra, laColu
     ui=laShowItem(uil,crl,This,"bh");ui->Expand=1;
     laEndRow(uil,b);
     b=laBeginRow(uil,crl,0,0);
-    ui=laShowItem(uil,crl,This,"thr1");ui->Expand=1;ui->Extra->HeightCoeff=10;ui->Flags|=LA_UI_FLAGS_TRANSPOSE;
+    ui=laShowItem(uil,crl,This,"thr1");ui->Expand=1;ui->Extent=15;ui->Flags|=LA_UI_FLAGS_TRANSPOSE;
     laShowCompoundValue(ui,LA_SLOT_MARKER_1,This,"thr1_min");
     laShowCompoundValue(ui,LA_SLOT_MARKER_2,This,"thr1_max");
-    ui=laShowItem(uil,crl,This,"thr2");ui->Expand=1;ui->Extra->HeightCoeff=10;ui->Flags|=LA_UI_FLAGS_TRANSPOSE;
+    ui=laShowItem(uil,crl,This,"thr2");ui->Expand=1;ui->Extent=15;ui->Flags|=LA_UI_FLAGS_TRANSPOSE;
     laShowCompoundValue(ui,LA_SLOT_MARKER_1,This,"thr2_min");
     laShowCompoundValue(ui,LA_SLOT_MARKER_2,This,"thr2_max");
     laEndRow(uil,b);
@@ -562,7 +562,7 @@ void laui_X56Throttle(laUiList *uil, laPropPack *This, laPropPack *Extra, laColu
     laShowSeparator(uil,rcl);
     laShowItem(uil,rcl,This,"be");
     laShowItem(uil,rcl,This,"bball");
-    laShowItem(uil,rcr,This,"ball");
+    laShowItem(uil,rcr,This,"ball")->Extent=0;
 
     laShowItem(uil,rc,This,"h3")->Flags|=LA_UI_FLAGS_TRANSPOSE;
     laShowItem(uil,rc,This,"h4")->Flags|=LA_UI_FLAGS_TRANSPOSE;

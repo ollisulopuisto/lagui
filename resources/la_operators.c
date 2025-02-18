@@ -1453,7 +1453,7 @@ laUiTemplate* laget_NewPanelGetActiveTemplate(laNewPanelData* np, laUiTemplate* 
 }
 void laui_PanelTemplateSelect(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
     laColumn *c = laFirstColumn(uil);
-    laUiItem* ui=laShowItem(uil, c, OperatorProps, "template");ui->SymbolID=2; ui->Flags|=LA_UI_FLAGS_NO_DECAL;
+    laUiItem* ui=laShowItem(uil, c, OperatorProps, "template");ui->Extent=2; ui->Flags|=LA_UI_FLAGS_NO_DECAL;
 }
 
 int OPINV_Fullscreen(laOperator *a, laEvent *e){

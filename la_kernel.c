@@ -4844,7 +4844,7 @@ laUiItem *laShowImage(laUiList *uil, laColumn *c, tnsImage* Image, int Height){
     laUiItem *ui = memAcquire(sizeof(laUiItem));
     ui->C = c; memAssignRef(ui,&ui->Extra,Image);
     ui->Type=_LA_UI_IMAGE; ui->Type->Init(ui);
-    ui->SymbolID=Height;
+    ui->Extent=Height;
     lstAppendItem(&uil->UiItems, ui);
     return ui;
 }
@@ -4915,23 +4915,6 @@ laUiItem *laShowColumnAdjuster(laUiList *uil, laColumn *c){
 
     ui->Type = _LA_UI_COLUMN_ADJUSTER;
     ui->Flags |= LA_WIDGET_COLUMN_ADJUSTER->Flags;
-
-    ui->C = c;
-
-    if (ui->Type->Init) ui->Type->Init(ui);
-    ui->ExtraPP.EndInstance = ui->Extra;
-    
-    lstAppendItem(&uil->UiItems, ui);
-
-    return ui;
-}
-laUiItem *laShowSymbol(laUiList *uil, laColumn *c, int SymbolID, int Height){
-    laUiItem *ui = memAcquireSimple(sizeof(laUiItem));
-
-    ui->Type = _LA_UI_SYMBOL;
-
-    ui->SymbolID = SymbolID;
-    if (Height) ui->State = Height;
 
     ui->C = c;
 
@@ -6015,7 +5998,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
             if(!RowMode){
                 la_CalcUiItemInfluence(&uil->Columns, ui);
             }else{
-                H = ui->Type->GetHeight ? ui->Type->GetHeight(ui) : 1;
+                H = ui->Type->GetHeight ? ui->Type->GetHeight(ui) : (ui->Extent==0?1:ui->Extent);
                 la_AddRowNode(&ri, ui, bt, H*LA_RH,WaitAnimation);
             }
             if (ui->State == LA_UI_NORMAL){
@@ -6067,7 +6050,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
         int GB=0;
         if (ui->Type == _LA_UI_FIXED_GROUP && ui->Page->HeightCoeff < 0 && ui->Flags&LA_UI_FLAGS_PREFER_BOTTOM){ GB=ui->Page->TB-ui->Page->PanY-LA_M; }
 
-        H = ui->Type->GetHeight ? ui->Type->GetHeight(ui) : 1;
+        H = ui->Type->GetHeight ? ui->Type->GetHeight(ui) : (ui->Extent==0?1:ui->Extent);
         ui->TU = ui->C->B + (NoGap?0:LA_M);
         if (H < 0){
             if(B){ H = B + (H+1) * LA_RH - ui->TU-LA_M+((H<-1)?-LA_M:0); }
@@ -6086,7 +6069,7 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
                 ui->PP.EndInstance = TInstance;
                 laUiList *iuil = ui->Subs.pFirst; 
                 laUiList *puil = iuil;
-                int Row = 0, Col = 0, RowPriority = ui->SymbolID > 0 ? 1 : 0, ElementLimit = ui->SymbolID ? abs(ui->SymbolID) : 0;
+                int Row = 0, Col = 0, RowPriority = ui->Extent > 0 ? 1 : 0, ElementLimit = ui->Extent ? abs(ui->Extent) : 0;
                 int Spread=ui->Expand>2?ui->Expand:0; if(Spread){ RowPriority=0; ElementLimit=0; }
                 laUiDefineFunc Template = ui->Template ? ui->Template : laGetPropertyUiDefine(&ui->PP, TInstance);
 
@@ -7191,7 +7174,7 @@ int la_TestUiListMinumWidth(laUiList *uil){
             }
             ui->PP.EndInstance = Restore;
             tW = (int)((float)tW / ui->C->PreWidth + 2);
-            tW *= (ui->SymbolID > 0 ? ui->SymbolID : 1);
+            tW *= (ui->Extent > 0 ? ui->Extent : 1);
             if (W < tW) W = tW;
         }elif (ui->Type==&_LA_UI_ROW_BEGIN){
             RowMode=1; rW=0;

@@ -1009,7 +1009,6 @@ STRUCTURE(laGeneralUiExtraData){
     laStringEdit *Edit;
     void *Ptr1;
     void *Ptr2;
-    int HeightCoeff;
     laUiItem* ui;
 };
 
@@ -1170,14 +1169,15 @@ STRUCTURE(laUiItem){
     int L, R, U, B;
     int TL, TR, TU, TB;
     int AnimationDistinguish;
-
-    int State; int Flags; // expand and even (in row control ui)
+    int State;
+    
+    uint64_t Flags; // expand and even (in row control ui)
     laPropPack ExtraPP;
     laPropStep FakePs;
     laGeneralUiExtraData *Extra;
 
     short Expand;
-    short SymbolID;
+    short Extent;
     laPropPack PP;
     laListHandle CompoundPPs;
     laSafeString *Display;
@@ -1256,7 +1256,7 @@ STRUCTURE(laWidget){
 #define LA_UI_FLAGS_MOMENTARY (LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_NODE_CONTAINER)
 #define LA_UI_FLAGS_KNOB LA_UI_FLAGS_NODE_CONTAINER
 
-#define LA_UI_FLAGS_VALUE_METER LA_UI_FLAGS_CYCLE
+#define LA_UI_FLAGS_VERTICAL_SLIDER LA_UI_FLAGS_CYCLE
 
 #define LA_UI_SOCKET_LABEL_N LA_TEXT_ALIGN_LEFT
 #define LA_UI_SOCKET_LABEL_S LA_TEXT_ALIGN_RIGHT
@@ -1264,6 +1264,10 @@ STRUCTURE(laWidget){
 #define LA_UI_SOCKET_LABEL_E LA_TEXT_ALIGN_AUTO
 
 #define LA_UI_COLLECTION_MANAGER_FILTER LA_TEXT_ONE_LINE
+
+#define LA_TEXT_ROTATE_N   (1ll<<30)
+#define LA_TEXT_ROTATE_W   (1ll<<31)
+#define LA_TEXT_ROTATE_S   (1ll<<32)
 
 extern laWidget* LA_WIDGET_FIXED_GROUP;
 extern laWidget* LA_WIDGET_TAB;
@@ -1301,7 +1305,6 @@ extern laWidget* LA_WIDGET_MENU_ROOT;
 extern laWidget* LA_WIDGET_ALIGN;
 extern laWidget* LA_WIDGET_3D_VIEW;
 extern laWidget* LA_WIDGET_2D_VIEW;
-extern laWidget* LA_WIDGET_SYMBOL;
 extern laWidget *LA_WIDGET_NODE_SOCKET;
 extern laWidget *LA_WIDGET_HEIGHT_ADJUSTER;
 extern laWidget *LA_WIDGET_RAW;
@@ -2559,7 +2562,6 @@ laUiItem *laShow2DContainerItem(laUiList *uil, laColumn *c, laPropPack *Base, co
 void laDefault3DViewOverlay(laUiItem *ui);
 void laDefault2DViewOverlayRight(laUiItem *ui);
 laUiItem *laShowColumnAdjuster(laUiList *uil, laColumn *c);
-laUiItem *laShowSymbol(laUiList *uil, laColumn *c, int SymbolID, int Height);
 laPropPack* laShowCompoundValue(laUiItem* ui, int slot, laPropPack *Base, const char *Path);
 laUiItem *laShowMouseActionReporter(laUiList* uil, laColumn* c, int Height, const char* Display, const char* instructions); 
 laUiItem *laBeginRow(laUiList *uil, laColumn *c, int Expand, int Even);
@@ -2790,7 +2792,6 @@ extern laUiType *_LA_UI_STRING_MULTI;
 extern laUiType *_LA_UI_ALIGN;
 extern laUiType *_LA_UI_CANVAS;
 extern laUiType *_LA_UI_COLUMN_ADJUSTER;
-extern laUiType *_LA_UI_SYMBOL;
 extern laUiType *_LA_UI_COLUMN_VIEWER;
 extern laUiType *_LA_UI_NODE_SOCKET;
 extern laUiType *_LA_UI_HEIGHT_ADJUSTER;

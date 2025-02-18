@@ -411,7 +411,7 @@ void laui_ScopeNode(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn
     laShowNodeSocket(uil,c,This,"in2",0)->Flags|=LA_UI_SOCKET_LABEL_W;
     laEndRow(uil,b);
 
-    laShowItem(uil,c,This,"scope")->Extra->HeightCoeff=6;
+    laShowItem(uil,c,This,"scope")->Extent=6;
 
     laShowLabel(uil,cl,"CH1",0,0)->Flags|=LA_TEXT_ALIGN_CENTER;
     laShowItem(uil,cl,This,"bright1"); laShowItem(uil,cl,This,"offset1");

@@ -189,7 +189,7 @@ int OPMOD_AnimationNewAction(laOperator *a, laEvent *e){
 }
 void laui_AnimationNewAction(laUiList *uil, laPropPack *This, laPropPack *OperatorProps, laColumn *UNUSED, int context){
     laColumn *c = laFirstColumn(uil);
-    laUiItem* ui=laShowItem(uil, c, OperatorProps, "holder");ui->SymbolID=3; ui->Flags|=LA_UI_FLAGS_NO_DECAL;
+    laUiItem* ui=laShowItem(uil, c, OperatorProps, "holder");ui->Extent=3; ui->Flags|=LA_UI_FLAGS_NO_DECAL;
 }
 
 int OPINV_AnimationSelectAction(laOperator *a, laEvent *e){
