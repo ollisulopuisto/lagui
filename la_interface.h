@@ -1070,6 +1070,9 @@ STRUCTURE(laCanvasTemplate){
 #define LA_PANEL_DEFAULT_GL_FORMAT GL_RGBA
 #endif
 
+void la_GeneralUiInit(laUiItem *ui);
+void la_GeneralUiDestroy(laUiItem *ui);
+
 void la_CanvasDefaultOverlay(laUiItem* ui, int h);
 void la_CanvasDrawOverlay(laUiItem *ui, int h);
 void la_CanvasInit(laUiItem *ui);
