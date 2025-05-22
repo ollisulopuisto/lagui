@@ -686,7 +686,7 @@ layout (binding=1) uniform highp sampler2DMS TexColorMS;
 layout (binding=2) uniform highp usampler2D TexColorUI;
 layout (binding=3) uniform highp sampler3D TexLut;
 layout (binding=4) uniform highp sampler2D TexColor2;
-layout (binding=5) uniform highp sampler2D TexColorUI2;
+layout (binding=5) uniform highp usampler2D TexColorUI2;
 uniform int TexIsUI;
 uniform int Tex2IsUI;
 uniform int UseLut;
@@ -771,7 +771,7 @@ vec4 texture1(vec2 uv){
 	return texture(TexColor,uv);
 }
 vec4 texture2(){
-	if(Tex2IsUI!=0){ vec4 c=texelFetch(TexColorUI2,ivec2(gl_FragCoord.xy),0); return c; }
+	if(Tex2IsUI!=0){ vec4 c=textureUI(TexColorUI2,gl_FragCoord.xy); return c; }
 	return texelFetch(TexColor2,ivec2(gl_FragCoord.xy),0);
 }
 

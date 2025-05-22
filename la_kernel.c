@@ -1619,12 +1619,14 @@ void laEnsureUserPreferences(){
 void laAddExtraExtension(int FileType, ...){
     va_list list; va_start(list,FileType);
     char* ext;
+    logPrint("Enabling extra extensions: ");
     while(ext=va_arg(list,char*)){ if(!ext) break;
         laExtensionType* et=memAcquireSimple(sizeof(laExtensionType));
         et->FileType=FileType; et->Extension=ext;
         lstAppendItem(&MAIN.ExtraExtensions, et);
-        logPrintNew("add ext %s",ext);
+        logPrint("%s ",ext);
     }
+    logPrint("\n");
     va_end(list);
 }
 void laAddExtraPreferencePath(const char* path){

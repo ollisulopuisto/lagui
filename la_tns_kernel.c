@@ -427,6 +427,28 @@ char* tnsEnsureShaderCommoms(const char* Content, const char* Library, const cha
     c1=strSub(c,"#with TNS_GLES_UINT_TEXTURE",uint_texture_selection); free(c);
     return c1;
 }
+int tnsCheckShaderCompileStatus(GLuint shader_object, char* name){
+    int status=0; char error[8192]={0};
+    glGetShaderiv(shader_object, GL_COMPILE_STATUS, &status);
+    if (status == GL_FALSE){
+        glGetShaderInfoLog(shader_object, sizeof(error), 0, error); logPrint("%s shader error:\n%s",name?name:"(unnamed)",error);
+        glDeleteShader(shader_object); return 0;
+    } else {
+        glGetShaderInfoLog(shader_object, sizeof(error), 0, error); if(error[0]) logPrint("%s shader info:\n%s",name?name:"(unnamed)",error);
+    }
+    return 1;
+}
+int tnsCheckProgramLinkStatus(GLuint program_object, char* name){
+    int status=0; char error[8192]={0};
+    glGetProgramiv(program_object, GL_LINK_STATUS, &status);
+    if (status == GL_FALSE){
+        glGetProgramInfoLog(program_object, sizeof(error), 0, error); logPrintNew("%s program Linking error:\n%s",name?name:"(unnamed)",error); return 0;
+        glDeleteProgram(program_object); return 0;
+    } else {
+        glGetProgramInfoLog(program_object, sizeof(error), 0, error); if (error[0]) logPrintNew("%s program Linking info:\n%s",name?name:"(unnamed)",error);
+    }
+    return 1;
+}
 int tnsNewVertexShader(const char *Content){
     int status = 0;
     char error[8192]={0};
@@ -440,14 +462,7 @@ int tnsNewVertexShader(const char *Content){
     char* UseContent=tnsEnsureShaderCommoms(Content,0,0);
     glShaderSource(VertexShaderObject, 1, &UseContent, 0);
     glCompileShader(VertexShaderObject);
-    glGetShaderiv(VertexShaderObject, GL_COMPILE_STATUS, &status);
-    if (status == GL_FALSE){
-        glGetShaderInfoLog(VertexShaderObject, sizeof(error), 0, error); logPrint("Vertex shader error:\n%s", error);
-        glDeleteShader(VertexShaderObject); free(UseContent);
-        return -1;
-    } else {
-        glGetShaderInfoLog(VertexShaderObject, sizeof(error), 0, error); if(error[0]) logPrint("Vertex shader info:\n%s", error);
-    }
+    if(!tnsCheckShaderCompileStatus(VertexShaderObject,"Vertex")){ free(UseContent); return -1; }
     free(UseContent);
 
     return VertexShaderObject;
@@ -465,14 +480,7 @@ int tnsNewFragmentShaderMaterial(const char *Content, const char* Library, const
     char* UseContent=tnsEnsureShaderCommoms(Content,Library,Material);
     glShaderSource(FragmentShaderObject, 1, &UseContent, 0);
     glCompileShader(FragmentShaderObject);
-    glGetShaderiv(FragmentShaderObject, GL_COMPILE_STATUS, &status);
-    if (status == GL_FALSE){
-        glGetShaderInfoLog(FragmentShaderObject, sizeof(error), 0, error); printf("Fragment shader error:\n%s", error);
-        glDeleteShader(FragmentShaderObject); free(UseContent);
-        return -1;
-    } else {
-        glGetShaderInfoLog(FragmentShaderObject, sizeof(error), 0, error); if (error[0]) logPrint("Fragment shader info:\n%s", error);
-    }
+    if(!tnsCheckShaderCompileStatus(FragmentShaderObject,"Vertex")){ free(UseContent); return -1; }
     free(UseContent);
 
     return FragmentShaderObject;
@@ -494,14 +502,7 @@ int tnsNewGeometryShader(const char *Content){
     char* UseContent=tnsEnsureShaderCommoms(Content,0,0);
     glShaderSource(GeometryShaderObject, 1, &UseContent, 0);
     glCompileShader(GeometryShaderObject);
-    glGetShaderiv(GeometryShaderObject, GL_COMPILE_STATUS, &status);
-    if (status == GL_FALSE){
-        glGetShaderInfoLog(GeometryShaderObject, sizeof(error), 0, error); logPrint("Geometry shader error:\n%s", error);
-        glDeleteShader(GeometryShaderObject); free(UseContent);
-        return -1;
-    } else {
-        glGetShaderInfoLog(GeometryShaderObject, sizeof(error), 0, error); if(error[0]) logPrint("Geometry shader info:\n%s", error);
-    }
+    if(!tnsCheckShaderCompileStatus(GeometryShaderObject,"Geometry")){ free(UseContent); return -1; }
     free(UseContent);
     
     return GeometryShaderObject;
@@ -2005,18 +2006,20 @@ void tnsUnbindTexture(){
 }
 void tnsBindTexture2(tnsTexture *t){
     if ((!t) || T->TexColor2==t) return;
+    if(t->IsUIntTexture){ tnsActiveTexture(GL_TEXTURE5); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor2=t; return; }
     if(t->GLTexType == GL_TEXTURE_2D){ tnsActiveTexture(GL_TEXTURE4); glBindTexture(t->GLTexType, t->GLTexHandle); T->TexColor2=t;}
 }
 void tnsUnbindTexture2(){
     if(T->TexColor2){
-        tnsActiveTexture(GL_TEXTURE4); glBindTexture(T->TexColor2->GLTexType, 0); T->TexColor2=0;
+        if(T->TexColor2->IsUIntTexture){ tnsActiveTexture(GL_TEXTURE5); glBindTexture(T->TexColor2->GLTexType, 0); T->TexColor2=0; }
+        else{ tnsActiveTexture(GL_TEXTURE4); glBindTexture(T->TexColor2->GLTexType, 0); T->TexColor2=0; }
     }
 }
 void tnsUniformUseTexture(tnsShader* s, int mode, int sample, int TexIsUInt, int Tex2IsUInt){
     if(s->StateTextureMode != mode){ s->StateTextureMode=mode; glUniform1i(s->iTextureMode,mode); }
     if(mode==3 && s->StateSampleAmount != sample){ s->StateSampleAmount=sample, glUniform1i(s->iSampleAmount,sample); }
     if(s->StateTexIsUI != TexIsUInt){ s->StateTexIsUI=TexIsUInt; glUniform1i(s->iTexIsUI,TexIsUInt); }
-    if(s->StateTex2IsUI != Tex2IsUInt){ s->StateTex2IsUI=Tex2IsUInt; glUniform1i(s->iTex2IsUI,TexIsUInt); }
+    if(s->StateTex2IsUI != Tex2IsUInt){ s->StateTex2IsUI=Tex2IsUInt; glUniform1i(s->iTex2IsUI,Tex2IsUInt); }
 }
 void tnsUniformUseMultiplyColor(tnsShader* s, int enable){
     int mode=enable?1:0;
@@ -2563,7 +2566,7 @@ void tnsFlush(){
             }
         }
 
-        if (c->TextureMode && c->ColorTexture && cs->iTexColor!=-1){
+        if (c->TextureMode && c->ColorTexture){
             tnsBindTexture(c->ColorTexture);
             if(c->ColorTexture2) tnsBindTexture2(c->ColorTexture2);
             tnsUniformUseTexture(cs, c->TextureMode, c->ColorTexture->Multisample,

@@ -949,6 +949,8 @@ int tnsNewFragmentShader(const char *Content);
 int tnsNewFragmentShaderMaterial(const char *Content, const char* Library, const char* Material);
 int tnsNewVertexShader(const char *Content);
 void tnsDeleteShaderProgram(tnsShader* s);
+int tnsCheckShaderCompileStatus(GLuint shader_object, char* name);
+int tnsCheckProgramLinkStatus(GLuint program_object, char* name);
 
 int tnsNextPowOf2(int i);
 
