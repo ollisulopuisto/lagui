@@ -589,7 +589,7 @@ vec4 halftone(vec4 color){
 )";
 
 
-extern "C" const char* TNS_VERTEX_SIMPLE_MATCAP = R"(#version 310 es
+extern "C" const char* TNS_VERTEX_SIMPLE_MATCAP = R"(#version 320 es
 precision highp float;
 uniform mat4 mProjection;
 uniform mat4 mModel;
@@ -605,7 +605,7 @@ void main(){
     fNormal = normalize(N);
 })";
 
-extern "C" const char* TNS_FRAGMENT_SIMPLE_MATCAP = R"(#version 310 es
+extern "C" const char* TNS_FRAGMENT_SIMPLE_MATCAP = R"(#version 320 es
 precision highp float;
 smooth in vec3 fNormal;
 out vec4 outColor;
@@ -622,7 +622,7 @@ void main(){
     outColor = vec4(vec3(0.84, 0.41, 0.16)*value,1);
 })";
 
-extern "C" const char* TNS_VERTEX_GRID = R"(#version 310 es
+extern "C" const char* TNS_VERTEX_GRID = R"(#version 320 es
 precision highp float;
 
 uniform mat4 mProjection;
@@ -642,7 +642,7 @@ void main(){
     uv = vUV;
 })";
 
-extern "C" const char* TNS_FRAGMENT_TRANSPARNT_GRID = R"(#version 310 es
+extern "C" const char* TNS_FRAGMENT_TRANSPARNT_GRID = R"(#version 320 es
 precision highp float;
 in vec4 fColor;
 in vec2 uv;
@@ -653,7 +653,7 @@ void main(){
     outColor = c;
 })";
 
-extern "C" const char* LA_IMM_VERTEX_SHADER = R"(#version 310 es
+extern "C" const char* LA_IMM_VERTEX_SHADER = R"(#version 320 es
 precision highp float;
 uniform mat4 mProjection;
 uniform mat4 mModel;
@@ -677,7 +677,7 @@ void main(){
     fNormal= normalize((mModel * vec4(vNormal,0.)).xyz);
 })";
 
-extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 310 es
+extern "C" const char* LA_IMM_FRAGMENT_SHADER = R"(#version 320 es
 #extension GL_ARB_shading_language_420pack : enable // uniform sampler binding
 precision highp float;
 precision highp int;
@@ -853,7 +853,7 @@ void main(){
     outGPos = fGPos;
 })";
 
-extern "C" const char* LA_OBJECT_FRAGMENT_SHADER = R"(#version 310 es
+extern "C" const char* LA_OBJECT_FRAGMENT_SHADER = R"(#version 320 es
 precision highp float;
 uniform int UseNormal;
 uniform float UseHalftone;
@@ -896,7 +896,7 @@ void main(){
     outColor = color; outGPos = fGPos;
 })";
 
-extern "C" const char* LA_FLOOR_VERTEX_SHADER = R"(#version 310 es
+extern "C" const char* LA_FLOOR_VERTEX_SHADER = R"(#version 320 es
 precision highp float;
 uniform mat4 mProjection;
 uniform mat4 mModel;
@@ -911,7 +911,7 @@ void main(){
 	fColor=vColor;
 })";
 
-extern "C" const char* LA_FLOOR_FRAGMENT_SHADER = R"(#version 310 es
+extern "C" const char* LA_FLOOR_FRAGMENT_SHADER = R"(#version 320 es
 precision highp float;
 uniform vec3 uViewPos;
 uniform float uFar;
@@ -923,7 +923,7 @@ void main(){
 	outColor=vec4(fColor.rgb,fColor.a*fac);
 })";
 
-extern "C" const char* LA_RAY_VERTEX_SHADER = R"(#version 310 es
+extern "C" const char* LA_RAY_VERTEX_SHADER = R"(#version 320 es
 precision highp float;
 in vec3 vUV;
 in vec4 vVertex;
@@ -977,7 +977,7 @@ vec4 fxaa(in sampler2D tex, vec2 uv, vec2 texsize) {
     return vec4(texture(tex, offuv).rgb,colm4.a);  
 })";
 
-extern "C" const char* LA_RAY_FRAGMENT_SHADER = R"(#version 310 es
+extern "C" const char* LA_RAY_FRAGMENT_SHADER = R"(#version 320 es
 precision highp float;
 uniform vec3 uViewDir;
 uniform vec3 uViewPos;
@@ -999,7 +999,7 @@ void main(){
     outColor = mul*color+buffer_color;
 })";
 
-extern "C" const char* LA_SCENE_VERTEX_SHADER = R"(#version 310 es
+extern "C" const char* LA_SCENE_VERTEX_SHADER = R"(#version 320 es
 precision highp float;
 uniform mat4 mProjection;
 uniform mat4 mModel;
@@ -1021,7 +1021,7 @@ void main(){
     fGPos= mShadow * mModel * vVertex;\
 })";
 
-extern "C" const char* LA_SCENE_FRAGMENT_SHADER = R"(#version 310 es
+extern "C" const char* LA_SCENE_FRAGMENT_SHADER = R"(#version 320 es
 precision highp float;
 uniform highp sampler2D TexColor;
 uniform highp sampler2DMS TexColorMS;\
@@ -1057,7 +1057,7 @@ void main(){
     outColor=GetShadow(fGPos)*fColor;
 })";
 
-extern "C" const char* LA_CASCADE_SHADOW_VERTEX_SHADER = R"(#version 310 es
+extern "C" const char* LA_CASCADE_SHADOW_VERTEX_SHADER = R"(#version 320 es
 precision highp float;
 in vec4 vVertex;
 uniform mat4 mModel;
@@ -1066,10 +1066,10 @@ void main(){
     gl_Position=mShadow*mModel*vVertex;
 })";
 
-extern "C" const char* LA_CASCADE_SHADOW_FRAGMENT_SHADER = "#version 310 es\n \
+extern "C" const char* LA_CASCADE_SHADOW_FRAGMENT_SHADER = "#version 320 es\n \
 precision highp float;\nvoid main(){gl_FragDepth = gl_FragCoord.z;}";
 
-extern "C" const char* LA_SELECTION_VERTEX_SHADER = R"(#version 310 es
+extern "C" const char* LA_SELECTION_VERTEX_SHADER = R"(#version 320 es
 precision highp float;
 in vec4 vVertex;
 in vec3 vColor;
@@ -1085,7 +1085,7 @@ void main(){
     fIdColor = vColor;
 })";
 
-extern "C" const char* LA_SELECTION_FRAGMENT_SHADER = R"(#version 310 es
+extern "C" const char* LA_SELECTION_FRAGMENT_SHADER = R"(#version 320 es
 precision highp float;
 flat in vec3 fIdColor;
 out vec4 outColor;

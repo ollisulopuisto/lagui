@@ -889,6 +889,14 @@ int OPCHK_Is2DViewExtra(laPropPack *This, laStringSplitor *ss){
     //if (This && (This->LastPs->p->SubProp == _LA_PROP_2D_EXTRA)) return 1;
     return 0;
 }
+static const real scales[11]={1.0f/32,1.0f/16,1.0f/8,1.0f/4,1.0f/2,1,2,4,8,16,32};
+real la_GetClampedZoom(real a,int dir){
+    for(int i=0;i<11;i++){ real fac=a/scales[i];
+        if(dir>0){ if(fac>0.85 && fac<1.1){ return scales[i]; } }
+        else     { if(fac>0.9 && fac<1.15){ return scales[i]; } }
+    }
+    return a;
+}
 int OPINV_CanvasZoom(laOperator *a, laEvent *e){
     laCanvasExtra *ex = a->This->EndInstance;
 
@@ -902,19 +910,19 @@ int OPINV_CanvasZoom(laOperator *a, laEvent *e){
     }
 
     if (strArgumentMatch(a->ExtraInstructionsP, "direction", "in")){
+        real zval=la_GetClampedZoom(ex->ZoomX*0.9,0);
         if (strArgumentMatch(a->ExtraInstructionsP, "axis", "x")){
-            ex->ZoomX *= 0.9;
+            ex->ZoomX = zval;
         }else{
-            ex->ZoomX *= 0.9;
-            ex->ZoomY *= 0.9;
+            ex->ZoomX = ex->ZoomY = zval;
         }
         laRedrawCurrentPanel();
     }elif (strArgumentMatch(a->ExtraInstructionsP, "direction", "out")){
+        real zval=la_GetClampedZoom(ex->ZoomX*1.1,1);
         if (strArgumentMatch(a->ExtraInstructionsP, "axis", "x")){
-            ex->ZoomX *= 1.1;
+            ex->ZoomX = zval;
         }else{
-            ex->ZoomX *= 1.1;
-            ex->ZoomY *= 1.1;
+            ex->ZoomX = ex->ZoomY = zval;
         }
         laRedrawCurrentPanel();
     }

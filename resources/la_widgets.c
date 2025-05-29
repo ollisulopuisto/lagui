@@ -644,7 +644,7 @@ void la_IntDraw(laUiItem *ui, int h){
     int Len, i, Seg, W;
     char buf[48] = {0};
     char buf2[48] = {0};
-    char prefix[8][64] = {0};
+    char prefix[16][64] = {0};
     int Original=0;
     int Ranged;
     int min, max;
@@ -680,7 +680,7 @@ void la_IntDraw(laUiItem *ui, int h){
         }else{
             buf[0] = '\0'; buf2[0] = '\0';
             if(Len==1){ strcat(buf2, transLate(ui->PP.LastPs->p->Name)); }
-            if(i<8)strcat(Len==1?buf:buf2,&prefix[i]);
+            if(i<16)strcat(Len==1?buf:buf2,&prefix[i]);
             strPrintIntAfter(buf, 48, Data[i]);
             strAppend(buf, ui->PP.LastPs->p->Unit ? transLate(ui->PP.LastPs->p->Unit) : "");
         }
@@ -776,7 +776,7 @@ void la_FloatDraw(laUiItem *ui, int h){
     int Len, i, W, Seg;
     char buf[48] = {0};
     char buf2[48] = {0};
-    char prefix[8][64] = {0};
+    char prefix[16][64] = {0};
     int Original;
     int Ranged;
     real min, max;
@@ -809,7 +809,7 @@ void la_FloatDraw(laUiItem *ui, int h){
 
         buf[0] = '\0'; buf2[0] = '\0';
         if(Len==1){ strcat(buf2, transLate(ui->PP.LastPs->p->Name)); }
-        if(i<8)strcat(Len==1?buf:buf2, &prefix[i]);
+        if(i<16)strcat(Len==1?buf:buf2, &prefix[i]);
         strPrintFloatAfter(buf, 48, 3, IsRad?deg(Data[i]):Data[i]);
         strAppend(buf, ui->PP.LastPs->p->Unit ? transLate(ui->PP.LastPs->p->Unit) : "");
 
