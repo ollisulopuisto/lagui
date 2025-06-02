@@ -88,6 +88,13 @@ struct _tnsMatrixStack
     int max_level;
 };
 
+typedef struct _tnsShaderComponent tnsShaderComponent;
+struct _tnsShaderComponent{
+    laListItem Item;
+    const char* name;
+    const char* replacement;
+};
+
 typedef struct _tnsShader tnsShader;
 struct _tnsShader{
     laListItem Item;
@@ -105,7 +112,7 @@ struct _tnsShader{
     int iUseNormal;
 
     int iTexColor,iTexColor2,iTexNormal,iTexGPos;
-    int iTexIsUI,iTex2IsUI;
+    int iTexIsUI,iTex2IsUI,iTexPremultiplied;
     int iTexColorMS,iTexColorU,iTexColor2U;
     int iMultiplyColor;
     int iTextureMode,iColorMode,iHCYGamma;
@@ -114,7 +121,7 @@ struct _tnsShader{
     int iComposing, iComposingGamma, iComposingBlackpoint;
     int iDoOffset;
     int iUseHalftone,iHalftoneSize;
-    int StateTextureMode,StateMultiplyColor,StateSampleAmount,StateTexIsUI,StateTex2IsUI;
+    int StateTextureMode,StateMultiplyColor,StateSampleAmount,StateTexIsUI,StateTex2IsUI,StatePremultiplied;
 
     int uViewDir,uViewPos,uFOV,uNear,uFar;
 };
@@ -152,6 +159,7 @@ STRUCTURE(tnsCommand){
     tnsTexture *ColorTexture2;
     int TextureMode;
     int MultiplyColor;
+    int Premultiply;
 
     GLfloat LineWidth,PointSize;
 };
@@ -244,6 +252,8 @@ struct _tnsMain {
     tnsShader *SobelShader;
     tnsShader *ExtraBuffersShader;
 
+    laListHandle ShaderComponents;
+
     laListHandle Textures;
     tnsTexture *PreviewTexture;
 
@@ -257,6 +267,7 @@ struct _tnsMain {
     // For commands
     tnsTexture *StateTexColor;
     tnsTexture *StateTexColor2;
+    int StatePremultiplied;
     int StateTextureMode;
     int StateMultiplyColor;
     int StateUseNormal;
@@ -942,12 +953,21 @@ STRUCTURE(tnsEdgeHash){
 
 void tnsSetuptnsFontManager();
 
-char* tnsEnsureShaderCommoms(const char* Content, const char* Library, const char* Material);
+void tnsAddShaderComponent(const char* name, const char* replacement);
+
+#ifdef __cplusplus
+extern "C"{
+#endif
+char* tnsRegexReplace(char* in, char* pairs[]);
 tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int GeometryShaderID);
 int tnsNewGeometryShader(const char *Content);
 int tnsNewFragmentShader(const char *Content);
 int tnsNewFragmentShaderMaterial(const char *Content, const char* Library, const char* Material);
 int tnsNewVertexShader(const char *Content);
+#ifdef __cplusplus
+} // extern "C"
+#endif
+
 void tnsDeleteShaderProgram(tnsShader* s);
 int tnsCheckShaderCompileStatus(GLuint shader_object, char* name);
 int tnsCheckProgramLinkStatus(GLuint program_object, char* name);
@@ -1410,7 +1430,7 @@ void tnsUnbindTexture2();
 void tnsUniformUseNormal(tnsShader* s, int Use);
 void tnsUniformUseHalftone(tnsShader* s, real Use);
 void tnsUniformHalftoneSize(tnsShader* s, real Use);
-void tnsUniformUseTexture(tnsShader* s, int mode, int sample, int TexIsUInt, int Tex2IsUInt);
+void tnsUniformUseTexture(tnsShader* s, int mode, int sample, int TexIsUInt, int Tex2IsUInt, int Premultiply);
 void tnsUniformColorMode(tnsShader *s, int mode);
 void tnsUniformHCYGamma(tnsShader* s, float Gamma);
 void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace);
@@ -1420,7 +1440,7 @@ void tnsUniformColorComposing(tnsShader* s, int Composing, real gamma, real blac
 void tnsUniformUseMultiplyColor(tnsShader* s, int enable);
 void tnsUseMaskTexture(tnsTexture *t);
 void tnsUseTexture(tnsTexture *t);
-void tnsUseTexture2(tnsTexture* t, int mixmode);
+void tnsUseTexture2(tnsTexture* t, int mixmode, int premultiplied);
 void tnsUseNoTexture();
 void tnsUseMultiplyColor(int enable);
 void tnsDeleteTexture(tnsTexture *t);

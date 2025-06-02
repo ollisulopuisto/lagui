@@ -120,7 +120,7 @@ void la_PopulateSelectDataObjects(MSelectData* sd, tnsObject* root, laCanvasExtr
     sd->nextV++; // starting from 1;
     la_AssignObjectSelectIDRecursive(root, sd);
     if(sd->nextV==1) return; int w=sd->Color->Width, h=sd->Color->Height;
-    tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0,0,0); tnsUseMultiplyColor(0);
+    tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0,0,0,0); tnsUseMultiplyColor(0);
     tnsEnableShaderv(T->SelectionShader);
     glDisableVertexAttribArray(T->SelectionShader->iColor); glVertexAttrib4f(T->SelectionShader->iColor,0,0,0,0);
     tnsViewportWithScissor(0,0,w,h);tnsResetViewMatrix();tnsResetModelMatrix();tnsResetProjectionMatrix();
@@ -182,7 +182,7 @@ void la_PopulateSelectDataPrimitives(MSelectData* sd, tnsObject* o, tnsCamera* c
         la_PopulateSelectPoints(sd,so);
     }
     int w=sd->Color->Width, h=sd->Color->Height;
-    tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0,0,0); tnsUseMultiplyColor(0);
+    tnsUnbindTexture(); tnsUniformUseTexture(T->immShader,0,0,0,0,0); tnsUseMultiplyColor(0);
     tnsEnableShaderv(T->SelectionShader);
     tnsViewportWithScissor(0,0,w,h);tnsResetViewMatrix();tnsResetModelMatrix();tnsResetProjectionMatrix();
 

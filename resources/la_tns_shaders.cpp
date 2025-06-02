@@ -689,6 +689,7 @@ layout (binding=4) uniform highp sampler2D TexColor2;
 layout (binding=5) uniform highp usampler2D TexColorUI2;
 uniform int TexIsUI;
 uniform int Tex2IsUI;
+uniform int TexPremultiplied;
 uniform int UseLut;
 uniform int TextureMode;
 uniform int ColorMode;
@@ -793,7 +794,12 @@ void main(){
 	}else if(TextureMode==5){
         vec4 color1=texture1(fUV.st); if(MultiplyColor!=0){color1*=fColor;}
 		vec4 color2=texture2();
-		color = color1+color2*(1.0-color1.a);
+		if(TexPremultiplied!=0){
+			color = color1+color2*(1.0-color1.a);
+		}else{
+			color.rgb=color1.rgb*color1.a+color2.rgb*(1.-color1.a);
+			color.a=color1.a+(1.-color1.a)*color2.a;
+		}
 	}else if(TextureMode==6){
         vec4 color1=texture1(fUV.st); if(MultiplyColor!=0){color1*=fColor;}
 		vec4 color2=texture2();
