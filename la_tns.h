@@ -1524,15 +1524,17 @@ void tnsViewportWithScissor(int x, int y, int w, int h);
 
 void tnssRGB2XYZ(tnsVector3d rgb,tnsVector3d xyz);
 void tnsClay2XYZ(tnsVector3d rgb,tnsVector3d xyz);
+void tnsD65P32XYZ(tnsVector3d rgb,tnsVector3d xyz);
 void tnsXYZ2sRGB(tnsVector3d xyz,tnsVector3d rgb);
 void tnsXYZ2Clay(tnsVector3d xyz,tnsVector3d rgb);
-void tnsRGB2Clay(tnsVector3d rgb, tnsVector3d clay);
-void tnsClay2RGB(tnsVector3d clay, tnsVector3d rgb);
+void tnsXYZ2D65P3(tnsVector3d xyz,tnsVector3d rgb);
 
 void tns2LogsRGBSingle(real* a);
 void tns2LinearsRGBSingle(real* a);
 void tns2LogsRGB(real* srgb);
 void tns2LinearsRGB(real* srgb);
+void tns2LogClay(real* srgb);
+void tns2LinearClay(real* srgb);
 void tnsRGB2OKLAB(real* rgb, real* oklab);
 void tnsOKLAB2RGB(real* oklab, real* rgb);
 
