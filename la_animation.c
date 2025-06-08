@@ -576,7 +576,7 @@ int LAMOD_AnimationActionsCanvas(laOperator *a, laEvent *e){
     if(e->type==LA_M_MOUSE_DOWN){
         ex->UiMode=1; ex->ClickedX=e->x; ex->ClickedY=e->y; Modal=1; ex->Dragging=10;
     }elif(e->type==LA_M_MOUSE_UP || e->type==LA_L_MOUSE_UP){
-        ex->UiMode=0; Modal=1; ex->Dragging=0; ex->TargetIndexVali=0;
+        ex->UiMode=0; Modal=1; ex->Dragging=0; ex->TargetVali=0;
     }
     if(ex->UiMode==1){
         if(e->type&LA_MOUSE_EVENT){
@@ -611,16 +611,16 @@ int LAMOD_AnimationActionsCanvas(laOperator *a, laEvent *e){
         if(e->x<=lr){
             if(e->type==LA_MOUSE_WHEEL_DOWN){ ex->PanY+=LA_RH*MAIN.ScrollingSpeed; Modal=1; }
             if(e->type==LA_MOUSE_WHEEL_UP){ ex->PanY-=LA_RH*MAIN.ScrollingSpeed; Modal=1; }
-            if(e->x>=lr-LA_SEAM_W*2){ if(!ex->TargetIndexVali){ ex->TargetIndexVali=1; Modal=1; }
+            if(e->x>=lr-LA_SEAM_W*2){ if(!ex->TargetVali){ ex->TargetVali=1; Modal=1; }
                 if(e->type==LA_L_MOUSE_DOWN){
                     ex->UiMode=2; ex->ClickedX=e->x; ex->ClickedY=e->y; Modal=1; ex->Dragging=10; Modal=1;
                 }
-            }else{ if(ex->TargetIndexVali){ ex->TargetIndexVali=0; Modal=1; } }
+            }else{ if(ex->TargetVali){ ex->TargetVali=0; Modal=1; } }
         }elif(aa){
             if((!ex->ShowLegend)&&e->x<=ll+LA_SEAM_W*2){
-                if(!ex->TargetIndexVali){ ex->TargetIndexVali=1; Modal=1; }
-                if(e->type==LA_L_MOUSE_DOWN){ ex->LW=LA_RH*4; ex->Dragging=12; ex->ShowLegend=1; Modal=1; ex->UiMode=2; ex->TargetIndexVali=1; }
-            }else{ if(ex->TargetIndexVali){ ex->TargetIndexVali=0; Modal=1; } }
+                if(!ex->TargetVali){ ex->TargetVali=1; Modal=1; }
+                if(e->type==LA_L_MOUSE_DOWN){ ex->LW=LA_RH*4; ex->Dragging=12; ex->ShowLegend=1; Modal=1; ex->UiMode=2; ex->TargetVali=1; }
+            }else{ if(ex->TargetVali){ ex->TargetVali=0; Modal=1; } }
             if(e->type==LA_MOUSE_WHEEL_DOWN){ ex->ZoomX*=0.9; ex->PanX+=mid; ex->PanX*=0.9; ex->PanX-=mid; Modal=1; }
             elif(e->type==LA_MOUSE_WHEEL_UP){ ex->ZoomX*=1.1; ex->PanX+=mid; ex->PanX*=1.1; ex->PanX-=mid; Modal=1; }
             elif(e->type==LA_L_MOUSE_DOWN){
@@ -647,7 +647,7 @@ int LAMOD_AnimationActionsCanvas(laOperator *a, laEvent *e){
     if(ex->PanY>MaxDN){ ex->PanY=MaxDN; } if(ex->PanY<0){ ex->PanY=0; }
     //if(ex->PanX<0){ ex->PanX=0; }
 
-    if(ex->TargetIndexVali){ laSetWindowCursor(LA_LEFT_AND_RIGHT); }else{ laSetWindowCursor(LA_ARROW); }
+    if(ex->TargetVali){ laSetWindowCursor(LA_LEFT_AND_RIGHT); }else{ laSetWindowCursor(LA_ARROW); }
 
     if(Modal){ laRedrawCurrentPanel(); return LA_RUNNING; }
 
@@ -758,7 +758,7 @@ void la_AnimationActionDrawCanvas(laBoxedTheme *bt, laAction *aa, laUiItem* ui){
             }
         }
     }
-    if(ex->TargetIndexVali==1){
+    if(ex->TargetVali==1){
         int LR=TNS_MAX2(lr,ui->L+LA_SEAM_W*2);
         tnsColor4dv(act);tnsUseNoTexture();
         tnsVertex2d(LR, ui->B); tnsVertex2d(LR-LA_SEAM_W*2, ui->B);

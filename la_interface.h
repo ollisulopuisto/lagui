@@ -288,14 +288,14 @@ STRUCTURE(laNodeOutSocket){
     void* Parent;
     laSafeString* Label;
     int DataType, ArrLen;
-    int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
+    real RuntimeX, RuntimeY, RuntimePX, RuntimePY;
     void* Duplicated;
 };
 STRUCTURE(laNodeInSocket){
     laNodeOutSocket* Source;
     laSafeString* Label;
     int DataType, ArrLen; int ColorId;
-    int RuntimeX, RuntimeY, RuntimePX, RuntimePY;
+    real RuntimeX, RuntimeY, RuntimePX, RuntimePY;
 };
 
 NEED_STRUCTURE(laBaseNodeType);
@@ -1002,8 +1002,8 @@ STRUCTURE(laUiType){
 NEED_STRUCTURE(laUiItem);
 STRUCTURE(laGeneralUiExtraData){
     int LastX, LastY;
-    int TargetIndexVali;
-    real TargetIndexValf;
+    int TargetVali;
+    real TargetValf;
     int On; //On:Modifying
     int Dragging;
     laStringEdit *Edit;
@@ -1114,7 +1114,7 @@ STRUCTURE(laCanvasExtra){
     real BL, BR, BU, BB;
 
     int Dragging;
-    int TargetIndexVali;
+    int TargetVali;
 
     //3d==========
 

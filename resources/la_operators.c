@@ -2163,7 +2163,7 @@ void OPEXT_Panel(laOperator *a, int ExitCode){
 }
 int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
     int ret=0;
-    if(ex->TargetIndexVali==4 && e->type==LA_MOUSEMOVE){
+    if(ex->TargetVali==4 && e->type==LA_MOUSEMOVE){
         laUiList* uuil=ex->Ptr1; laUiItem* upui=ex->Ptr2;
         if(upui){ laPanUiListFree(uuil, ex->LastX-e->x, ex->LastY-e->y);
             //if(uuil->HeightCoeff){
@@ -2177,14 +2177,14 @@ int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
         laRedrawCurrentPanel();
         ret= 1;
     }
-    if(ex->TargetIndexVali==5 && e->type==LA_MOUSEMOVE){
+    if(ex->TargetVali==5 && e->type==LA_MOUSEMOVE){
         laUiList* uuil=ex->Ptr1; laUiItem* upui=ex->Ptr2;
         if(upui)laScaleUiList(uuil, -(ex->LastY-e->y)*0.005+1, upui->L, upui->R, upui->U, upui->B);
         ex->LastX=e->x; ex->LastY=e->y;
         laRecalcCurrentPanel();
         ret= 1;
     }
-    if(e->type==LA_M_MOUSE_UP){ ex->TargetIndexVali=0; }
+    if(e->type==LA_M_MOUSE_UP){ ex->TargetVali=0; }
     if (e->type & LA_KEY_MOUSE_SCROLL || (e->type==LA_M_MOUSE_DOWN) || (e->key&LA_KEY_PANNING)){
         laUiItem *pui = 0; laListHandle levels={0}; int dir=0;
         if(e->key&LA_KEY_PANNING){
@@ -2199,13 +2199,13 @@ int la_ScrollPanel(laGeneralUiExtraData*ex, laPanel*p, laEvent* e){
         if(e->SpecialKeyBit == LA_KEY_CTRL){
             if(e->type==LA_M_MOUSE_DOWN){
                 while (lip && upui && (!uuil->AllowScale)) { lip=lip->Item.pPrev; uuil=lip->uil;  upui=lip->Item.pPrev?((laUiListRecord*)lip->Item.pPrev)->pui:0; } 
-                if(uuil) { ex->TargetIndexVali=5; ex->Ptr1=uuil; ex->Ptr2=upui; ex->LastX=e->x; ex->LastY=e->y; ret= 1;}
+                if(uuil) { ex->TargetVali=5; ex->Ptr1=uuil; ex->Ptr2=upui; ex->LastX=e->x; ex->LastY=e->y; ret= 1;}
             }else{
             }
         }else{
             if(e->type==LA_M_MOUSE_DOWN){
                 while (lip && upui && (!uuil->AllowScale)) { lip=lip->Item.pPrev; uuil=lip->uil;  upui=lip->Item.pPrev?((laUiListRecord*)lip->Item.pPrev)->pui:0; } 
-                if(uuil) { ex->TargetIndexVali=4; ex->Ptr1=uuil; ex->Ptr2=upui; ex->LastX=e->x; ex->LastY=e->y; ret= 1;}
+                if(uuil) { ex->TargetVali=4; ex->Ptr1=uuil; ex->Ptr2=upui; ex->LastX=e->x; ex->LastY=e->y; ret= 1;}
             }else{
                 while (lip && upui){
                     if(uuil->AllowScale){ if((ran=laScaleUiList(uuil, 1.0f-dir*0.1, upui->L, upui->R, upui->U, upui->B))){ laRecalcCurrentPanel(); break;} }
@@ -2237,7 +2237,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
 
     if(MAIN.DockingPanel){ return LA_FINISHED; }
 
-    if (!p->Show || (!laIsInPanel(p, x, y) && !uid->TargetIndexVali)){
+    if (!p->Show || (!laIsInPanel(p, x, y) && !uid->TargetVali)){
         if(p->CloseWhenMovedOut==2){
             if(e->type&LA_STATE_DOWN){
                 la_StopUiOperatorService(p); laDestroySinglePanel(p,0); return LA_FINISHED;
@@ -2261,7 +2261,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     if(p->PanelTemplate && laKeyMapExecuteEvent(a, &p->PanelTemplate->KeyMap, e)) return RET;
 
     int IsTop=laIsTopPanel(p);
-    if ((!IsTop) && (!uid->TargetIndexVali)){
+    if ((!IsTop) && (!uid->TargetVali)){
         laLocalToWindow(0, p, &x, &y);
         dp = laDetectPanel(x, y);
         if (dp && dp->Mode && dp != p){
@@ -2278,7 +2278,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
         while(duil=lstPopPointer(&levels));
         if (suil){
             uid->Ptr1 = suil; uid->Ptr2 = pui;
-            uid->TargetIndexVali = 3;
+            uid->TargetVali = 3;
             uid->LastX = e->x; uid->LastY = e->y;
             uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*LA_M)?1:0;
             return LA_RUNNING;
@@ -2287,7 +2287,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
 
     if(la_ScrollPanel(uid,p,e))return LA_RUNNING;
 
-    if ((!p->Mode) || (!uid->TargetIndexVali)){
+    if ((!p->Mode) || (!uid->TargetVali)){
         if(y<p->UI.U){ ui = la_DetectUiItemRecursive(&p->TitleBar, x, y, 10000, &Locals, 0); }
         elif (!ui && (!NoPrimaryUI)){
             lstClearPointer(&Locals);
@@ -2305,19 +2305,19 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     }
     lstClearPointer(&Locals);
     
-    if (p->Mode && e->type&LA_MOUSE_EVENT && !uid->TargetIndexVali && !p->IsMenuPanel){
+    if (p->Mode && e->type&LA_MOUSE_EVENT && !uid->TargetVali && !p->IsMenuPanel){
         if (e->x + e->y > p->W + p->H - LA_SCROLL_W*2){
             if((!a->Item.pPrev) && (!p->ShowCorner)){ p->ShowCorner=1; laSetWindowCursor(LA_CORNER);  laRefreshWindow(); }
-            if(e->type==LA_L_MOUSE_DOWN){ uid->TargetIndexVali = 2; uid->LastX=e->x;uid->LastY=e->y; }
+            if(e->type==LA_L_MOUSE_DOWN){ uid->TargetVali = 2; uid->LastX=e->x;uid->LastY=e->y; }
             return LA_RUNNING;
         }else{
             if(p->ShowCorner){ p->ShowCorner=0; laSetWindowCursor(LA_ARROW); laRefreshWindow(); }
-            if(e->type==LA_L_MOUSE_DOWN){  uid->TargetIndexVali = 1; uid->LastX=e->x;uid->LastY=e->y; return LA_RUNNING; }
+            if(e->type==LA_L_MOUSE_DOWN){  uid->TargetVali = 1; uid->LastX=e->x;uid->LastY=e->y; return LA_RUNNING; }
         }
     }
 
     if (e->type == LA_MOUSEMOVE){
-        if (uid->TargetIndexVali == 1){
+        if (uid->TargetVali == 1){
             if (!p->SL && !p->SR) p->TX = p->X + e->x - uid->LastX;
             if (!p->ST && !p->SB) p->TY = p->Y + e->y - uid->LastY;
             laPopPanel(p); laRedrawCurrentWindow(); IsTop=1;
@@ -2325,7 +2325,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
             la_EnsurePanelSnapping(p, MAIN.CurrentWindow->CW, MAIN.CurrentWindow->CH);
             laRecalcCurrentPanel();
             return LA_RUNNING;
-        }elif (uid->TargetIndexVali == 2){
+        }elif (uid->TargetVali == 2){
             p->TW += e->x - uid->LastX; p->TH += e->y - uid->LastY;
             uid->LastX = e->x; uid->LastY = e->y;
             p->BoundUi=0;
@@ -2333,12 +2333,12 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
             la_EnsurePanelSnapping(p, MAIN.CurrentWindow->CW, MAIN.CurrentWindow->CH);
             laRecalcCurrentPanel();
             return LA_RUNNING;
-        }elif (uid->TargetIndexVali == 3){
+        }elif (uid->TargetVali == 3){
             laUiList *suil = uid->Ptr1; laUiItem *pui = uid->Ptr2;
             int IsVertical=uid->On;
-            uid->TargetIndexValf+=IsVertical?la_ScrollerVerticalPan(e->y - uid->LastY, p, uid->Ptr1, uid->Ptr2):
+            uid->TargetValf+=IsVertical?la_ScrollerVerticalPan(e->y - uid->LastY, p, uid->Ptr1, uid->Ptr2):
                                         (pui?la_ScrollerHorizontalPan(e->x - uid->LastX, p, uid->Ptr1, uid->Ptr2):0);
-            uid->Dragging = (int)uid->TargetIndexValf; uid->TargetIndexValf-=uid->Dragging;
+            uid->Dragging = (int)uid->TargetValf; uid->TargetValf-=uid->Dragging;
             int pV=uid->Dragging*IsVertical, pH=uid->Dragging*(!IsVertical);
             if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-LA_M);
             else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
@@ -2350,7 +2350,7 @@ int OPMOD_Panel(laOperator *a, laEvent *e){
     }
 
     if (e->type == LA_L_MOUSE_UP){
-        uid->TargetIndexVali = 0; laSetWindowCursor(LA_ARROW);
+        uid->TargetVali = 0; laSetWindowCursor(LA_ARROW);
         return LA_RUNNING;
     }
 
@@ -2391,26 +2391,26 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
         while(duil=lstPopPointer(&levels));
         if (suil){
             uid->Ptr1 = suil; uid->Ptr2 = pui;
-            uid->TargetIndexVali = 3;
+            uid->TargetVali = 3;
             uid->LastX = e->x; uid->LastY = e->y;
             uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*LA_M)?1:0;
             return LA_RUNNING;
         }
     }
-    if (e->type == LA_L_MOUSE_UP && uid->TargetIndexVali == 3){
-        uid->TargetIndexVali = 0;
+    if (e->type == LA_L_MOUSE_UP && uid->TargetVali == 3){
+        uid->TargetVali = 0;
         return LA_RUNNING;
     }
 
     if(la_ScrollPanel(uid,p,e))return LA_RUNNING;
 
     if (e->type == LA_MOUSEMOVE){
-        if (uid->TargetIndexVali == 3){
+        if (uid->TargetVali == 3){
             laUiList *suil = uid->Ptr1; laUiItem *pui = uid->Ptr2;
             int IsVertical=uid->On;
-            uid->TargetIndexValf+=IsVertical?la_ScrollerVerticalPan(e->y - uid->LastY, p, uid->Ptr1, uid->Ptr2):
+            uid->TargetValf+=IsVertical?la_ScrollerVerticalPan(e->y - uid->LastY, p, uid->Ptr1, uid->Ptr2):
                                         (pui?la_ScrollerHorizontalPan(e->x - uid->LastX, p, uid->Ptr1, uid->Ptr2):0);
-            uid->Dragging = (int)uid->TargetIndexValf; uid->TargetIndexValf-=uid->Dragging;
+            uid->Dragging = (int)uid->TargetValf; uid->TargetValf-=uid->Dragging;
             int pV=uid->Dragging*IsVertical, pH=uid->Dragging*(!IsVertical);
             if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-LA_M);
             else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
@@ -2473,7 +2473,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
         return LA_RUNNING_PASS;
     }
 
-    if (!laIsInPanel(p, e->x, e->y) && !uid->TargetIndexVali){ 
+    if (!laIsInPanel(p, e->x, e->y) && !uid->TargetVali){ 
         if(e->type&LA_STATE_DOWN){
             p->AnimationRatio=0; p->AnimationMode=LA_PANEL_ANIMATION_FLASH; laRedrawCurrentPanel();
         }
@@ -2488,7 +2488,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
         while(duil=lstPopPointer(&levels));
         if (suil){
             uid->Ptr1 = suil; uid->Ptr2 = pui;
-            uid->TargetIndexVali = 3;
+            uid->TargetVali = 3;
             uid->LastX = e->x; uid->LastY = e->y;
             uid->On=(!pui || e->x>pui->R-LA_SCROLL_W-2*LA_M)?1:0;
             return LA_RUNNING;
@@ -2497,7 +2497,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
 
     if(la_ScrollPanel(uid,p,e))return LA_RUNNING;
 
-    if (!uid->TargetIndexVali){
+    if (!uid->TargetVali){
         ui = la_DetectUiItemRecursive(&p->TitleBar, x, y, 10000, &Locals, 0);
         if (!ui){
             lstClearPointer(&Locals);
@@ -2517,19 +2517,19 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
     if (e->type == LA_L_MOUSE_DOWN){
         uid->LastX = e->x;
         uid->LastY = e->y;
-        if(insize){ uid->TargetIndexVali = 2; laSetWindowCursor(LA_CORNER); }
-        else uid->TargetIndexVali = 1;
+        if(insize){ uid->TargetVali = 2; laSetWindowCursor(LA_CORNER); }
+        else uid->TargetVali = 1;
         return LA_RUNNING;
     }
     if (e->type == LA_MOUSEMOVE){
-        if (uid->TargetIndexVali == 1){
+        if (uid->TargetVali == 1){
             if (!p->SL && !p->SR) p->TX = p->X + e->x - uid->LastX;
             if (!p->ST && !p->SB) p->TY = p->Y + e->y - uid->LastY;
             laNotifyUsersPPPath(&p->PP, "position");
             la_EnsurePanelSnapping(p, MAIN.CurrentWindow->CW, MAIN.CurrentWindow->CH);
             laRecalcCurrentPanel();
             return LA_RUNNING;
-        }elif (uid->TargetIndexVali == 2){
+        }elif (uid->TargetVali == 2){
             p->TW += e->x - uid->LastX; p->TH += e->y - uid->LastY;
             uid->LastX = e->x; uid->LastY = e->y;
             p->BoundUi=0;
@@ -2537,12 +2537,12 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
             la_EnsurePanelSnapping(p, MAIN.CurrentWindow->CW, MAIN.CurrentWindow->CH);
             laRecalcCurrentPanel();
             return LA_RUNNING;
-        }elif (uid->TargetIndexVali == 3){
+        }elif (uid->TargetVali == 3){
             laUiList *suil = uid->Ptr1; laUiItem *pui = uid->Ptr2;
             int IsVertical=uid->On;
-            uid->TargetIndexValf+=IsVertical?la_ScrollerVerticalPan(e->y - uid->LastY, p, uid->Ptr1, uid->Ptr2):
+            uid->TargetValf+=IsVertical?la_ScrollerVerticalPan(e->y - uid->LastY, p, uid->Ptr1, uid->Ptr2):
                                         (pui?la_ScrollerHorizontalPan(e->x - uid->LastX, p, uid->Ptr1, uid->Ptr2):0);
-            uid->Dragging = (int)uid->TargetIndexValf; uid->TargetIndexValf-=uid->Dragging;
+            uid->Dragging = (int)uid->TargetValf; uid->TargetValf-=uid->Dragging;
             int pV=uid->Dragging*IsVertical, pH=uid->Dragging*(!IsVertical);
             if (!pui) laPanUiList(suil, pH, pV,0, p->W, suil->U, p->H-LA_M);
             else laPanUiList(suil, pH, pV, suil->L, pui->R-(suil->ScrollerShownV?(LA_SCROLL_W+LA_M):0),
@@ -2551,10 +2551,10 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
             laRedrawCurrentPanel();
             return LA_RUNNING;
         }
-        if(uid->TargetIndexVali==2){laSetWindowCursor(LA_CORNER);}
+        if(uid->TargetVali==2){laSetWindowCursor(LA_CORNER);}
     }
     if (e->type == LA_L_MOUSE_UP){
-        uid->TargetIndexVali = 0; laSetWindowCursor(LA_ARROW);
+        uid->TargetVali = 0; laSetWindowCursor(LA_ARROW);
         return LA_RUNNING;
     }
 

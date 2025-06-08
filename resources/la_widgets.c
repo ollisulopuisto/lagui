@@ -839,9 +839,7 @@ void la_FloatDraw(laUiItem *ui, int h){
             verts[0]=ctrx; verts[1]=ctry;
             tnsColor4dv(laThemeColor(bt,ui->State));
             tnsVertexArray2d(verts,26); tnsPackAs(GL_TRIANGLE_FAN);
-            tnsMakeCircle2d(verts,24,ctrx,ctry,radius,0);
-            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
-            tnsVertexArray2d(verts,24); tnsPackAs(GL_LINE_LOOP);
+
             if(Ranged){
                 real arc[52];  int arcindex[26]; // 12 slices 13 ends
                 real range,rstart;
@@ -861,6 +859,10 @@ void la_FloatDraw(laUiItem *ui, int h){
                 tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
                 tnsPackAs(GL_LINE_STRIP);
             }
+
+            tnsMakeCircle2d(verts,24,ctrx,ctry,radius,0);
+            tnsColor4dv(laThemeColor(bt,LA_BT_BORDER));
+            tnsVertexArray2d(verts,24); tnsPackAs(GL_LINE_LOOP);
         }else{
             if(!NoDecal){
                 sw=la_GetBoxOffset(bt,ui->State);
@@ -1499,7 +1501,7 @@ void la_NodeSocketDraw(laUiItem *ui, int h){
         la_DrawBoxAuto(ui->L,ui->R,ui->U,ui->B,bt,LA_BT_NORMAL,ColorBkg);
     }
 
-    int tl,tr,tu,sl,sr,su;
+    real tl,tr,tu,sl,sr,su;
     if(ui->Flags&LA_UI_SOCKET_LABEL_N){ tl=ui->L; tu=ui->U; tr=ui->R; sl=ui->L; sr=ui->R; su=ui->U+LA_RH; }
     elif(ui->Flags&LA_UI_SOCKET_LABEL_S){ tl=ui->L; tu=ui->U+LA_RH; tr=ui->R; sl=ui->L; sr=ui->R; su=ui->U; }
     elif(ui->Flags&LA_UI_SOCKET_LABEL_W){ tl=ui->L; tu=ui->U; tr=tl+LA_2RH; sl=ui->L+LA_2RH; sr=ui->R; su=ui->U; }
@@ -2371,7 +2373,7 @@ int OPINV_Tab(laOperator *a, laEvent *e){
     a->CustomData = ui->Extra;
 
     uit = a->CustomData;
-    uit->TargetIndexVali = count;
+    uit->TargetVali = count;
 
     return LA_RUNNING;
 }
@@ -2392,7 +2394,8 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
     int IsVertical=(ui->Flags&LA_UI_FLAGS_TRANSPOSE)!=0;
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
-    int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER || ui->Flags&LA_UI_FLAGS_VERTICAL_SLIDER;
+    int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER;
+    int SliderVertical = ui->Flags&LA_UI_FLAGS_VERTICAL_SLIDER;
 
     if (!laIsInUiItem(ui, a, e->x, e->y) && !ui->Extra->On){
         ui->State = LA_UI_NORMAL;
@@ -2427,7 +2430,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
         ui->Extra->On = (IsVertical ? la_DetectRow(ui, e->y) : la_DetectColumn(ui, e->x, Len)) + 1;
         if (ui->Extra->On > Len) return LA_RUNNING;
         laGetIntArray(&ui->PP, TmpArr);
-        uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
+        uit->TargetValf = TmpArr[ui->Extra->On - 1];
         laRedrawCurrentPanel();
         return LA_RUNNING;
     }
@@ -2435,16 +2438,15 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
         if(ui->Extra->Edit){ return LA_RUNNING; }
         int dist=abs(e->x - uit->LastX + uit->LastY - e->y);
         if (dist > MAIN.ValuatorThreshold || uit->Dragging){
-            int min,max,Ranged = laGetIntRange(&ui->PP, &min, &max); 
-            int UseRange = (Ranged&&!IsKnob); real step=ip->Step; if(UseRange){ step=(real)(max-min)/(ui->R-ui->L); }
-            if(Ranged){ TNS_CLAMP(step,(max-min)/500,INT_MAX); }
-            int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; }
-            if(UseRange || (abs(delta) > MAIN.ValuatorThreshold)){
-                if((!uit->Dragging ) || !(UseRange)) delta=delta>0?1:-1;
-                uit->TargetIndexValf += delta*step;
-                laSetIntArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
-                uit->LastX = e->x;
-                uit->LastY = e->y;
+            int min,max; int Ranged = laGetIntRange(&ui->PP, &min, &max);
+            int sliderlen=SliderVertical?(ui->B-ui->U):((ui->R-ui->L)); if(IsKnob){ sliderlen=LA_RH*5; }
+            real step=ip->Step; if(Ranged){ step=(real)(max-min)/sliderlen; } if(e->SpecialKeyBit&LA_KEY_SHIFT){ step/=10; }
+            laGetIntArray(&ui->PP, TmpArr);
+            if(!uit->Dragging) { uit->TargetValf = TmpArr[ui->Extra->On - 1]; }
+            int delta=(SliderVertical?uit->LastY-e->y:e->x-uit->LastX)+(IsKnob?uit->LastY-e->y:0);
+            if(delta!=0){
+                if((!uit->Dragging ) && (!Ranged)) delta=delta>0?1:-1;
+                laSetIntArraySingle(&ui->PP, ui->Extra->On-1, round(uit->TargetValf+delta*step));
             }
             uit->Dragging = 1;
             laRedrawCurrentPanel();
@@ -2456,7 +2458,7 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
         if (uit->Dragging){
             if (ui->Extra->On){
                 ui->Extra->On = 0;
-                laConfirmInt(a, uit->TargetIndexVali, LA_CONFIRM_DATA);
+                laConfirmInt(a, uit->TargetVali, LA_CONFIRM_DATA);
                 laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             }
         }else if(ui->Extra->On){
@@ -2465,8 +2467,8 @@ int OPMOD_IntArrayHorizon(laOperator *a, laEvent *e){
                 char buf[32] = {0};
                 uit->On=SelectOn;
                 laGetIntArray(&ui->PP, TmpArr);
-                uit->TargetIndexVali = TmpArr[ui->Extra->On - 1];
-                strPrintIntAfter(buf, 32, uit->TargetIndexVali);
+                uit->TargetVali = TmpArr[ui->Extra->On - 1];
+                strPrintIntAfter(buf, 32, uit->TargetVali);
                 strBeginEdit(&uit->Edit,buf);
                 strSelectLineAll(uit->Edit); la_DisplayKeyboard(1);
             }
@@ -2539,7 +2541,8 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
     int NoEvent = ui->Flags&LA_UI_FLAGS_NO_EVENT;
     int IsRad=ui->PP.LastPs->p->IsRadAngle;
     int NoTooltip=ui->Flags&LA_UI_FLAGS_NO_TOOLTIP;
-    int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER || ui->Flags&LA_UI_FLAGS_VERTICAL_SLIDER;
+    int IsKnob = ui->Flags&LA_UI_FLAGS_NODE_CONTAINER;
+    int SliderVertical = ui->Flags&LA_UI_FLAGS_VERTICAL_SLIDER;
 
     if (!laIsInUiItem(ui, a, e->x, e->y) && !ui->Extra->On && !NoTooltip){
         ui->State = LA_UI_NORMAL;
@@ -2574,7 +2577,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
         ui->Extra->On = (IsVertical ? la_DetectRow(ui, e->y) : la_DetectColumn(ui, e->x, Len)) + 1;
         if (ui->Extra->On > Len) return LA_RUNNING;
         laGetFloatArray(&ui->PP, TmpArr);
-        uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
+        uit->TargetValf = TmpArr[ui->Extra->On - 1];
         laRedrawCurrentPanel();
 
         return LA_RUNNING;
@@ -2583,18 +2586,15 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
         if(uit->Edit){ return LA_RUNNING; }
         int dist=abs(e->x - uit->LastX - e->y + uit->LastY);
         if (dist > MAIN.ValuatorThreshold || uit->Dragging){
-            real min,max; int Ranged = laGetFloatRange(&ui->PP, &min, &max); 
-            int UseRange = (Ranged&&!IsKnob); real step=fp->Step; if(UseRange){ step=(max-min)/(ui->R-ui->L); }
-            if(Ranged){ TNS_CLAMP(step,(max-min)/500,INT_MAX); }
+            real min,max; int Ranged = laGetFloatRange(&ui->PP, &min, &max);
+            int sliderlen=SliderVertical?(ui->B-ui->U):((ui->R-ui->L)); if(IsKnob){ sliderlen=LA_RH*5; }
+            real step=fp->Step; if(Ranged){ step=(max-min)/sliderlen; } if(e->SpecialKeyBit&LA_KEY_SHIFT){ step/=10; }
             laGetFloatArray(&ui->PP, TmpArr);
-            uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
-            int delta=e->x-uit->LastX; if(IsKnob){ int dy=uit->LastY-e->y; delta=delta+dy; }
-            if(UseRange || (abs(delta) > MAIN.ValuatorThreshold)){
-                if((!uit->Dragging ) || !(UseRange)) delta=delta>0?1:-1;
-                uit->TargetIndexValf +=  delta*step;
-                laSetFloatArraySingle(&ui->PP, ui->Extra->On - 1, uit->TargetIndexValf);
-                uit->LastX = e->x;
-                uit->LastY = e->y;
+            if(!uit->Dragging) { uit->TargetValf = TmpArr[ui->Extra->On - 1]; }
+            int delta=(SliderVertical?uit->LastY-e->y:e->x-uit->LastX)+(IsKnob?uit->LastY-e->y:0);
+            if(delta!=0){
+                if((!uit->Dragging ) && (!Ranged)) delta=delta>0?1:-1;
+                laSetFloatArraySingle(&ui->PP, ui->Extra->On-1, uit->TargetValf+delta*step);
             }
             uit->Dragging = 1;
             laRedrawCurrentPanel();
@@ -2606,7 +2606,7 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
         if (uit->Dragging){
             if (ui->Extra->On){
                 ui->Extra->On = 0;
-                laConfirmFloat(a, uit->TargetIndexValf, LA_CONFIRM_DATA);
+                laConfirmFloat(a, uit->TargetValf, LA_CONFIRM_DATA);
                 laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
             }
         }else if(ui->Extra->On){
@@ -2615,8 +2615,8 @@ int OPMOD_FloatArrayHorizon(laOperator *a, laEvent *e){
                 char buf[32] = {0};
                 uit->On=SelectOn;
                 laGetFloatArray(&ui->PP, TmpArr);
-                uit->TargetIndexValf = TmpArr[ui->Extra->On - 1];
-                strPrintFloatAfter(buf, 32, 5, IsRad?deg(uit->TargetIndexValf):uit->TargetIndexValf);
+                uit->TargetValf = TmpArr[ui->Extra->On - 1];
+                strPrintFloatAfter(buf, 32, 5, IsRad?deg(uit->TargetValf):uit->TargetValf);
                 strBeginEdit(&uit->Edit,buf);
                 strSelectLineAll(uit->Edit); la_DisplayKeyboard(1);
             }
@@ -2738,14 +2738,14 @@ int OPMOD_ColorHCY(laOperator *a, laEvent *e){
     }
 
     if(e->type == LA_L_MOUSE_DOWN && ui->Extent>=0 && e->x>ui->R-LA_M-LA_RH && e->y>ui->B-LA_M-LA_RH){
-        es->Dragging=3; es->LastX=e->x; es->LastY=e->y; es->TargetIndexVali=ui->Extent; return LA_RUNNING;
+        es->Dragging=3; es->LastX=e->x; es->LastY=e->y; es->TargetVali=ui->Extent; return LA_RUNNING;
     }
     if(es->Dragging==3){
-        if(e->type==LA_MOUSEMOVE){ ui->Extent=es->TargetIndexVali+((real)e->y-es->LastY+0.5)/LA_RH;
+        if(e->type==LA_MOUSEMOVE){ ui->Extent=es->TargetVali+((real)e->y-es->LastY+0.5)/LA_RH;
             if(ui->Extent<1)ui->Extent=1; laRecalcCurrentPanel();}
         elif(e->type==LA_L_MOUSE_UP){ es->Dragging=0; }
         elif(e->type==LA_R_MOUSE_DOWN){
-            es->Dragging=0; ui->Extent=es->TargetIndexVali; laRecalcCurrentPanel(); }
+            es->Dragging=0; ui->Extent=es->TargetVali; laRecalcCurrentPanel(); }
         return LA_RUNNING;
     }
 
@@ -3188,7 +3188,7 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
                 laRecordAndPushProp(&ui->PP,0); laMarkPropChanged(&ui->PP);
                 ui->State = LA_UI_NORMAL; laRedrawCurrentPanel(); la_SetMultistringViewRange(ui,es->Edit,bt); la_DisplayKeyboard(0);
             }
-            if(es->Dragging){ es->Dragging=0; ui->Extent=es->TargetIndexVali; laRecalcCurrentPanel();la_SetMultistringViewRange(ui,es->Edit,bt); }
+            if(es->Dragging){ es->Dragging=0; ui->Extent=es->TargetVali; laRecalcCurrentPanel();la_SetMultistringViewRange(ui,es->Edit,bt); }
             return LA_FINISHED;
         }
     }
@@ -3196,15 +3196,15 @@ int OPMOD_MultiString(laOperator *a, laEvent *e){
     if(laKeyMapExecuteEventEx(a, &ui->ExtraPP, &ui->Type->KeyMapper, e)) return LA_RUNNING;
     
     if(e->type == LA_L_MOUSE_DOWN && ui->Extent>=0 && e->x>ui->R-LA_M-LA_RH && e->y>ui->B-LA_M-LA_RH){
-        es->Dragging=1; es->LastX=e->x; es->LastY=e->y; es->TargetIndexVali=ui->Extent;
+        es->Dragging=1; es->LastX=e->x; es->LastY=e->y; es->TargetVali=ui->Extent;
         return LA_RUNNING;
     }
     if(es->Dragging){
-        if(e->type==LA_MOUSEMOVE){ ui->Extent=es->TargetIndexVali+((real)e->y-es->LastY+0.5)/LA_RH;
+        if(e->type==LA_MOUSEMOVE){ ui->Extent=es->TargetVali+((real)e->y-es->LastY+0.5)/LA_RH;
             if(ui->Extent<1)ui->Extent=1; laRecalcCurrentPanel(); la_SetMultistringViewRange(ui,es->Edit,bt);}
         elif(e->type==LA_L_MOUSE_UP){ es->Dragging=0; }
         elif(e->type==LA_R_MOUSE_DOWN){
-            es->Dragging=0; ui->Extent=es->TargetIndexVali; laRecalcCurrentPanel();la_SetMultistringViewRange(ui,se,bt); }
+            es->Dragging=0; ui->Extent=es->TargetVali; laRecalcCurrentPanel();la_SetMultistringViewRange(ui,se,bt); }
         return LA_RUNNING;
     }
     
@@ -3566,12 +3566,12 @@ int OPMOD_HeightAdjuster(laOperator *a, laEvent *e){
     if ((!uit->Dragging) && (!laIsInUiItem(ui, a, e->x, e->y))){ return LA_FINISHED_PASS; }
 
     if (e->type == LA_L_MOUSE_DOWN || e->type==LA_R_MOUSE_DOWN){
-        uit->Dragging=1; uit->LastY=e->y; uit->On=0; uit->TargetIndexVali=e->type==LA_L_MOUSE_DOWN?(ui->State==LA_BT_ACTIVE?2:1):2; ui->Extent=1;
+        uit->Dragging=1; uit->LastY=e->y; uit->On=0; uit->TargetVali=e->type==LA_L_MOUSE_DOWN?(ui->State==LA_BT_ACTIVE?2:1):2; ui->Extent=1;
         return LA_RUNNING;
     }
     if(e->type==LA_L_MOUSE_UP && ui->Extent){ ui->State=(ui->State==LA_BT_ACTIVE)?LA_BT_NORMAL:LA_BT_ACTIVE; laRedrawCurrentPanel(); }
     if (uit->Dragging && e->type == LA_MOUSEMOVE){
-        int diff=e->y-uit->LastY; diff=((real)diff+0.5)/(ui->B-ui->U); int delta=uit->TargetIndexVali;
+        int diff=e->y-uit->LastY; diff=((real)diff+0.5)/(ui->B-ui->U); int delta=uit->TargetVali;
         if(diff!=uit->On){ ui->Extent=0; int d=diff-uit->On; uit->On=diff; while(d){ laSetInt(&ui->PP, d>0?delta:-delta); d-=(d>0?1:-1); }; laRecalcCurrentPanel(); }
         return LA_RUNNING;
     }
