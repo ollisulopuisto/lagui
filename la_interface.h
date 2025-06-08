@@ -1258,6 +1258,7 @@ STRUCTURE(laWidget){
 
 #define LA_UI_FLAGS_MOMENTARY (LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_NODE_CONTAINER)
 #define LA_UI_FLAGS_KNOB LA_UI_FLAGS_NODE_CONTAINER
+#define LA_UI_FLAGS_CHECKBOX (LA_TEXT_ONE_LINE|LA_UI_FLAGS_CYCLE|LA_TEXT_ALIGN_LEFT)
 
 #define LA_UI_FLAGS_VERTICAL_SLIDER LA_UI_FLAGS_CYCLE
 
@@ -2555,6 +2556,8 @@ laUiItem *laShowIcon(laUiList *uil, laColumn *c, laPropPack *Base, const char *P
 laUiItem *laShowInvisibleItem(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path);
 laUiItem *laShowItem(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path);
 laUiItem *laShowItemFull(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, laWidget* Widget, char* instructions, laUiDefineFunc Template, int TemplateContext);
+laUiItem *laShowItemWithLabel(laUiList *uil, laColumn *clabel, laColumn *cmain, laPropPack *Base, const char *Path, laWidget* Widget, char* instructions, laUiDefineFunc Template, int TemplateContext,
+                              char* Label, int LabelFlags, laColumn* AlignAt);
 laUiItem *laShowImage(laUiList *uil, laColumn *c, tnsImage* Image, int Height);
 laUiItem *laShowNodeSocket(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, char* instructions);
 laUiItem *laShowHeightAdjuster(laUiList *uil, laColumn *c, laPropPack *Base, const char *Path, char* instructions);

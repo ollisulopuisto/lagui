@@ -2340,7 +2340,7 @@ void la_RefreshBoxedThemeColor(laBoxedTheme* bt){
     hcy[2]=bt->BorderY; tnsHCY2RGB(hcy, bt->Border); bt->Border[3]=1;
     hcy[2]=bt->TextY;   tnsHCY2RGB(hcy, bt->Text); bt->Text[3]=1;
     hcy[2]=bt->TextActiveY; tnsHCY2RGB(hcy, bt->TextActive); bt->TextActive[3]=1;
-    if(bt->NoDecalInvert){ hcy[2]=1.0f-bt->TextY; tnsHCY2RGB(hcy, bt->TextInvert); bt->TextInvert[3]=1.0f; }
+    if(bt->NoDecalInvert){ hcy[2]=bt->NormalY/(bt->TextY/bt->NormalY);TNS_CLAMP(hcy[2],0,1); tnsHCY2RGB(hcy, bt->TextInvert); bt->TextInvert[3]=1.0f; }
     else{ tnsVectorSet4v(bt->TextInvert,bt->Text); }
 }
 void la_RefreshThemeColorSelf(laTheme* th){
@@ -4842,6 +4842,15 @@ laUiItem *laShowItemFull(laUiList *uil, laColumn *c, laPropPack *Base, const cha
 
     return ui;
 }
+laUiItem *laShowItemWithLabel(laUiList *uil, laColumn *clabel, laColumn *cmain, laPropPack *Base, const char *Path, laWidget* Widget, char* instructions, laUiDefineFunc Template, int TemplateContext,
+                              char* Label, int LabelFlags, laColumn* AlignAt){
+    if(AlignAt){ laShowSeparator(uil,AlignAt)->Flags|=LA_UI_FLAGS_NO_DECAL; }
+    laUiItem* ui=laShowItemFull(uil,cmain,Base,Path,Widget,instructions,Template,TemplateContext);
+    if(!Label && ui && ui->PP.LastPs && ui->PP.LastPs->p){ laProp* p=ui->PP.LastPs->p; Label=p->Name; }
+    laUiItem* labelui=laShowLabel(uil,clabel,Label,0,0); if(!LabelFlags){ labelui->Flags|= LA_TEXT_ALIGN_RIGHT; }else{ labelui->Flags|=LabelFlags; }
+    lstRemoveItem(&uil->UiItems,ui); lstAppendItem(&uil->UiItems,ui);
+    return ui;
+}
 laUiItem *laShowImage(laUiList *uil, laColumn *c, tnsImage* Image, int Height){
     laUiItem *ui = memAcquire(sizeof(laUiItem));
     ui->C = c; memAssignRef(ui,&ui->Extra,Image);
@@ -6017,7 +6026,11 @@ int la_UpdateUiListRecursive(laUiList *uil, int U, int L, int R, int B, int Fast
         }
 
         if (ui->Type == _LA_UI_ALIGN){
-            ui->TU = ui->C->B + LA_M; ui->TB = ui->TU+LA_RH/5;
+            if(ui->Flags&LA_UI_FLAGS_NO_DECAL){
+                ui->TU = ui->C->B - LA_M; ui->TB = ui->TU;
+            }else{
+                ui->TU = ui->C->B + LA_M; ui->TB = ui->TU+LA_RH/5;
+            }
             ui->TL = ui->C->IL; ui->TR = ui->C->IR;
             if (ui->TB > Lowest) Lowest = ui->TB;
             if (!WaitAnimation){
@@ -6640,7 +6653,7 @@ void la_DrawNodeWires(laUiListDraw* uild){
 #undef _RSLICES
     tnsFlush();
 
-    int ww=MAIN.WireThickness*TNS_MIN2(uild->WiresContainer->Scale,1);
+    real ww=MAIN.WireThickness*TNS_MIN2(uild->WiresContainer->Scale,1);
     for(laSocketRecord*sr=uild->SocketRecord.pFirst;sr;sr=sr->Item.pNext){
         int cid=sr->In->ColorId%MAIN.WireColorSlices*4;
         real inx=sr->In->RuntimeX+sr->In->RuntimePX, iny=sr->In->RuntimeY+sr->In->RuntimePY;
