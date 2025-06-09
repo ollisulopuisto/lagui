@@ -1083,7 +1083,7 @@ void main(){
     gl_Position=mShadow*mModel*vVertex;
 })";
 
-extern "C" const char* LA_CASCADE_SHADOW_FRAGMENT_SHADER = "#version 320 es\n \
+extern "C" const char* LA_CASCADE_SHADOW_FRAGMENT_SHADER = TNS_SHADER_VERSION "\n \
 precision highp float;\nvoid main(){gl_FragDepth = gl_FragCoord.z;}";
 
 extern "C" const char* LA_SELECTION_VERTEX_SHADER = TNS_SHADER_VERSION R"(
