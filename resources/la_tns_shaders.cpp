@@ -19,7 +19,7 @@
 #include "la_5.h"
 
 #ifdef LA_USE_GLES
-#define TNS_SHADER_VERSION "#version 320 es"
+#define TNS_SHADER_VERSION "#version 320 es\n#define LA_USE_GLES"
 #else
 #define TNS_SHADER_VERSION "#version 430"
 #endif
@@ -684,7 +684,9 @@ void main(){
 })";
 
 extern "C" const char* LA_IMM_FRAGMENT_SHADER = TNS_SHADER_VERSION R"(
+#ifndef LA_USE_GLES
 #extension GL_ARB_shading_language_420pack : enable // uniform sampler binding
+#endif
 precision highp float;
 precision highp int;
 layout (binding=0) uniform highp sampler2D TexColor;

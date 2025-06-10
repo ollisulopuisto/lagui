@@ -440,7 +440,7 @@ tnsShader *tnsNewShaderProgram(int VertexShaderID, int FragmentShaderID, int Geo
     glGetProgramiv(tns->glProgramID, GL_LINK_STATUS, &status);
     if (status == GL_FALSE){
         glGetProgramInfoLog(tns->glProgramID, sizeof(error), 0, error);
-        printf("Shader Linking error:\n%s", error);
+        logPrintNew("Shader Linking error:\n%s\n", error);
         glDetachShader(tns->glProgramID, vso);
         glDetachShader(tns->glProgramID, fso);
         glDeleteShader(vso);
