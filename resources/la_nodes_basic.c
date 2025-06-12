@@ -438,7 +438,7 @@ void IDN_ValuesInit(laValuesNode* n, int NoCreate){
 }
 void IDN_ValuesDestroy(laValuesNode* n){
     strSafeDestroy(&n->Base.Name);
-    for(int i=0;i<8;i++){ laDestroyOutSocket(n->Out[i].Out); }
+    for(int i=0;i<8;i++){ laDestroyOutSocket(n->Out[i].Out); n->Out[i].Out=0; }
 }
 int IDN_ValuesVisit(laValuesNode* n, laNodeVisitInfo* vi){
     LA_GUARD_THIS_NODE(n,vi);

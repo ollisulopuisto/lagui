@@ -1870,7 +1870,7 @@ void tnsUseTexture(tnsTexture *t){
 #endif
 }
 void tnsUseTexture2(tnsTexture* t, int mixmode, int premultiplied){
-    if(!t){ T->StateTextureMode=TEX_MODE_IS_MIXING(T)?2:0; return; }
+    if(!t){ T->StateTextureMode=TEX_MODE_IS_MIXING(T)?2:0; T->StateTexColor2=0; return; }
     if(t->GLTexType == GL_TEXTURE_2D){ T->StateTexColor2=t; T->StateTextureMode=5+mixmode; }
     T->StatePremultiplied=premultiplied;
 }
@@ -3172,7 +3172,7 @@ int tns_ClipCharacterT2D(real* v, real* t){
 }
 void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int R, int T, uint64_t Flags){
     if(Flags&LA_TEXT_SHADOW){
-        int offset = FM->UsingFont->height*MAIN.UiScale/16.0f;
+        int offset = FM->UsingFont->height*MAIN.UiScale/12.0f;
         tnsDrawStringM(content, contentU, laAccentColor(LA_BT_SHADOW|LA_BT_TEXT), L+offset, R+offset, T+offset, Flags&(~LA_TEXT_SHADOW));
     }
     if(!FM->UsingFont){return;} if(Flags&(LA_TEXT_LCD_16|LA_TEXT_LCD_7)){

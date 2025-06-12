@@ -993,12 +993,12 @@ int OPCHK_Redo(laPropPack *This, laStringSplitor *ss){
 }
 int OPINV_Undo(laOperator *a, laEvent *e){
     laUndo();
-    laPrintDBInstInfo();
+    //laPrintDBInstInfo();
     return LA_FINISHED;
 }
 int OPINV_Redo(laOperator *a, laEvent *e){
     laRedo();
-    laPrintDBInstInfo();
+    //laPrintDBInstInfo();
     return LA_FINISHED;
 }
 
