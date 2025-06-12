@@ -621,7 +621,13 @@ void laui_DefaultMenuBarActual(laUiList *uil, laPropPack *pp, laPropPack *actins
                 }laEndCondition(uil, uc1);
 #endif
                 laShowItemFull(uil,c,0,"la.windows.output_show_overflow",0,"text=🟩;",0,0)->Flags|=LA_UI_FLAGS_NO_CONFIRM;
-                laShowItemFull(uil,c,0,"la.windows.output_proofing",0,0,0,0)->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_ICON|LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_NO_CONFIRM;
+                laUiItem* hasproof=laOnConditionThat(uil,c,laPropExpression(0,"la.user_preferences.proofing_profiles"));{
+                    laUiItem* proofbtn=laShowItemFull(uil,c,0,"la.windows.output_proofing",0,"icon=🖶",0,0);
+                        proofbtn->Flags|=LA_UI_FLAGS_CYCLE|LA_UI_FLAGS_ICON|LA_UI_FLAGS_HIGHLIGHT|LA_UI_FLAGS_NO_CONFIRM;
+                    //laUiItem* enproof=laOnConditionThat(uil,c,laPropExpression(&proofbtn->PP,""));{
+                    //    Should show a name here.
+                    //}laEndCondition(uil,enproof);
+                }laEndCondition(uil,hasproof);
                 laShowItemFull(uil,c,0,"la.windows.use_composing",0,"text=☀",0,0)->Flags|=LA_UI_FLAGS_NO_CONFIRM;
                 laUiItem* cmp=laOnConditionThat(uil,c,laPropExpression(0,"la.windows.use_composing"));{
                     muil = laMakeMenuPageEx(uil, c, "⯆",LA_UI_FLAGS_NO_CONFIRM);{ mc = laFirstColumn(muil);
@@ -1355,6 +1361,19 @@ void laui_Screen(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *U
     laShowItem(uil,cr,This,"description");
     laEndCondition(uil,b);
 }
+void laui_ProofingProfile(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *UNUSED, int context){
+    laColumn* c=laFirstColumn(uil); laSplitColumn(uil,c,0.25); laColumn*cl,*cr; cl=laLeftColumn(c,1); cr=laRightColumn(c,0);
+
+    laShowItem(uil,cl,This,"__move");
+    laUiItem* b=laBeginRow(uil,cr,0,0);
+    laUiItem* bb=laOnConditionToggle(uil,cr,0,0,0,0,0);{ strSafeSet(&bb->ExtraInstructions,"icon=🖉;");
+        laShowItem(uil,cr,This,"name")->Expand=1;
+    }laElse(uil,bb);{
+        laShowItemFull(uil,cr,This,"name",LA_WIDGET_STRING_PLAIN,0,0,0)->Expand=1;
+    }laEndCondition(uil,bb);
+    laShowItem(uil,cr,This,"remove")->Flags|=LA_UI_FLAGS_ICON;
+    laEndRow(uil,b);
+}
 
 void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorInst, laColumn *ExtraColumns, int context){
     laColumn* c = laFirstColumn(uil),*cl,*cr; laSplitColumn(uil,c,0.5);cl=laLeftColumn(c,0);cr=laRightColumn(c,0);
@@ -1416,16 +1435,32 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
             laShowItem(muil, mcr, &UP->PP, "color_picker_gamma");
             laShowItem(muil, mcr, &UP->PP, "enable_color_management")->Flags|=LA_UI_FLAGS_CHECKBOX;
 
-#ifndef LAGUI_ANDROID
             laUiItem* bb=laOnConditionThat(muil,mc,laPropExpression(&UP->PP,"enable_color_management"));{
-                laUiItem*bbr=laBeginRow(muil,mc,0,0);
-                laShowLabel(muil, mc, "Per screen config:", 0, 0)->Expand=1;
-                laShowItem(muil,mc,0,"LA_refresh_screens")->Flags|=LA_UI_FLAGS_ICON;
+#ifndef LAGUI_ANDROID
+                laShowSeparator(muil,mc)->Flags|=LA_UI_FLAGS_NO_DECAL;
+                laShowSeparator(muil,mcl);
+                laShowSeparator(muil,mc)->Flags|=LA_UI_FLAGS_NO_DECAL;
+                laShowLabel(muil, mcl, "Per screen config", 0, 0)->Flags|=LA_TEXT_ALIGN_RIGHT;
+                laUiItem*bbr=laBeginRow(muil,mcr,0,0);
                 laShowItemFull(muil, mcr, &UP->PP, "auto_switch_color_space",0,"text=Auto Switch",0,0);
+                laShowItem(muil,mcr,0,"LA_refresh_screens")->Flags|=LA_UI_FLAGS_ICON;
                 laEndRow(muil,bbr);
-                laShowItemFull(muil, mc, &UP->PP, "screens",0,0,laui_Screen,0);
-            }laEndCondition(muil,bb);
+                laShowItemFull(muil, mcr, &UP->PP, "screens",0,0,laui_Screen,0);
 #endif
+
+                laShowSeparator(muil,mc)->Flags|=LA_UI_FLAGS_NO_DECAL;
+                laShowSeparator(muil,mcl);
+                laShowSeparator(muil,mc)->Flags|=LA_UI_FLAGS_NO_DECAL;
+                laShowLabel(muil, mcl, "Soft Proofing", 0, 0)->Flags|=LA_TEXT_ALIGN_RIGHT;
+                laUiItem*bs=laBeginRow(muil,mcr,0,0);
+                laShowItem(muil,mcr,0,"LA_new_proofing_profile");
+                laEndRow(muil,bs);
+                laUiItem* noproof=laOnConditionThat(muil,mc,laNot(laPropExpression(0,"la.user_preferences.proofing_profiles")));{
+                    laShowLabel(muil,mcr,"No icc profiles for soft proofing has been loaded.",0,0)->Flags|=LA_TEXT_LINE_WRAP;
+                }laElse(muil,noproof);{
+                    laShowItemFull(muil, mcr, &UP->PP, "proofing_profiles",0,0,laui_ProofingProfile,0);
+                }laEndCondition(muil,noproof);
+            }laEndCondition(muil,bb);
 
             laShowSeparator(muil, mc);
 

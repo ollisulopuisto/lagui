@@ -336,6 +336,14 @@ STRUCTURE(laProgressDisplay){
     int Called,Shown;
 };
 
+STRUCTURE(laProofingLUT){
+    laListItem Item;
+    laSafeString* Name;
+    uint8_t* TablesRGB; // 33 points
+    uint8_t* TableClay; // 33 points
+    uint8_t* TableD65P3; // 33 points
+};
+
 STRUCTURE(laInitArguments){
     int GLMajor,GLMinor,BufferSamples;
     int GLESMajor,GLESMinor;
@@ -356,6 +364,7 @@ NEED_STRUCTURE(laInputMappingBundle);
 
 #define LA_LUT_PRECISION 33
 #define LA_LUT_PIXCOUNT (LA_LUT_PRECISION * LA_LUT_PRECISION * LA_LUT_PRECISION)
+#define LA_LUT_VAL (LA_LUT_PRECISION-1)
 
 STRUCTURE(LA){
     laListItem Hyper;
@@ -384,6 +393,7 @@ STRUCTURE(LA){
     laListHandle Windows;
     laListHandle WastedPanels;
     laListHandle Screens;
+    laListHandle ProofingLUTs;
     int AutoSwitchColorSpace;
 
     laConfirmData *InvokeConfirmData;

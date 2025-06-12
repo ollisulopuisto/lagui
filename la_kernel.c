@@ -1024,6 +1024,10 @@ void la_InitProgressWindow(){
 #endif
 }
 
+void la_InitProofingLut(){
+
+}
+
 void laSetFontFolderPath(char* absolute){
     strcpy(MAIN.SysFontDir,absolute); int len=strlen(MAIN.SysFontDir);
     if(MAIN.SysFontDir[len-1]!='/'){ MAIN.SysFontDir[len]='/'; MAIN.SysFontDir[len+1]=0; }
@@ -1451,9 +1455,9 @@ int laGetReadyWith(laInitArguments* ia){
 
     if(MAIN.InitArgs.EnableLogStdOut){ MAIN.EnableLogStdOut=1; }
 
-    laSetProofingLut(DATA_LUT_PROOF_SRGB, 0);
-    laSetProofingLut(DATA_LUT_PROOF_CLAY, 1);
-    laSetProofingLut(DATA_LUT_PROOF_D65P3, 2);
+    //laSetProofingLut(DATA_LUT_PROOF_SRGB, 0);
+    //laSetProofingLut(DATA_LUT_PROOF_CLAY, 1);
+    //laSetProofingLut(DATA_LUT_PROOF_D65P3, 2);
 
     logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;
@@ -2387,6 +2391,7 @@ void la_RefreshProofingLut(){
     tnsEnableShaderv(T->immShader);
     tnsShader* s = T->immShader;
     if(!MAIN.ProofingLUT[table] || !MAIN.CurrentWindow->OutputProofing){
+        if(!MAIN.ProofingLUT[table]){ MAIN.CurrentWindow->OutputProofing=0; }
         return;
     }
 

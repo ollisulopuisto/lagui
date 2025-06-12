@@ -17,6 +17,7 @@
 */
 
 #include "../la_5.h"
+#include "lcms2.h"
 
 extern LA MAIN;
 extern struct _tnsMain *T;
@@ -2644,7 +2645,6 @@ int OPINV_RemoveScreenConfig(laOperator *a, laEvent *e){
     laEnableYesNoPanel(a, 0, "Confirm?", "Will remove this screen entry", e->x, e->y, 200, e);
     return LA_RUNNING;
 }
-
 int OPMOD_RemoveScreenConfig(laOperator *a, laEvent *e){
     if(!a->This || !a->This->EndInstance) return LA_FINISHED; laScreen* s=a->This->EndInstance;
     if(a->ConfirmData){
@@ -2656,6 +2656,109 @@ int OPMOD_RemoveScreenConfig(laOperator *a, laEvent *e){
     return LA_FINISHED;
 }
 
+static cmsHPROFILE la_CreateProfileClay(){
+    cmsToneCurve* Gamma[3]; cmsHPROFILE hProfile; cmsCIExyY D65;
+    cmsCIExyYTRIPLE Primaries = { {0.64, 0.33, 1 }, {0.21, 0.71, 1 }, {0.15, 0.06, 1 } };
+    Gamma[0] = Gamma[1] = Gamma[2] = cmsBuildGamma(0, 2.19921875);
+    cmsWhitePointFromTemp(&D65, 6504);
+    hProfile = cmsCreateRGBProfile(&D65, &Primaries, Gamma);
+    cmsFreeToneCurve(Gamma[0]);
+    return hProfile;
+}
+static cmsHPROFILE la_CreateProfileD65P3(){
+    cmsToneCurve* Gamma[3]; cmsHPROFILE hProfile; cmsCIExyY D65;
+    cmsCIExyYTRIPLE Primaries = { {0.680,0.320,1.0}, {0.265,0.690,1.0}, {0.150,0.060,1.0} };
+    cmsFloat64Number srgb_parameters[5] = { 2.4, 1.0 / 1.055,  0.055 / 1.055, 1.0 / 12.92, 0.04045 };
+    Gamma[0] = Gamma[1] = Gamma[2] = cmsBuildParametricToneCurve(NULL, 4, srgb_parameters);
+    cmsWhitePointFromTemp(&D65, 6504);
+    hProfile = cmsCreateRGBProfile(&D65, &Primaries, Gamma);
+    cmsFreeToneCurve(Gamma[0]);
+    return hProfile;
+}
+static int la_InitProofLUT(void** lut, cmsHPROFILE cmyk_profile, cmsHPROFILE rgb_profile){
+    cmsHTRANSFORM htransform=cmsCreateProofingTransform(rgb_profile,TYPE_RGB_DBL,rgb_profile,TYPE_RGB_8,cmyk_profile,
+        INTENT_ABSOLUTE_COLORIMETRIC,INTENT_ABSOLUTE_COLORIMETRIC,cmsFLAGS_HIGHRESPRECALC|cmsFLAGS_SOFTPROOFING|cmsFLAGS_NOOPTIMIZE);
+    if(!htransform){ (*lut)=0; return 0; }
+    real data[LA_LUT_PIXCOUNT*3];
+    real cmyk8[LA_LUT_PIXCOUNT*4];
+    int prec=LA_LUT_PRECISION;
+    for(int i=0;i<prec;i++){
+        int counti=i*prec*prec;
+        for(int j=0;j<prec;j++){
+            int countj=j*prec;
+            for(int k=0;k<prec;k++){
+                real* p=&data[(counti+countj+k)*3];
+                p[0]=((real)i)/LA_LUT_VAL; p[1]=((real)j)/LA_LUT_VAL; p[2]=((real)k)/LA_LUT_VAL;
+            }
+        }
+    }
+
+    *lut=malloc(sizeof(char)*3*LA_LUT_PIXCOUNT);
+    char* table = *lut;
+    cmsDoTransform(htransform,data,table,LA_LUT_PIXCOUNT);
+}
+static int la_LoadProofingICC(char* path){
+    cmsHPROFILE cmyk = cmsOpenProfileFromFile(path,"r");
+    cmsHPROFILE srgb = cmsCreate_sRGBProfile();
+    cmsHPROFILE clay = la_CreateProfileClay();
+    cmsHPROFILE d65p3 = la_CreateProfileD65P3();
+    char* lut1,*lut2,*lut3;
+    la_InitProofLUT(&lut1,cmyk,srgb); if(!lut1){ return 0; }
+    la_InitProofLUT(&lut2,cmyk,srgb); if(!lut2){ free(lut1); return 0; }
+    la_InitProofLUT(&lut3,cmyk,srgb); if(!lut3){ free(lut1);free(lut2); return 0; }
+
+    laProofingLUT *pl=memAcquire(sizeof(laProofingLUT));
+    char* name=strGetLastSegment(path,LA_PATH_SEP);
+    strSafeSet(&pl->Name,name);
+    pl->TablesRGB=lut1; pl->TableClay=lut2; pl->TableD65P3=lut3;
+
+    laSetProofingLut(lut1,0); laSetProofingLut(lut2,1); laSetProofingLut(lut3,2);
+
+    lstAppendItem(&MAIN.ProofingLUTs,pl);
+    return 1;
+}
+static void la_RemoveProofingProfile(laProofingLUT* pl){
+    laProofingLUT* npl=pl->Item.pNext?pl->Item.pNext:pl->Item.pPrev;
+    free(pl->TablesRGB); free(pl->TableClay); free(pl->TableD65P3);
+    strSafeDestroy(&pl->Name); lstRemoveItem(&MAIN.ProofingLUTs,pl); memFree(pl);
+    if(npl){
+        laSetProofingLut(npl->TablesRGB,0); laSetProofingLut(npl->TableClay,1); laSetProofingLut(npl->TableD65P3,2);
+    }else{
+        laSetProofingLut(0,0); laSetProofingLut(0,1); laSetProofingLut(0,2);
+    }
+}
+int OPINV_NewProofingLUT(laOperator *a, laEvent *e){
+    laInvoke(a, "LA_file_dialog", e, 0, "filter_extensions=icc;use_extension=icc", 0);
+    return LA_RUNNING;
+}
+int OPMOD_NewProofingLUT(laOperator *a, laEvent *e){
+    if(a->ConfirmData){
+        if(a->ConfirmData->Mode==LA_CONFIRM_OK){
+            if(a->ConfirmData->StrData){
+                if(!la_LoadProofingICC(a->ConfirmData->StrData)){
+                    laEnableMessagePanel(a,0,"Error","Could not load this color profile to use for proofing.",e->x,e->y,LA_RH*15,e);
+                }
+            }
+        }
+        return LA_FINISHED;
+    }
+    return LA_RUNNING;
+}
+int OPINV_RemoveProofingLUT(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance) return LA_FINISHED;
+    laEnableYesNoPanel(a, 0, "Confirm?", "Will remove this profile", e->x, e->y, 200, e);
+    return LA_RUNNING;
+}
+int OPMOD_RemoveProofingLUT(laOperator *a, laEvent *e){
+    if(!a->This || !a->This->EndInstance) return LA_FINISHED; laProofingLUT* pl=a->This->EndInstance;
+    if(a->ConfirmData){
+        if(a->ConfirmData->Mode == LA_CONFIRM_OK){
+            la_RemoveProofingProfile(pl); laNotifyUsers("la.user_preferences.proofing_profiles");
+        }
+        return LA_FINISHED;
+    }
+    return LA_FINISHED;
+}
 
 int OPINV_OpenInternetLink(laOperator *a, laEvent *e){
     char *link = strGetArgumentString(a->ExtraInstructionsP, "link");
@@ -2894,4 +2997,7 @@ void la_RegisterBuiltinOperators(){
     
     laCreateOperatorType("LA_delete_theme", "Delete Theme", "Delete a theme", 0, 0, 0, OPINV_DeleteTheme, OPMOD_DeleteTheme, U'🞫', LA_ACTUATOR_SYSTEM);
     laCreateOperatorType("LA_new_theme", "New Theme", "Create a new theme", 0, 0, 0, OPINV_NewTheme, 0, U'🞧', LA_ACTUATOR_SYSTEM);
+
+    laCreateOperatorType("LA_new_proofing_profile", "New Proofing Profile", "Load an CMYK type icc color profile for soft proofing", 0, 0, 0, OPINV_NewProofingLUT, OPMOD_NewProofingLUT, U'🞧', LA_ACTUATOR_SYSTEM);
+    laCreateOperatorType("LA_remove_proofing_profile", "Remove Proofing Profile", "Remove this proofing profile", 0, 0, 0, OPINV_RemoveProofingLUT, OPMOD_RemoveProofingLUT, U'🞫', LA_ACTUATOR_SYSTEM);
 }

@@ -22,6 +22,7 @@ find_package(OpenGL REQUIRED)
 find_package(X11 REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(GLEW REQUIRED)
+find_package(LCMS2 REQUIRED)
 find_package(PNG)
 find_package(LuaJIT)
 
@@ -47,6 +48,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${GLEW_LIBRARIES}
         ${LAGUI_GL_LIB}
         ${FREETYPE_LIBRARIES}
+        ${LCMS2_LIBRARIES}
         ${X11_Xfixes_LIB}
         ${X11_Xrandr_LIB}
         m X11 Xi Xcursor
@@ -62,6 +64,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux")
         ${X11_INCLUDE_DIR}
         ${GLEW_INCLUDE_PATH}
         ${FREETYPE_INCLUDE_DIRS}
+        ${LCMS2_INCLUDE_DIR}
         ${LAGUI_INCLUDE_DIRS}
         CACHE INTERNAL "Include dirs of LaGUI and dependencies"
     )
@@ -79,6 +82,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${OPENGL_LIBRARY}
         ${FREETYPE_LIBRARIES}
         ${CMAKE_DL_LIBS}
+        ${LCMS2_LIBRARIES}
         Threads::Threads
         lagui shlwapi Shcore Imm32
         CACHE INTERNAL "LaGUI shared libs"
@@ -87,6 +91,7 @@ elseif (CMAKE_SYSTEM_NAME MATCHES "Windows")
         ${CMAKE_SOURCE_DIR}
         ${GLEW_INCLUDE_PATH}
         ${FREETYPE_INCLUDE_DIRS}
+        ${LCMS2_INCLUDE_DIR}
         ${LAGUI_INCLUDE_DIRS}
         CACHE INTERNAL "Include dirs of LaGUI and dependencies"
     )

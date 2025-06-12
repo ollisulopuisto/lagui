@@ -199,7 +199,7 @@ static const char *entries[]={
 "Thumbnail","Miniatura",
 "Backups","Respaldos",
 "Auto Switch","Auto Conmutar",
-"Per screen config:","Configuración por Monitor:",
+"Per screen config","Configuración por Monitor",
 "Will remove input mapping","Quitará mapeo de entrada",
 "Will remove this key map entry","Quitará este mapeo de tecla de entrada",
 "Select Signal","Seleccione Señal",
