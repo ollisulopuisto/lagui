@@ -1217,7 +1217,7 @@ void laui_ManagedPropInstance(laUiList *uil, laPropPack *Base, laPropPack *Opera
         if(p->PropertyType!=LA_PROP_SUB || p->UDFIsRefer) continue;
         la_EnsureSubTarget(p,0); 
         if(p->SubProp &&p->SubProp->Hyper!=2 &&(!p->UDFIsSingle)) continue;
-        if(p->UDFNoCreate || p->UDFHideInSave) continue;
+        if(p->UDFNoCreate || p->UDFHideInSave || p->UDFIsSingle) continue;
         if(p==pc->SaverDummy){
             laShowItem(uil,cl,Base,"__single_saver_dummy.__modified");
             laShowItem(uil,crl,Base,"identifier")->Flags|=LA_UI_FLAGS_PLAIN;
@@ -2012,7 +2012,7 @@ void laget_ToolboxPanelExtraInfo(laPanel* panel, char* content, char** here){
     }
 }
 void laset_ToolboxPanelExtraInfo(laPanel* panel, char* content){
-    laStringSplitor* ss; strMakeInstructions(&ss,content); if(!ss) return;
+    laStringSplitor* ss=0; strMakeInstructions(&ss,content); if(!ss) return;
     laInputMapping* im=0; int layout=0; laEnumProp *ep; laSubProp *sp; char* value;
     if(value=strGetArgumentString(ss,"toolbox")){ im=laFindToolbox(value); }
     if(value=strGetArgumentString(ss,"layout")){ sscanf(value,"%d",&layout); }
@@ -2048,7 +2048,7 @@ void laui_Toolbox(laUiList *uil, laPropPack *This, laPropPack *Extra, laColumn *
             laShowSeparator(muil,mc)->Expand=1;
             laShowItem(muil, mc, This, "hide")->Flags|=LA_UI_FLAGS_ICON;
             laShowItem(muil, mc, This, "dock")->Flags|=LA_UI_FLAGS_ICON;
-            laShowItemFull(muil, mc, This, "close",0,"text=Close Toolbox",0,0);
+            laShowItemFull(muil, mc, This, "close",0,"text=Close Toolbox",0,0)->Flags|=LA_UI_FLAGS_NO_CONFIRM;
         }laEndRow(muil,b0);
         laShowLabel(muil,mc,"Select a toolbox:",0,0)->Flags|=LA_TEXT_MONO;
         laShowItemFull(muil,mc,Extra,"toolbox",LA_WIDGET_COLLECTION,0,laui_IdentifierOnly,0);

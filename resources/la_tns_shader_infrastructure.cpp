@@ -47,7 +47,7 @@ std::string tnsEnsureShaderCommomsLib(std::string in, std::string lib, std::stri
     return str;
 }
 int tnsCheckShaderCompileStatus(GLuint shader_object, char* name){
-    int status=0; char error[65536]={0};
+    int status=0; char error[512]={0};
     glGetShaderiv(shader_object, GL_COMPILE_STATUS, &status);
     if (status == GL_FALSE){
         glGetShaderInfoLog(shader_object, sizeof(error), 0, error); logPrintNew("%s shader error:\n%s\n",name?name:"(unnamed)",error);
@@ -58,7 +58,7 @@ int tnsCheckShaderCompileStatus(GLuint shader_object, char* name){
     return 1;
 }
 int tnsCheckProgramLinkStatus(GLuint program_object, char* name){
-    int status=0; char error[65536]={0};
+    int status=0; char error[512]={0};
     glGetProgramiv(program_object, GL_LINK_STATUS, &status);
     if (status == GL_FALSE){
         glGetProgramInfoLog(program_object, sizeof(error), 0, error); logPrintNew("%s program Linking error:\n%s\n",name?name:"(unnamed)",error);

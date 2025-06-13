@@ -2367,7 +2367,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
     laListHandle Locals = {0};
     laGeneralUiExtraData *uid = a->CustomData;
 
-    if( MAIN.DockingPanel==p ){return LA_FINISHED; }//unlikely
+    if( MAIN.DockingPanel==p ){ return LA_FINISHED; }//unlikely
 
     int IsClose=laIsCloseToPanel(p,x,y);
     int IsIn=laIsInPanel(p, x, y);

@@ -5818,8 +5818,9 @@ void la_InitRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt){
     ri->MaxB=ui->TU;
 }
 void la_AddRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt, int H, int WaitAnimation){
-    laRowNode* rn=CreateNew(laRowNode);
-    rn->LP=LA_M;rn->RP=LA_M;
+    laRowNode* rn=CreateNew(laRowNode); int margin=LA_M;
+    if(ui->Flags&LA_UI_FLAGS_NO_GAP){ margin=0; }
+    rn->LP=margin;rn->RP=margin;
     rn->GotW = (ui->Type->GetMinWidth?ui->Type->GetMinWidth(ui):(LA_RH));
     rn->ui=ui;
     rn->H=H;
@@ -5836,7 +5837,7 @@ void la_AddRowNode(laRowInfo* ri, laUiItem* ui, laBoxedTheme* bt, int H, int Wai
     ri->ExpandAccum+=ui->Expand;
     ri->CountElements++;
     if(ui->Expand){ri->Expand=1;}
-    if(ri->U+H+LA_M>ri->MaxB){ri->MaxB=ri->U+H+LA_M;}
+    if(ri->U+H+margin>ri->MaxB){ri->MaxB=ri->U+H+margin;}
 }
 int la_ShrinkableRowElements(laRowInfo* ri){
     int count=0;
