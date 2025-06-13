@@ -394,6 +394,9 @@ STRUCTURE(LA){
     laListHandle WastedPanels;
     laListHandle Screens;
     laListHandle ProofingLUTs;
+    laProofingLUT* CurrentProofingLUT;
+    GLuint LutTexture;
+    int LutNeedsRefreshing;
     int AutoSwitchColorSpace;
 
     laConfirmData *InvokeConfirmData;
@@ -682,10 +685,6 @@ STRUCTURE(LA){
     laGetBaseNodeTypeF ExtraGetInputNodeType;
     laGetBaseNodeTypeF ExtraGetDriverNodeType;
 
-    void* ProofingLUT[3]; //srgb/clay/d65p3
-    int LutNeedsRefreshing, CurrentLut;
-    GLuint LutTexture;
-
     //laHash256 RootNodes;
     //LLVMContextRef llvmContext;
     //LLVMModuleRef llvmModule;
@@ -905,10 +904,6 @@ extern laPropContainer* LA_PROP_SOCKET_SOURCE;
 extern laPropContainer* LA_PROP_SOCKET_OUT;
 extern laPropContainer* LA_PC_RACK_PAGE;
 extern laProp* LA_PROP_CONTROLLER;
-
-extern unsigned char DATA_LUT_PROOF_SRGB[];
-extern unsigned char DATA_LUT_PROOF_CLAY[];
-extern unsigned char DATA_LUT_PROOF_D65P3[];
 
 #define LA_UI_NORMAL  0
 #define LA_UI_ACTIVE   (1<<0)
@@ -2416,7 +2411,8 @@ void laAddExtraPreferencePage(const char* name, laUiDefineFunc Func);
 void laSetFrameCallbacks(laPreFrameF PreFrame, laPreDrawF PreDraw, laPostFrameF PostFrame);
 void laSetCleanupCallback(laCleanupF Cleanup);
 void laSetInputProcessCallback(laInputProcessF InputProcess);
-void laSetProofingLut(void* data, int which);
+void laSetProofingLut(laProofingLUT* pl);
+int laLoadProofingICC(char* path);
 void laSetMenuBarTemplates(laUiDefineFunc MenuButtons, laUiDefineFunc MenuExtras, const char* ProgramName);
 void laSetAboutTemplates(laUiDefineFunc AboutContent, laUiDefineFunc AboutVersion, laUiDefineFunc AboutAuthor);
 void laSetPreferenceTemplates(laUiDefineFunc PreferencePageDisplay, laUiDefineFunc PreferencePageInput, laUiDefineFunc PreferencePageResource, laUiDefineFunc PreferencePageTheme);

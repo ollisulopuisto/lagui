@@ -1729,7 +1729,7 @@ laStringSplitor *strSplitPath(const char *path,char terminator){
     char *pivot = path;
     char *temp_result;
     char Type = terminator?terminator:'.';
-    char NextType = '.';
+    char NextType = terminator?terminator:'.';
 
     if (!path || !path[0]) return 0;
 

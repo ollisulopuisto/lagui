@@ -446,7 +446,7 @@ laFileBrowser *la_FileBrowserInit(laOperator *a){
 
     if (strArgumentMatch(a->ExtraInstructionsP, "select", "folder")){ fb->SelectFolder = LA_FILE_SELECT_FOLDER; }
     if (strArgumentMatch(a->ExtraInstructionsP, "warn_file_exists", "true")){ fb->WarnFileExists = 1; }
-    if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_extensions"))){ fb->ss_filter_extensions=strSplitPath(arg,','); }
+    if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_extensions"))){ fb->ss_filter_extensions=strSplitPath(arg,'.'); }
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "use_extension"))){ strcpy(fb->UseExtension, arg); }
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "filter_type"))){ sscanf(arg,"%d",&fb->FilterType); }
     if ((arg=strGetArgumentString(a->ExtraInstructionsP, "use_type"))){ sscanf(arg,"%d",&fb->UseType); }
@@ -2697,7 +2697,7 @@ static int la_InitProofLUT(void** lut, cmsHPROFILE cmyk_profile, cmsHPROFILE rgb
     char* table = *lut;
     cmsDoTransform(htransform,data,table,LA_LUT_PIXCOUNT);
 }
-static int la_LoadProofingICC(char* path){
+int laLoadProofingICC(char* path){
     cmsHPROFILE cmyk = cmsOpenProfileFromFile(path,"r");
     cmsHPROFILE srgb = cmsCreate_sRGBProfile();
     cmsHPROFILE clay = la_CreateProfileClay();
@@ -2712,30 +2712,25 @@ static int la_LoadProofingICC(char* path){
     strSafeSet(&pl->Name,name);
     pl->TablesRGB=lut1; pl->TableClay=lut2; pl->TableD65P3=lut3;
 
-    laSetProofingLut(lut1,0); laSetProofingLut(lut2,1); laSetProofingLut(lut3,2);
-
     lstAppendItem(&MAIN.ProofingLUTs,pl);
+    laSetProofingLut(pl);
     return 1;
 }
 static void la_RemoveProofingProfile(laProofingLUT* pl){
     laProofingLUT* npl=pl->Item.pNext?pl->Item.pNext:pl->Item.pPrev;
     free(pl->TablesRGB); free(pl->TableClay); free(pl->TableD65P3);
     strSafeDestroy(&pl->Name); lstRemoveItem(&MAIN.ProofingLUTs,pl); memFree(pl);
-    if(npl){
-        laSetProofingLut(npl->TablesRGB,0); laSetProofingLut(npl->TableClay,1); laSetProofingLut(npl->TableD65P3,2);
-    }else{
-        laSetProofingLut(0,0); laSetProofingLut(0,1); laSetProofingLut(0,2);
-    }
+    laSetProofingLut(npl);
 }
 int OPINV_NewProofingLUT(laOperator *a, laEvent *e){
-    laInvoke(a, "LA_file_dialog", e, 0, "filter_extensions=icc;use_extension=icc", 0);
+    laInvoke(a, "LA_file_dialog", e, 0, "filter_extensions=icc.icm", 0);
     return LA_RUNNING;
 }
 int OPMOD_NewProofingLUT(laOperator *a, laEvent *e){
     if(a->ConfirmData){
         if(a->ConfirmData->Mode==LA_CONFIRM_OK){
             if(a->ConfirmData->StrData){
-                if(!la_LoadProofingICC(a->ConfirmData->StrData)){
+                if(!laLoadProofingICC(a->ConfirmData->StrData)){
                     laEnableMessagePanel(a,0,"Error","Could not load this color profile to use for proofing.",e->x,e->y,LA_RH*15,e);
                 }
             }

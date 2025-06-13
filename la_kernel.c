@@ -1455,10 +1455,6 @@ int laGetReadyWith(laInitArguments* ia){
 
     if(MAIN.InitArgs.EnableLogStdOut){ MAIN.EnableLogStdOut=1; }
 
-    //laSetProofingLut(DATA_LUT_PROOF_SRGB, 0);
-    //laSetProofingLut(DATA_LUT_PROOF_CLAY, 1);
-    //laSetProofingLut(DATA_LUT_PROOF_D65P3, 2);
-
     logPrintNew("Initialization Completed\n");
     MAIN.InitDone=1;
 
@@ -2376,30 +2372,34 @@ void la_RefreshThemeColor(laTheme* th){
     }
 }
 
-void laSetProofingLut(void* data, int which){
-    TNS_CLAMP(which,0,2);
-    MAIN.ProofingLUT[which]=data;
+void laSetProofingLut(laProofingLUT* pl){
+    MAIN.CurrentProofingLUT = pl;
     MAIN.LutNeedsRefreshing=1;
 }
 void la_RefreshProofingLut(){
     if(!MAIN.CurrentWindow) return;
     int table = MAIN.CurrentWindow->OutputColorSpace;
 
-    if(MAIN.CurrentLut != table+1){ MAIN.LutNeedsRefreshing=1; }
     if(!MAIN.LutNeedsRefreshing) return;
 
     tnsEnableShaderv(T->immShader);
     tnsShader* s = T->immShader;
-    if(!MAIN.ProofingLUT[table] || !MAIN.CurrentWindow->OutputProofing){
-        if(!MAIN.ProofingLUT[table]){ MAIN.CurrentWindow->OutputProofing=0; }
-        return;
+    if(!MAIN.CurrentProofingLUT){ MAIN.CurrentProofingLUT=MAIN.ProofingLUTs.pFirst; }
+    if(!MAIN.CurrentProofingLUT || !MAIN.CurrentWindow->OutputProofing){ MAIN.CurrentWindow->OutputProofing=0; return; }
+    char* tabledata=0;
+    switch(table){
+        default:
+        case 0: tabledata=MAIN.CurrentProofingLUT->TablesRGB; break;
+        case 1: tabledata=MAIN.CurrentProofingLUT->TableClay; break;
+        case 2: tabledata=MAIN.CurrentProofingLUT->TableD65P3; break;
     }
+    if(!tabledata){ MAIN.CurrentWindow->OutputProofing=0; return; }
 
     if(!MAIN.LutTexture) glGenTextures(1, &MAIN.LutTexture);
     tnsActiveTexture(GL_TEXTURE3);
     glBindTexture(GL_TEXTURE_3D, MAIN.LutTexture);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage3D(GL_TEXTURE_3D,0,GL_RGB,LA_LUT_PRECISION,LA_LUT_PRECISION,LA_LUT_PRECISION,0,GL_RGB, GL_UNSIGNED_BYTE,MAIN.ProofingLUT[table]);
+    glTexImage3D(GL_TEXTURE_3D,0,GL_RGB,LA_LUT_PRECISION,LA_LUT_PRECISION,LA_LUT_PRECISION,0,GL_RGB, GL_UNSIGNED_BYTE,tabledata);
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
@@ -2407,7 +2407,6 @@ void la_RefreshProofingLut(){
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     //glBindTexture(GL_TEXTURE_3D,0);
     tnsActiveTexture(GL_TEXTURE0);
-    MAIN.CurrentLut = table+1;
     MAIN.LutNeedsRefreshing=0;
 }
 
