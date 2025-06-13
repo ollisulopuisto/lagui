@@ -1776,6 +1776,12 @@ void laInputMappingUpdateSignal(laInputMappingEntry* ime){
     char* signal = SSTR(ime->Signal);
     laCustomSignal *cs=laFindSignal(signal); if(cs){ ime->SignalValue=cs->Signal; }else{ ime->SignalValue=0;}
 }
+laInputMapping* laFindToolbox(char* Name){
+    for(laInputMapping* im=MAIN.InputMapping->Toolboxes.pFirst;im;im=im->Item.pNext){
+        if(strSame(Name,SSTR(im->Name))) return im;
+    }
+    return 0;
+}
 laInputMapping* laNewInputMapping(char* Name){
     laInputMapping* im=memAcquireHyper(sizeof(laInputMapping)); lstAppendItem(&MAIN.InputMapping->InputMappings,im);
     memAssignRef(MAIN.InputMapping,&MAIN.InputMapping->CurrentInputMapping,im);
@@ -3579,7 +3585,7 @@ laPanel* laTearOffPanel(laBlock* b, laPanel* p_if_set){
     lstRemoveItem(&b->Panels, p);
     if(!b->CurrentPanel && b->parent){ b=b->parent; laCombineChildBlocks(b); }
 
-    if(!p->TitleBar.UiItems.pFirst){
+    if((!p->TitleBar.UiItems.pFirst) && p->PanelTemplate &&(!(p->PanelTemplate->Flags&LA_TEMPLATE_FLAGS_NO_DECORATION))){
         laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, p->PanelTemplate?p->PanelTemplate->Header:0);
     }
 
@@ -3750,7 +3756,7 @@ laPanel *laCreateTopPanel(laWindow *w, char *template_id, int X, int Y, int W, i
 
     laPlacePanelForCreation(p);
 
-    if(uit){
+    if(uit && (!(uit->Flags&LA_TEMPLATE_FLAGS_NO_DECORATION))){
         laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, p->PanelTemplate->Header);
     }
 
@@ -5584,6 +5590,9 @@ laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc
     if(MAIN.InitDone) lstAppendItem(&MAIN.PanelTemplates, uit); else lstAppendItem(&MAIN.InitPanelTemplates, uit);
     la_UDFAppendSharedTypePointer(Identifier, uit);
     return uit;
+}
+void laUiTemplateSetExtras(laUiTemplate *uit, int flags, laStringGetF SaveOptions, laStringSetF RestoreOptions){
+    uit->Flags=flags; uit->SaveOptions=SaveOptions; uit->RestoreOptions=RestoreOptions;
 }
 laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy){
     laCanvasTemplate *t = memAcquire(sizeof(laCanvasTemplate));

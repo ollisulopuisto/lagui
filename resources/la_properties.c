@@ -479,6 +479,12 @@ void laset_ManagerFilterInstances(void* unused, int val){
     laRedrawAllWindows();
 }
 
+void laget_PanelExtraInfo(laPanel* panel, char* content, char** here){
+    if(panel->PanelTemplate && panel->PanelTemplate->SaveOptions){
+        panel->PanelTemplate->SaveOptions(panel,content,here);
+    }
+}
+
 void lapost_PropPack(laPropPack *pp);
 void laget_ConditionNodePropPath(laUiConditionNode *ucn, char *result, char** here){
     if (!ucn->PP.Go) return;
@@ -736,7 +742,9 @@ void lapost_Panel(laPanel *p){
     if(uit&&uit->PropFunc){ uit->PropFunc(p); }
     if(uit){
         uit->Define(&p->UI, &p->PP, &p->PropLinkPP, 0, 0);
-        if(p->Mode) laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, uit->Header);
+        if(p->Mode && (!(uit->Flags&LA_TEMPLATE_FLAGS_NO_DECORATION)))
+            laui_DefaultPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, uit->Header);
+        if(uit->RestoreOptions){ uit->RestoreOptions(p,SSTR(p->ExtraInfo)); strSafeDestroy(&p->ExtraInfo); }
     }
     if(p->IsMenuPanel){ laui_DefaultMenuBarActual(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0); }
     //if(p->Title) p->TitleWidth = tnsStringGetWidth(transLate(p->Title->Ptr), 0, 0);
@@ -1140,7 +1148,6 @@ int laaction_VerifyRootObject(void* Parent, laPropContainer* ParentType, void* C
     if (ChildType==TNS_PC_MATERIAL){ return 1; }
     return 0;
 }
-
 
 void* lagetraw_ProofingData(laProofingLUT* pl, int* r_size, int* ret_is_copy){
     int single_size=LA_LUT_PIXCOUNT*3;
@@ -2100,8 +2107,7 @@ void la_RegisterInternalProps(){
             laAddSubGroup(p, "parent_block","Parent Block", "The Block That Directly Links This Panel In", "ui_block",0,0,0,offsetof(laPanel, Block), 0,0,0,0,0,0,0,LA_UDF_REFER|LA_UDF_IGNORE);
             laAddSubGroup(p, "template","Template", "Panel template", "panel_template",0,0,0,offsetof(laPanel, PanelTemplate), 0,0,0,0,0,0,0,LA_UDF_REFER);
             laAddSubGroup(p, "block", "Block", "Block reference of this panel", "ui_block",0,0,0,offsetof(laPanel, Block), 0,0,0,0,0,0,0,LA_UDF_REFER);
-            //laAddStringProperty(p, "_toolbox_name", "Toolbox Name", "Toolbox name",0,0,0,0,1,offsetof(laPanel,_ToolboxName),0,laget_PanelToolboxName,0,0,LA_READ_ONLY);
-            //laAddIntProperty(p, "_toolbox_layout", "Toolbox Layout", "Toolbox layout", 0,0,0,0,0,0,0,0,offsetof(laPanel,_ToolboxLayout),0,0,0,0,laget_PanelToolboxLayout, 0,0,0,0,0,LA_READ_ONLY);
+            laAddStringProperty(p, "extra_info", "Extra Info", "Extra property info for this particular panel",0,0,0,0,1,offsetof(laPanel,ExtraInfo),0,laget_PanelExtraInfo,0,0,LA_READ_ONLY);
         }
 
         // UI ITEM ==========================================================================================

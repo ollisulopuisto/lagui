@@ -2367,7 +2367,7 @@ int OPMOD_MenuPanel(laOperator *a, laEvent *e){
     laListHandle Locals = {0};
     laGeneralUiExtraData *uid = a->CustomData;
 
-    if(MAIN.DockingPanel){return LA_FINISHED; }
+    if( MAIN.DockingPanel==p ){return LA_FINISHED; }//unlikely
 
     int IsClose=laIsCloseToPanel(p,x,y);
     int IsIn=laIsInPanel(p, x, y);
@@ -2452,7 +2452,7 @@ int OPMOD_ModalPanel(laOperator *a, laEvent *e){
     laListHandle Locals = {0};
     laGeneralUiExtraData *uid = a->CustomData;
 
-    if(MAIN.DockingPanel){return LA_FINISHED; }
+    if( MAIN.DockingPanel==p ){return LA_FINISHED; }//unlikely
 
     if (e->type == LA_KEY_DOWN && e->key==LA_KEY_ESCAPE){
         laConfirmInt(a, 0, LA_CONFIRM_CANCEL);

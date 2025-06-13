@@ -1146,6 +1146,8 @@ STRUCTURE(laConditionUiExtraData){
     char IsTrue;
 };
 
+#define LA_TEMPLATE_FLAGS_NO_DECORATION 1
+
 STRUCTURE(laUiTemplate){
     laListItem Item;
     laSafeString *Title;
@@ -1156,6 +1158,9 @@ STRUCTURE(laUiTemplate){
     laPanelDetachedPropFunc PropFunc;
     int DefaultGLFormat;
     int DefaultW_RH,DefaultH_RH;
+    int Flags;
+    laStringGetF SaveOptions;
+    laStringSetF RestoreOptions;
     laKeyMapper KeyMap;
 };
 
@@ -1403,6 +1408,7 @@ STRUCTURE(laPanel){
 
     laSafeString *Title;
     laUiTemplate *PanelTemplate;
+    laSafeString* ExtraInfo;
 
     laPropPack PP;
     laPropStep FakePS;
@@ -2422,6 +2428,7 @@ int la_InputMappingGetKeyFromName(char* name, int* special);
 laCustomSignal* laFindSignal(char* Name);
 laCustomSignal* laFindSignalByID(int ID);
 void laInputMappingUpdateSignal(laInputMappingEntry* ime);
+laInputMapping* laFindToolbox(char* Name);
 laInputMapping* laNewInputMapping(char* Name);
 laInputMappingEntry* laNewInputMappingEntry(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, char* Signal);
 laInputMappingEntry* laNewInputMappingEntryP(laInputMapping* im, int DeviceType, int JoystickDevice, char* Key, int SpecialKeyBit, int Signal);
@@ -2610,6 +2617,7 @@ laUiTemplate *laFindUiTemplate(char *Identifier);
 void la_DestroyUiTemplate(laUiTemplate* uit);
 void la_DestroyCanvasTemplate(laCanvasTemplate* uit);
 laUiTemplate *laRegisterUiTemplate(char *Identifier, char* Title, laUiDefineFunc func,laPanelDetachedPropFunc PropFunc, laUiDefineFunc header, char* NewCategory, int DefaultGLFormat, int DefaultW_RH, int DefaultH_RH);
+void laUiTemplateSetExtras(laUiTemplate *uit, int flags, laStringGetF SaveOptions, laStringSetF RestoreOptions);
 laCanvasTemplate *laRegisterCanvasTemplate(char *Identifier, char *ForContainer, laModalFunc ExtraModal, laCanvasDrawFunc Func, laUiDrawFunc SecondDraw, laUiInitFunc CustomInit, laUiDestroyFunc CustomDestroy);
 
 laTheme *laDuplicateTheme(laTheme* from);

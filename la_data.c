@@ -893,10 +893,7 @@ void la_ClearDetachedProp(laPanel* p){
     laProp *np; while(np=lstPopItem(&p->PropLinkContainer->Props)){ free(np->Identifier); memFree(np); }
 }
 laProp *la_MakeDetachedProp(laPanel* p, const char *From, const char *Rename){
-    laIntProp *ip;
-    laFloatProp *fp;
-    laEnumProp *ep;
-    laSubProp *sp;
+    laIntProp *ip; laFloatProp *fp; laEnumProp *ep; laSubProp *sp;
 
     laPropPack TempPP = {0};
     int result = 0;
