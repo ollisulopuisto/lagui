@@ -19,6 +19,16 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"Close Toolbox", "关闭工具箱",
+"Select a toolbox:", "选择一个工具箱：",
+"Floating Panel", "浮动面板",
+"Bookmarks", "书签",
+"Operation", "操作",
+"All", "所有的",
+"Nodes:", "节点：",
+"New Proofing Profile", "打开软打样色彩配置文件",
+"Soft Proofing", "软打样",
+"Proofing", "软打样",
 "<Dummy File Unassigned>","<未指定占位文件>",
 "Lowered","凹陷",
 "Pop-up","凸起",
