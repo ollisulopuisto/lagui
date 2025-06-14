@@ -354,6 +354,7 @@ STRUCTURE(laInitArguments){
     int HasHistories;
     int HasTerminal;
     int HasAudio;
+    int HasHalftoneOption;
     int GLDebug;
     int EnableLogStdOut;
 };

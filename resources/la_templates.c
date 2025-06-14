@@ -1464,9 +1464,9 @@ void laui_UserPreference(laUiList *uil, laPropPack *Base, laPropPack *OperatorIn
 
             laShowSeparator(muil, mc);
 
-            if(MAIN.InitArgs.HasWorldObjects){
+            if(MAIN.InitArgs.HasWorldObjects || MAIN.InitArgs.HasHalftoneOption){
                 laShowLabel(muil, mc, "Viewport:", 0, 0);
-                laShowItem(muil, mcl, &UP->PP, "viewport_halftone_factor");
+                laShowItem(muil, mcr, &UP->PP, "viewport_halftone_factor");
                 laShowItem(muil, mcr, &UP->PP, "viewport_halftone_size");
                 laShowSeparator(muil, mc);
             }
