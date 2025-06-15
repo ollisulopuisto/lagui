@@ -2698,7 +2698,7 @@ static int la_InitProofLUT(void** lut, cmsHPROFILE cmyk_profile, cmsHPROFILE rgb
     cmsDoTransform(htransform,data,table,LA_LUT_PIXCOUNT);
 }
 int laLoadProofingICC(char* path){
-    cmsHPROFILE cmyk = cmsOpenProfileFromFile(path, "r"); if (!cmyk) return 0;
+    cmsHPROFILE cmyk = cmsOpenProfileFromFile(path,"r"); if(!cmyk) return 0;
     cmsHPROFILE srgb = cmsCreate_sRGBProfile();
     cmsHPROFILE clay = la_CreateProfileClay();
     cmsHPROFILE d65p3 = la_CreateProfileD65P3();

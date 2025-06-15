@@ -96,6 +96,7 @@ add_definitions(-w)
 
 if(${LAGUI_ANDROID})
     INCLUDE_DIRECTORIES(${PNG_SRC_DIR})
+    INCLUDE_DIRECTORIES(${LCMS_SRC_DIR}/../include)
     INCLUDE_DIRECTORIES(${FREETYPE_SRC_DIR}/include)
     INCLUDE_DIRECTORIES(${ANDROID_NDK}/sources/android/native_app_glue)
 endif()
@@ -106,6 +107,7 @@ include_directories(
 	${GLEW_INCLUDE_PATH}
 	${GLM_INCLUDE_PATH}
 	${FREETYPE_INCLUDE_DIRS}
+    ${LCMS_SRC_DIR}/../include
     lagui
 )
 
