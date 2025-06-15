@@ -1153,13 +1153,13 @@ void* lagetraw_ProofingData(laProofingLUT* pl, int* r_size, int* ret_is_copy){
     int single_size=LA_LUT_PIXCOUNT*3;
     *r_size=3*sizeof(char)*single_size; // 3x rgb x pixcount
     *ret_is_copy=1;
-    void* data=malloc(*r_size);
+    char* data=malloc(*r_size);
     memcpy(data,pl->TablesRGB,single_size);
     memcpy(&data[single_size],pl->TableClay,single_size);
     memcpy(&data[single_size*2],pl->TableD65P3,single_size);
     return data;
 }
-void lasetraw_ProofingData(laProofingLUT* pl, void* data, int DataSize){
+void lasetraw_ProofingData(laProofingLUT* pl, char* data, int DataSize){
     int single_size=LA_LUT_PIXCOUNT*3; if(DataSize<single_size*3) return;
     if(!pl->TablesRGB)pl->TablesRGB=malloc(single_size);   memcpy(pl->TablesRGB,data,single_size);
     if(!pl->TableClay)pl->TableClay=malloc(single_size);   memcpy(pl->TableClay,&data[single_size],single_size);
