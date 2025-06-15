@@ -993,6 +993,8 @@ void laClearSaveProp();
 
 int laRegisterModifications(int ReturnIfAnyMod, int ReturnIfAnyEmpty, int* rempty, int RegisterToUDF);
 
+void* laGetInstanceViaNUID(char *NUID, int LoadFileIfFound);
+
 laUDF *laOpenUDF(char *FileName, int ReadToMemory, laUDFRegistry* ReadRegistryRef, laManagedUDF** UseManaged);
 void laCloseUDF(laUDF *udf);
 void laExtractProp(laUDF *udf, char* Path);
@@ -1002,7 +1004,6 @@ int laExtractQuickRaw(FILE* fp, char* path, uint8_t** buf, size_t* size);
 
 int laLoadHyperResources(char* uid_search);
 
-laUDFOwnHyperItem* laFindHyperItem(laPropContainer* pc, char* uid);
 laUDFRegistry* laFindUDFRegistry(char* Path);
 laUDFRegistry* laCreateUDFRegistry(char* Path);
 void laClearUDFRegistries();
