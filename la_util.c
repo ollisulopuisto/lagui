@@ -1414,6 +1414,11 @@ void memDestroyPool(laMemoryPool *mph){
 // Leave memory in an temporary place and if when push difference these are still not acquired, free them.
 void memLeave(void *Data){
     laListHandle* l=hsh65536DoHashLongPtr(MAIN.DBInstMemLeft,Data); lstAppendPointer(l,Data);
+    int level; void* head = memGetHead(Data, &level);
+    laMemoryPoolPart *mp;
+    if(level==2) { mp = ((laMemNodeHyper*)head)->InPool; laDataBlockNoLongerExists(Data,&((laMemNodeHyper*)head)->Users);
+        laListHandle* l=hsh65536DoHashNUID(&MAIN.DBInst2,((laMemNodeHyper*)head)->NUID.String); lstRemoveItem(l,head);}
+    if(level==1) { mp = ((laMemNode*)head)->InPool; laDataBlockNoLongerExists(Data,&((laMemNode*)head)->Users); }
 }
 void memTake(void *Data){
     laListHandle* l=hsh65536DoHashLongPtr(MAIN.DBInstMemLeft,Data); lstRemovePointer(l,Data);
