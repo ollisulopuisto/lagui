@@ -357,6 +357,7 @@ STRUCTURE(laInitArguments){
     int HasHalftoneOption;
     int GLDebug;
     int EnableLogStdOut;
+    int DisableUnsupportedUndo;
 };
 
 NEED_STRUCTURE(laAnimation);

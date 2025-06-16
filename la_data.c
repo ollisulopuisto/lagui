@@ -4833,7 +4833,8 @@ int laRecordDifferences(laPropPack* base, char* path){
     return success;
 }
 int laRecordInstanceDifferences(void* instance, const char* container){
-    laPropContainer* pc=la_ContainerLookup(container); if(!pc) return 0;
+    laPropContainer* pc=la_ContainerLookup(container);
+    if(!pc){ logPrintNew("Undo warning: No container named \"%s\"\n",container); return 0; }
     laDBInst* FromDBI=0;
     laFindStartingDBProp(0,instance,pc,&FromDBI); if(!FromDBI) return 0;
     laPropPack PP={0}; laPropStep PS={0}; PS.UseInstance=instance; PP.LastPs=&PS; 
