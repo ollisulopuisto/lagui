@@ -666,7 +666,7 @@ void la_DestroyWindow(laWindow *wnd){
 }
 
 void laRenameWindow(laWindow* wnd, char* name){
-    if((!wnd)||MAIN.IsReadingUDF) return;
+    if((!wnd)||MAIN.ReadingUDF) return;
     strSafeSet(&wnd->Title, name);
     if(!wnd->win) return;
 #ifdef LA_LINUX
@@ -4266,6 +4266,25 @@ laPanel *laEnableMessagePanel(laOperator *a, laPanel *Attachment, char *Title, c
     laSetOperatorLocalizer(p);
     laInvokeUi(a, "LA_modal_panel_operator", e, p, 0, 1);
 
+    return p;
+}
+
+laPanel *laEnableEmptyMessagePanel(laOperator *a, laPanel *Attachment, char *Title, int X, int Y, int W, laEvent *e){
+    laPanel *p; int b; laUiList *uil; laColumn* col;
+    p = la_NewPanel(0, X, Y, W, 0, 1000, 0, 100, 0, 0, 0, 0, 0);
+    strSafeSet(&p->Title, Title);
+    p->BoundUi = 1;
+    p->Mode = LA_PANEL_FLOATING_TOP;
+    p->BT = &_LA_THEME_FLOATING_PANEL;
+    MAIN.ToPanel = p;
+
+    laui_DefaultOperatorPanelTitleBar(&p->TitleBar, &p->PP, &p->PropLinkPP, 0, 0);
+    uil = laPrepareUi(p); col = laFirstColumn(uil);
+
+    laShowPanelWithExpandEffect(p);
+    lstPushItem(&MAIN.CurrentWindow->Panels, p);
+    laSetOperatorLocalizer(p);
+    laInvokeUi(a, "LA_modal_panel_operator", e, p, 0, 1);
     return p;
 }
 

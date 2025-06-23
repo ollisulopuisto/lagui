@@ -486,7 +486,7 @@ int la_GetBoxOffset(laBoxedTheme* bt, int State){
 real* la_UiStateColorState(laBoxedTheme* bt, laUiItem* ui, int State){
     int flags = ui->Flags;
     if(flags&LA_UI_FLAGS_DISABLED){ return laThemeColor(bt, LA_BT_DISABLED); }
-    if(flags&LA_UI_WARNING){ return laAccentColor(LA_BT_WARNING); }
+    if(flags&LA_UI_FLAGS_WARNING){ return laAccentColor(LA_BT_WARNING); }
     if(flags&LA_UI_FLAGS_HIGHLIGHT){ return laAccentColor(LA_BT_ACTIVE); }
     return laThemeColor(bt, State);
 }
