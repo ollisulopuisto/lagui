@@ -434,6 +434,7 @@ STRUCTURE(LA){
     Atom wmstate,wmfullscr,wmfullscroff;
 #endif
     laSafeString* CopyPending;
+    laSafeString* PreviousDirectory;
 
     int GLMajor,GLMinor,GLESMajor,GLESMinor,BufferSamples;
     GLuint TempVAO;
