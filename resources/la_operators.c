@@ -259,8 +259,6 @@ void la_FileBrowserRebuildList(laFileBrowser *fb){
     u64bit TotalSpace = 0;
     real Ratio = 0;
 
-    strSafeSet(&MAIN.PreviousDirectory,fb->Path);
-
 #ifdef __linux__
 
 #ifdef LAGUI_ANDROID
@@ -556,6 +554,7 @@ void laset_FileBrowserSelectFile(laFileBrowser *fb, laFileItem *fi, int State){
 }
 int la_FileBrowserConfirm(laOperator *a, laFileBrowser *fb){
     char buf[2048];
+    strSafeSet(&MAIN.PreviousDirectory,fb->Path);
     la_FileBrowserGetFullPath(fb,buf);
     laConfirmString(a, buf, LA_CONFIRM_OK);
     return 1;
