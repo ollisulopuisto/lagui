@@ -164,17 +164,17 @@ int la_GroupGetHeight(laUiItem *ui){
 }
 int la_StringPropGetHeight(laUiItem *ui){
     laBoxedTheme *bt = *ui->Type->Theme;
-    if(!(ui->Flags&LA_TEXT_LINE_WRAP)) return 1;
+    if(!(ui->Flags&(LA_TEXT_LINE_WRAP|LA_TEXT_USE_NEWLINE))) return 1;
     char _buf[LA_RAW_CSTR_MAX_LEN]={0}; char* buf=_buf;
     laGetString(&ui->PP, _buf, &buf); int rows=0;
-    int strw=tnsStringGetDimension(buf, 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO);
+    int strw=tnsStringGetDimension(buf, 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO, ui->Flags&LA_TEXT_LINE_WRAP);
     return rows;
 }
 int la_LabelHeight(laUiItem *ui){
     int Wrap=ui->Flags&(LA_TEXT_USE_NEWLINE|LA_TEXT_LINE_WRAP);
     if(!Wrap) return 1;
     int rows;
-    tnsStringGetDimension(transLate(ui->Display->Ptr), 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO);
+    tnsStringGetDimension(transLate(ui->Display->Ptr), 0, 0, ui->TR-ui->TL, &rows, ui->Flags&LA_TEXT_MONO, ui->Flags&LA_TEXT_LINE_WRAP);
     return rows;
 }
 int la_SocketGetHeight(laUiItem *ui){
@@ -225,7 +225,7 @@ int la_StringPropGetMinWidth(laUiItem *ui){
     char _buf[LA_RAW_CSTR_MAX_LEN]={0}; int ExtraW=0; char* buf=_buf;
     if(ui->Type == _LA_UI_STRING_MULTI){ExtraW=2*LA_RH+LA_M;}
     laGetString(&ui->PP, _buf, &buf); int rows=0;
-    int strw=tnsStringGetDimension(buf, 0, 0, 0, &rows, ui->Flags&LA_TEXT_MONO);
+    int strw=tnsStringGetDimension(buf, 0, 0, 0, &rows, ui->Flags&LA_TEXT_MONO, 0);
     int Plain = ui->Flags&LA_UI_FLAGS_PLAIN;
     if((!Plain)&&strw<LA_RH*4){strw=LA_RH*4;}
     return (strw + LA_M + LA_M+ExtraW);

@@ -562,7 +562,7 @@ void laset_AutoSwitchColorSpace(void* unused, int enabled){
     if(enabled){
         for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
             laScreen* s = laGetWindowScreen(w);
-            if(s){ w->OutputColorSpace = s->ColorSpace; laNotifyInstanceUsers(w); }
+            if(s){ w->OutputColorSpace = s->ColorSpace; laNotifyInstanceUsers(w); memAssignRef(w,&w->WhichScreen,s); }
         }
     }
     laNotifyUsers("la.user_preferences.auto_switch_color_space");
@@ -572,9 +572,21 @@ void laset_ScreenColorSpace(laScreen* s, int space){
     if(MAIN.AutoSwitchColorSpace){
         for(laWindow* w=MAIN.Windows.pFirst;w;w=w->Item.pNext){
             laScreen* s = laGetWindowScreen(w);
-            if(s){ w->OutputColorSpace = s->ColorSpace; laNotifyInstanceUsers(w); }
+            if(s){ w->OutputColorSpace = s->ColorSpace; laNotifyInstanceUsers(w); memAssignRef(w,&w->WhichScreen,s); }
         }
     }
+}
+void lasetarr_ScreenPrimaries(laScreen* s, real* arr){
+    memcpy(s->primaries,arr,sizeof(real)*6); la_EnsureScreenColorMatrix(s);
+}
+void lasetarr_ScreenWhitePoint(laScreen* s, real* arr){
+    memcpy(s->whitepoint,arr,sizeof(real)*2); la_EnsureScreenColorMatrix(s);
+}
+void laset_ScreenGamma(laScreen* s, real a){
+    s->gamma=a; la_EnsureScreenColorMatrix(s);
+}
+void lapost_Screen(laScreen* s){
+    la_EnsureScreenColorMatrix(s);
 }
 
 void laset_WindowColorSpace(laWindow* w, int space){ w->OutputColorSpace=space; MAIN.LutNeedsRefreshing=1; if(w->win) laRedrawCurrentWindow(); }
@@ -759,6 +771,7 @@ void lapost_Block(laBlock *b){
 void lapost_UserPreferences(void* unused){
     //MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
     //tnsInvalidateFontCache();
+    la_GetDPI(MAIN.win);
 }
 void laset_ColorPickerGamma(void* unused, real gamma){
     MAIN.ColorPickerGamma=gamma; laRedrawCurrentWindow();
@@ -2024,6 +2037,9 @@ void la_RegisterInternalProps(){
                 laAddEnumItemAs(ep, "SRGB", "sRGB", "Standard sRGB diplay", TNS_COLOR_SPACE_SRGB, 0);
                 laAddEnumItemAs(ep, "CLAY", "Clay", "Clay color space (AdobeRGB 1998 compatible)", TNS_COLOR_SPACE_CLAY, 0);
                 laAddEnumItemAs(ep, "D65_P3", "D65 P3", "D65 P3 color space", TNS_COLOR_SPACE_D65_P3, 0);
+#ifdef LA_LINUX
+                laAddEnumItemAs(ep, "EDID", "EDID", "Use the color space specified by the current monitor's EDID", 255, 0);
+#endif
             }
             ep = laAddEnumProperty(p, "output_proofing", "Proofing", "Show soft proofing in this window", 0,0,0,0,0,offsetof(laWindow, OutputProofing), 0,laset_WindowOutputProofing, 0,0,0,0,0,0,0,0);{
                 laAddEnumItemAs(ep, "NONE", "None", "Not doing soft proofing", 0, U'🖵');
@@ -2043,13 +2059,21 @@ void la_RegisterInternalProps(){
             laAddIntProperty(p, "is_fullscreen", "Is Fullscreen", "Is the window fullscreen", 0,0,0,0,0,0,0,0,offsetof(laWindow, IsFullScreen),0,0,0,0,0,0,0,0,0,0,LA_READ_ONLY);
         }
 
-        p = laAddPropertyContainer("la_screen","Screen","Screen detected from system",0,0,sizeof(laScreen),0,0,1);{
+        p = laAddPropertyContainer("la_screen","Screen","Screen detected from system",0,0,sizeof(laScreen),lapost_Screen,0,1);{
             laAddStringProperty(p,"name","Name","Name of the screen",LA_WIDGET_STRING_PLAIN,0,0,0,1,offsetof(laScreen,Name),0,0,0,0,LA_READ_ONLY|LA_AS_IDENTIFIER);
             laAddStringProperty(p,"description","Description","Desctiption of this screen",LA_WIDGET_STRING_MONO_PLAIN,0,0,0,1,offsetof(laScreen,Description),0,0,0,0,LA_READ_ONLY);
+            static const real d65[2]={0.3127, 0.3290};
+            static const real primaries[6]={0.64, 0.34, 0.30, 0.60, 0.15, 0.06};
+            laAddFloatProperty(p,"white_point","White Point","White point",0,"Xw,Yw",0,0,0,0.001,0,d65,offsetof(laScreen,whitepoint),0,0,2,0,0,0,0,lasetarr_ScreenWhitePoint,0,0,0);
+            laAddFloatProperty(p,"primaries","Primaries","Primaries",0,"Xr,Yr,Xg,Yg,Xb,yb",0,0,0,0.001,0,primaries,offsetof(laScreen,primaries),0,0,6,0,0,0,0,lasetarr_ScreenPrimaries,0,0,0);
+            laAddFloatProperty(p,"gamma","Gamma","Gamma",0,0,0,0,0,0.001,0,0,offsetof(laScreen,gamma),0,laset_ScreenGamma,0,0,0,0,0,0,0,0,0);
             ep = laAddEnumProperty(p, "color_space", "Output Color Space", "Hardware color space of this screen ", 0,0,0,0,0,offsetof(laScreen,ColorSpace), 0,laset_ScreenColorSpace, 0,0,0,0,0,0,0,0);{
                 laAddEnumItemAs(ep, "SRGB", "sRGB", "Standard sRGB diplay", TNS_COLOR_SPACE_SRGB, 0);
                 laAddEnumItemAs(ep, "CLAY", "Clay", "Clay color space (AdobeRGB 1998 compatible)", TNS_COLOR_SPACE_CLAY, 0);
                 laAddEnumItemAs(ep, "D65_P3", "D65 P3", "D65 P3 color space", TNS_COLOR_SPACE_D65_P3, 0);
+#ifdef LA_LINUX
+                laAddEnumItemAs(ep, "EDID", "EDID", "Use the color space specified by the current monitor's EDID", 255, 0);
+#endif
             }
             laAddOperatorProperty(p,"remove","Remove","Remove this screen config","LA_remove_screen_config",0,0);
         }

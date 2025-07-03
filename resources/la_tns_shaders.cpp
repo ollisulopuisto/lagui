@@ -713,6 +713,8 @@ uniform float ComposingGamma;
 uniform float ComposingBlackpoint;
 uniform int ShowStripes;
 uniform float HCYGamma;
+uniform float OutputGamma;
+uniform mat3 OutputXYZ2RGB;
 
 uniform vec3 uObjectPos;
 uniform vec3 uViewPos;
@@ -730,6 +732,9 @@ layout(location = 2) out vec3 outGPos;
 #with TNS_SHADER_LIBRARY
 #with TNS_GLES_UINT_TEXTURE
 
+vec3 XYZ2Output(vec3 xyz){ return OutputXYZ2RGB*xyz; }
+vec3 to_log_output(vec3 color){ return vec3(pow(color.r,OutputGamma),pow(color.g,OutputGamma),pow(color.b,OutputGamma)); }
+
 vec4 ConvertColorSpace(vec4 _rgba){
 	vec3 color=_rgba.rgb;
     if(InputColorSpace!=OutputColorSpace){
@@ -742,17 +747,18 @@ vec4 ConvertColorSpace(vec4 _rgba){
              if(InputColorSpace==1){ xyz=Clay2XYZ(color); }
         else if(InputColorSpace==0){ xyz=sRGB2XYZ(color); }
         else if(InputColorSpace==2){ xyz=D65P32XYZ(color); }
-             if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
-        else if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
-    	else if(OutputColorSpace==2){ color=to_log_srgb(XYZ2D65P3(xyz)); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
+             if(OutputColorSpace==0){ color=to_log_srgb(XYZ2sRGB(xyz)); }
+        else if(OutputColorSpace==1){ color=to_log_clay(XYZ2Clay(xyz)); }
+    	else if(OutputColorSpace==2){ color=to_log_srgb(XYZ2D65P3(xyz)); }
+		else if(OutputColorSpace==255){ color=to_log_output(XYZ2Output(xyz)); }
     }else{
         if(ColorMode==1){ color.y=pow(color.y,max(HCYGamma,1.)); color=okhsl_to_srgb(color); }
         else if(ColorMode==0){
 			color = color;
 		}else{
-                 if(OutputColorSpace==0){ color=to_log_srgb(color); /*_rgba.a=srgb_transfer_function(_rgba.a);*/ }
-            else if(OutputColorSpace==1){ color=to_log_clay(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
-            else if(OutputColorSpace==2){ color=to_log_srgb(color); /*_rgba.a=pow(_rgba.a,1.0/2.19921875);*/ }
+                 if(OutputColorSpace==0){ color=to_log_srgb(color); }
+            else if(OutputColorSpace==1){ color=to_log_clay(color); }
+            else if(OutputColorSpace==2){ color=to_log_srgb(color); }
         }
     }
     if(ShowStripes!=0){

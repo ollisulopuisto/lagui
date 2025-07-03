@@ -2693,7 +2693,7 @@ static int la_InitProofLUT(void** lut, cmsHPROFILE cmyk_profile, cmsHPROFILE rgb
                 p[0]=((real)i)/LA_LUT_VAL; p[1]=((real)j)/LA_LUT_VAL; p[2]=((real)k)/LA_LUT_VAL;
             }
         }
-    }
+    }    
 
     *lut=malloc(sizeof(char)*3*LA_LUT_PIXCOUNT);
     char* table = *lut;

@@ -360,6 +360,8 @@ void tnsShaderMakeIndex(tnsShader *tns){
     tns->iUseNormal = glGetUniformLocation(program, "UseNormal");
     tns->iOutputColorSpace=glGetUniformLocation(program, "OutputColorSpace");
     tns->iInputColorSpace=glGetUniformLocation(program, "InputColorSpace");
+    tns->iOutputGamma = glGetUniformLocation(program, "OutputGamma");
+    tns->iOutputXYZ2RGB = glGetUniformLocation(program, "OutputXYZ2RGB");
     tns->iTexIsUI=glGetUniformLocation(program, "TexIsUI");
     tns->iTex2IsUI=glGetUniformLocation(program, "Tex2IsUI");
     tns->iTexPremultiplied=glGetUniformLocation(program, "TexPremultiplied");
@@ -959,6 +961,27 @@ void tnsMultiply44d(tnsMatrix44d result, tnsMatrix44d l, tnsMatrix44d r){
         P(i, 3) = ai0 * R(0, 3) + ai1 * R(1, 3) + ai2 * R(2, 3) + ai3 * R(3, 3);
     }
 };
+void tnsInverse33d(tnsMatrix44d inverse, tnsMatrix44d mat){
+#define m(a,b) mat[a*3+b]
+#define minv(a,b) inverse[a*3+b]
+    real det = m(0, 0) * (m(1, 1) * m(2, 2) - m(2, 1) * m(1, 2)) -
+               m(0, 1) * (m(1, 0) * m(2, 2) - m(1, 2) * m(2, 0)) +
+               m(0, 2) * (m(1, 0) * m(2, 1) - m(1, 1) * m(2, 0));
+
+    real invdet = 1 / det;
+
+    minv(0, 0) = (m(1, 1) * m(2, 2) - m(2, 1) * m(1, 2)) * invdet;
+    minv(0, 1) = (m(0, 2) * m(2, 1) - m(0, 1) * m(2, 2)) * invdet;
+    minv(0, 2) = (m(0, 1) * m(1, 2) - m(0, 2) * m(1, 1)) * invdet;
+    minv(1, 0) = (m(1, 2) * m(2, 0) - m(1, 0) * m(2, 2)) * invdet;
+    minv(1, 1) = (m(0, 0) * m(2, 2) - m(0, 2) * m(2, 0)) * invdet;
+    minv(1, 2) = (m(1, 0) * m(0, 2) - m(0, 0) * m(1, 2)) * invdet;
+    minv(2, 0) = (m(1, 0) * m(2, 1) - m(2, 0) * m(1, 1)) * invdet;
+    minv(2, 1) = (m(2, 0) * m(0, 1) - m(0, 0) * m(2, 1)) * invdet;
+    minv(2, 2) = (m(0, 0) * m(1, 1) - m(1, 0) * m(0, 1)) * invdet;
+#undef m
+#undef minv
+}
 void tnsInverse44d(tnsMatrix44d inverse, tnsMatrix44d mat){
     int i, j, k;
     double temp;
@@ -1959,6 +1982,10 @@ void tnsUniformInputColorSpace(tnsShader* s, int ColorSpace){
 }
 void tnsUniformOutputColorSpace(tnsShader* s, int ColorSpace){
     glUniform1i(s->iOutputColorSpace,ColorSpace);
+}
+void tnsUniformOutputColorCorrection(tnsShader* s, real gamma, float xyz2rgb[9]){
+    glUniform1f(s->iOutputGamma,1.0f/gamma);
+    glUniformMatrix3fv(s->iOutputXYZ2RGB,1,1,xyz2rgb);
 }
 void tnsUniformShowColorOverflowStripes(tnsShader* s, int Show){
     glUniform1i(s->iShowStripes,Show);
@@ -3013,7 +3040,7 @@ void tnsPopStringClip(){
     FM->L=sc->L; FM->R=sc->R; FM->U=sc->U; FM->B=sc->B;
 };
 
-int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono){
+int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLimit, int* Rows, int UseMono, int LineWrap){
     if((!MAIN.CurrentWindow)||(!MAIN.CurrentWindow->win)||(!FM->UsingFont)) return 0;
     real sx = 0; int sy = FM->UsingFont->height; real MA=FM->UsingFont->MonoAdvance;
     int i, rows=1, advance=1;
@@ -3037,7 +3064,7 @@ int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLim
             fsc = tfntFetchCharacterW(UC, UseMono);
             if(!fsc){continue;};
             real dx=fsc->advx; if(UseMono){ dx/=MA; if(dx<1.01) dx=1; if(dx>1.01)dx=2; dx*=MA; }
-            if(sx+dx > WLimit){ sx = 0; sy += LA_RH; rows++; }
+            if(LineWrap && sx+dx > WLimit){ sx = 0; sy += LA_RH; rows++; }
             sx += dx;
             C += 1;
             if (Count && C == Count) break;
@@ -3049,10 +3076,10 @@ int tnsStringGetDimension(char* content, uint32_t* contentU, int Count, int WLim
     return MaxSX+1;
 }
 int tnsStringGetWidth(char *content, int Count, int UseMono){
-    return tnsStringGetDimension(content, 0, Count, 0, 0, UseMono);
+    return tnsStringGetDimension(content, 0, Count, 0, 0, UseMono,1);
 }
 int tnsStringGetWidthU(uint32_t *contentU, int Count, int UseMono){
-    return tnsStringGetDimension(0, contentU, Count, 0, 0, UseMono);
+    return tnsStringGetDimension(0, contentU, Count, 0, 0, UseMono,1);
 }
 
 int tnsDrawLCD7_ProgressSystem(real x, real y, real Percent){
@@ -3213,6 +3240,7 @@ void tnsDrawStringM(char *content, uint32_t* contentU, real Color[4], int L, int
                 sx=L; sy+=LA_RH;
             }else{
                 if(Flags&LA_TEXT_OVERFLOW_ARROW){ fsc = tfntFetchCharacterW(U'▷', 0); if(!fsc){continue;} sx=R-fsc->advx; BreakNow=1; }
+                elif(Flags&LA_TEXT_USE_NEWLINE){ while(UC && UC!='\n'){ i++; UC = contentU?contentU[i]:laToUnicode(&content[i], &advance); continue; } sx=L; sy+=LA_RH; continue;  }
                 else break;
             }
         }
@@ -3256,10 +3284,10 @@ void tnsDrawStringAutoM(char *content, uint32_t* contentU, real Color[4], int L,
     if (!content && !contentU) return;
     switch (al){
     case LA_TEXT_ALIGN_AUTO:
-    case LA_TEXT_ALIGN_CENTER: LL = L+(R-L-tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO)) / 2; if(LL<L) LL=L; break;
+    case LA_TEXT_ALIGN_CENTER: LL = L+(R-L-tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO,Flags&LA_TEXT_LINE_WRAP)) / 2; if(LL<L) LL=L; break;
     default:
     case LA_TEXT_ALIGN_LEFT: LL = L; break;
-    case LA_TEXT_ALIGN_RIGHT: LL = R-(tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO)); if(LL<L) LL=L; break;
+    case LA_TEXT_ALIGN_RIGHT: LL = R-(tnsStringGetDimension(content, contentU, 0, 0, 0, Flags&LA_TEXT_MONO,Flags&LA_TEXT_LINE_WRAP)); if(LL<L) LL=L; break;
     }
     tnsDrawStringM(content, contentU, Color, LL, R, T, Flags);
 }
@@ -4630,6 +4658,25 @@ void tnsPrintMaterials(){
 
 extern LA MAIN;
 
+void tnsComputeMatrixRGB2XYZ(tnsMatrix44d mat, real* r, real* g, real* b, real* w){
+    real xr=r[0]/r[1];
+    real yr=1;
+    real zr=(1.0f-r[0]-r[1])/r[1];
+    real xg=g[0]/g[1];
+    real yg=1;
+    real zg=(1.0f-g[0]-g[1])/g[1];
+    real xb=b[0]/b[1];
+    real yb=1;
+    real zb=(1.0f-b[0]-b[1])/b[1];
+    real xw=w[0]/w[1];
+    real yw=1;
+    real zw=(1.0f-w[0]-w[1])/w[1];
+    tnsMatrix44d mainv,ma={xr,xg,xb,yr,yg,yb,zr,zg,zb}; tnsInverse33d(mainv,ma);
+    real s[3],wp[3]={xw,yw,zw}; tnsApplyRotation33d(s,mainv,wp);
+    mat[0]=s[0]*xr; mat[3]=s[0]*yr; mat[6]=s[0]*zr;
+    mat[1]=s[1]*xg; mat[4]=s[1]*yg; mat[7]=s[1]*zg;
+    mat[2]=s[2]*xb; mat[5]=s[2]*yb; mat[8]=s[2]*zb;
+}
 void tnssRGB2XYZ(tnsVector3d rgb,tnsVector3d xyz){
 	tnsMatrix44d mat={0.4124564,0.3575761,0.1804375,
 				      0.2126729,0.7151522,0.0721750,

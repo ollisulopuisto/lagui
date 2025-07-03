@@ -726,6 +726,10 @@ STRUCTURE(laScreen){
     int RoughDPI;
     int ColorSpace;
     int x,y,w,h;
+    real gamma;
+    real primaries[6];
+    real whitepoint[2];
+    float xyz2rgb[9];
 };
 
 NEED_STRUCTURE(laLayout);
@@ -759,6 +763,7 @@ STRUCTURE(laWindow){
     int IsFullScreen;
     int Redraw;
     int RedrawTouched;
+    laScreen* WhichScreen;
 
     laPropPack PP;
     laPropStep FakePS;
@@ -2445,6 +2450,7 @@ void laRemoveToolbox(laInputMapping* im);
 laCustomSignal* laNewCustomSignal(char* Name, int Signal);
 void laRemoveCustomSignal(laCustomSignal* cs);
 
+void la_EnsureScreenColorMatrix(laScreen* s);
 void la_RemoveScreen(laScreen*s);
 laScreen* laGetWindowScreen(laWindow* w);
 laWindow *laDesignWindow(int X, int Y, int W, int H);
