@@ -19,7 +19,7 @@
 #include "la_5.h"
 
 static const char *entries[]={
-"Support for EDID is only on Linux.", "仅在Linux上支持EDID。"
+"Support for EDID is only on Linux.", "仅在Linux上支持EDID。",
 "No icc profiles for soft proofing has been loaded.", "未加载任何用于软打样的icc配置文件。",
 "Close Toolbox", "关闭工具箱",
 "Select a toolbox:", "选择一个工具箱：",
