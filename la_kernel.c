@@ -980,7 +980,7 @@ static BOOL CALLBACK la_Win32MonitorEnum(HMONITOR hMon, HDC hdc, LPRECT lprcMoni
 int la_GetDPI(HWND win){
     laWin32MonitorEnumData data = { 0 };
     EnumDisplayMonitors(0, 0, la_Win32MonitorEnum, (LPARAM)&data);
-    return GetDpiForWindow(win);
+    if(win) return GetDpiForWindow(win);
     return 144;
 }
 #endif

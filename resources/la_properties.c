@@ -771,7 +771,12 @@ void lapost_Block(laBlock *b){
 void lapost_UserPreferences(void* unused){
     //MAIN.ScaledUiRowHeight=MAIN.UiRowHeight;
     //tnsInvalidateFontCache();
+#ifdef _WIN32
+    la_GetDPI(0);
+#endif
+#ifdef LA_LINUX
     la_GetDPI(MAIN.win);
+#endif
 }
 void laset_ColorPickerGamma(void* unused, real gamma){
     MAIN.ColorPickerGamma=gamma; laRedrawCurrentWindow();
