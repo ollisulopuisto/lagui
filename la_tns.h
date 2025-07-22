@@ -1104,7 +1104,7 @@ real tnsDist2dv(tnsVector2d l, tnsVector2d r);
 real tnsLength3d(tnsVector3d l);
 real tnsLength2d(tnsVector2d l);
 void tnsNormalize3d(tnsVector3d result, tnsVector3d l);
-void tnsNormalizeSelf2d(tnsVector3d result);
+void tnsNormalizeSelf2d(tnsVector2d result);
 void tnsNormalizeSelf3d(tnsVector3d result);
 real tnsDot3d(tnsVector3d l, tnsVector3d r, int normalize);
 real tnsDot2d(tnsVector2d l, tnsVector2d r, int normalize);

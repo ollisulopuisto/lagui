@@ -778,7 +778,7 @@ void tnsNormalize2d(tnsVector2d result, tnsVector2d l){
     result[0] = l[0] / r;
     result[1] = l[1] / r;
 }
-void tnsNormalizeSelf2d(tnsVector3d result){
+void tnsNormalizeSelf2d(tnsVector2d result){
     real r = sqrt(result[0] * result[0] + result[1] * result[1]);
     result[0] /= r;
     result[1] /= r;

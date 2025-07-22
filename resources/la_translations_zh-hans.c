@@ -19,6 +19,10 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"< Force >", "< 强制 >",
+"< Choose file >", "< 选择文件 >",
+"< Not saved yet >", "< 尚未储存 >",
+"< Save as a new file >", "< 储存为新文件 >",
 "Support for EDID is only on Linux.", "仅在Linux上支持EDID。",
 "No icc profiles for soft proofing has been loaded.", "未加载任何用于软打样的icc配置文件。",
 "Close Toolbox", "关闭工具箱",

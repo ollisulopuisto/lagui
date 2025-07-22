@@ -24,6 +24,12 @@
 #include "la_5.h"
 
 static const char *entries[]={
+"< Force >", "< Forzar >",
+"< Choose file >", "< Elegir archivo >",
+"< Not saved yet >","< Aún no guardado >",
+"< Save as a new file >", "< Guardar como un nuevo archivo >",
+"Support for EDID is only on Linux.", "El soporte para EDID solo está disponible en Linux.",
+"No icc profiles for soft proofing has been loaded.", "No se han cargado perfiles icc para pruebas suaves.",
 "Close Toolbox", "Cerrar caja de Herramientas",
 "Select a toolbox:", "Seleccionar caja de herramientras:",
 "Floating Panel", "Panel Flotante",
