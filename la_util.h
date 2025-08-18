@@ -158,12 +158,12 @@ hi->TimeCreated.Year,hi->TimeCreated.Month,hi->TimeCreated.Day,hi->TimeCreated.H
 void la_glUniform1f(int location, float v0);
 #endif
 
-typedef double real;
-typedef unsigned long long u64bit;
-typedef unsigned int       u32bit;
-typedef unsigned short     u16bit;
-typedef unsigned short     ushort;
-typedef unsigned char      u8bit;
+typedef double   real;
+typedef uint64_t u64bit;
+typedef uint32_t u32bit;
+typedef uint16_t u16bit;
+typedef uint16_t ushort;
+typedef uint8_t  u8bit;
 
 typedef struct _laListSingle laListSingle;
 struct _laListSingle {
