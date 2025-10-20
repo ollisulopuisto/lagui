@@ -4661,7 +4661,7 @@ void tnsEnsureMaterialShader(tnsMaterial* mat, int Refresh){
 
 void tnsPrintMaterials(){
     for(tnsMaterial* m=T->World->Materials.pFirst;m;m=m->Item.pNext){
-        printf("%s %d %d\n",(m->Name&&m->Name->Ptr?m->Name->Ptr:""),m,m->Page->Racks.pFirst);
+        logPrintNew("%s %d %d\n",(m->Name&&m->Name->Ptr?m->Name->Ptr:""),m,m->Page->Racks.pFirst);
     }
 }
 
