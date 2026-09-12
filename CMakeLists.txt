@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.1)
+cmake_minimum_required(VERSION 3.5)
 project (lagui)
 
 if (POLICY CMP0072)
@@ -19,7 +19,11 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR})
 
 if(NOT (${LAGUI_ANDROID}))
     find_package(OpenGL REQUIRED)
-    find_package(X11 REQUIRED)
+    if(APPLE)
+        find_package(Cocoa REQUIRED)
+    else()
+        find_package(X11 REQUIRED)
+    endif()
     find_package(Freetype REQUIRED)
     find_package(GLEW REQUIRED)
     find_package(LCMS2 REQUIRED)
@@ -105,7 +109,11 @@ endif()
 
 include_directories(
 	${CMAKE_SOURCE_DIR}
-	${X11_INCLUDE_DIR}
+	if(APPLE)
+		${COCOA_INCLUDE_DIR}
+	else()
+		${X11_INCLUDE_DIR}
+	endif()
 	${GLEW_INCLUDE_PATH}
 	${GLM_INCLUDE_PATH}
 	${FREETYPE_INCLUDE_DIRS}
@@ -121,10 +129,13 @@ if(${PNG_FOUND})
 endif()
 
 if(WIN32)
-list(APPEND SOURCE_FILES ./wintab/wintab_utils.c)
-file(GLOB wintabfiles ./wintab/*.h )
-list(APPEND HEADER_FILES ${wintabfiles})
-include_directories(wintab)
+    list(APPEND SOURCE_FILES ./wintab/wintab_utils.c)
+    file(GLOB wintabfiles ./wintab/*.h )
+    list(APPEND HEADER_FILES ${wintabfiles})
+    include_directories(wintab)
+elseif(APPLE)
+    list(APPEND SOURCE_FILES la_kernel_cocoa.m)
+    target_link_libraries(lagui PRIVATE "-framework Cocoa -framework OpenGL")
 endif()
 
 list(APPEND SOURCE_FILES ./nanovg/nanovg.c)

@@ -26,7 +26,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <time.h>
+#ifdef __APPLE__
+#include <Cocoa/Cocoa.h>
+
+SYSWINDOW la_CreateWindowMac(int x, int y, int w, int h, char* title, int SyncToVBlank, SYSGLCONTEXT* r_glc);
+void la_DestroySystemWindowMac(laWindow* w);
+void laHideCursor();
+void laShowCursor();
+const char* la_ConvertCursorID(int id);
+#endif
 
 #ifdef LA_LINUX
 #include <execinfo.h>
@@ -586,6 +594,12 @@ void la_SetupWindowGLStates(laWindow* w){
     }
 }
 
+#ifdef __APPLE__
+SYSWINDOW la_CreateWindowMac(int x, int y, int w, int h, char* title, int SyncToVBlank, SYSGLCONTEXT* r_glc) {
+    return 0;
+}
+#endif
+
 int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     SYSGLCONTEXT glc;
 #ifdef LA_LINUX
@@ -597,6 +611,9 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
 #endif
 #ifdef _WIN32
     SYSWINDOW hwnd = la_CreateWindowWin32(window->X, window->Y, window->W, window->H, window->Title->Ptr, SyncToVBlank, &glc);
+#endif
+#ifdef __APPLE__
+    SYSWINDOW hwnd = la_CreateWindowMac(window->X, window->Y, window->W, window->H, window->Title->Ptr, SyncToVBlank, &glc);
 #endif
 
 #ifdef LAGUI_ANDROID
@@ -639,6 +656,11 @@ int la_CreateSystemWindow(laWindow *window, int SyncToVBlank){
     return 1;
 };
 
+#ifdef __APPLE__
+void la_DestroySystemWindowMac(laWindow* w) {
+}
+#endif
+
 void la_DestroySystemWindow(laWindow* wnd){
 #if defined(LA_USE_GLES) || defined(LAGUI_ANDROID)
     nvgDeleteGLES3(wnd->nvg);
@@ -650,6 +672,9 @@ void la_DestroySystemWindow(laWindow* wnd){
 #endif
 #ifdef _WIN32
     la_DestroySystemWindowWin32(wnd);
+#endif
+#ifdef __APPLE__
+    la_DestroySystemWindowMac(wnd);
 #endif
 }
 
@@ -704,6 +729,18 @@ void laRenameWindow(laWindow* wnd, char* name){
     free(unistr); free(acpstr);
 #endif
 }
+
+#ifdef __APPLE__
+const char* la_ConvertCursorID(int id) {
+    return "arrow";
+}
+
+void laHideCursor(){
+}
+
+void laShowCursor(){
+}
+#endif
 
 #ifdef LA_LINUX
 const char* la_ConvertCursorID(int id){
@@ -988,6 +1025,12 @@ int la_GetDPI(Window* root_win){
     return dpi;
 }
 #endif
+#ifdef __APPLE__
+int la_GetDPI(void* win){
+    return 144;
+}
+#endif
+
 #ifdef _WIN32
 typedef struct laWin32MonitorEnumData {
     int id;
@@ -1180,7 +1223,15 @@ void laProcessInitArguments(int argc, char* argv[],laInitArguments* ia) {
         if(strSame(argv[i], "--log")){ ia->EnableLogStdOut=1; printf("Enabled log output to stdout.\n"); }
     }
 }
+#ifdef __APPLE__
+void la_InitPlatform(){
+}
+#endif
+
 int laGetReadyWith(laInitArguments* ia){
+#ifdef __APPLE__
+    la_InitPlatform();
+#endif
 #ifdef LA_LINUX
     //signal(SIGSEGV,la_HandlerSIGSEGV);
 #endif
